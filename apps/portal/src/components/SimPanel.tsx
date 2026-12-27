@@ -4,11 +4,11 @@ import {
   type ClockSnapshot,
   type SessionStatus,
   type SimState,
-  type UsbListing,
 } from '@kidnet/shared';
 import { useEffect, useState, type FormEvent } from 'react';
 import { messageOf, simApi } from '../api.js';
 import type { SessionReadout } from '../hooks.js';
+import { UsbBrowser } from './UsbBrowser.js';
 
 const STEPS = [
   { label: '+1m', seconds: 60 },
@@ -44,13 +44,14 @@ interface SimPanelProps {
   session: SessionReadout;
   /** Incremented by the host page when client actions (like Enter KidNet) change simulator state. */
   refreshKey: number;
+  /** The sandbox quota drives signed-out pages only; a signed-in child has their real one. */
+  isSignedIn: boolean;
   /** Called after any change, so the page can reload what the simulator affects. */
   onChange: () => void;
 }
 
-export function SimPanel({ liveClock, session, refreshKey, onChange }: SimPanelProps) {
+export function SimPanel({ liveClock, session, refreshKey, isSignedIn, onChange }: SimPanelProps) {
   const [state, setState] = useState<SimState | null>(null);
-  const [usb, setUsb] = useState<UsbListing | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [open, setOpen] = useState(false);
 
@@ -68,18 +69,10 @@ export function SimPanel({ liveClock, session, refreshKey, onChange }: SimPanelP
     }
   };
 
-  const browse = (path: string) => {
-    simApi.usb(path).then((listing) => {
-      setUsb(listing);
-      setError(null);
-    }, fail);
-  };
-
   // Reload on open and whenever the host page signals an external state change (e.g. Enter KidNet).
   useEffect(() => {
     if (!open) return;
     simApi.state().then(setState, fail);
-    simApi.usb('').then(setUsb, fail);
   }, [open, refreshKey]);
 
   const submitOffset = (event: FormEvent<HTMLFormElement>) => {
@@ -200,6 +193,12 @@ export function SimPanel({ liveClock, session, refreshKey, onChange }: SimPanelP
               Remaining: {formatQuota(liveRemaining)} · Status: {liveStatus} · Wind-down:{' '}
               {liveWindDown ?? 'none'} · onSaveGrace: {session.saveGraceCount}x
             </p>
+            {isSignedIn && (
+              <p>
+                Someone is signed in, so this page follows their real quota. Use the clock to pass time, or
+                sign out to preview these states.
+              </p>
+            )}
             <div className="row" role="group" aria-label="Quota presets">
               {QUOTA_PRESETS.map((preset) => (
                 <button
@@ -254,42 +253,7 @@ export function SimPanel({ liveClock, session, refreshKey, onChange }: SimPanelP
 
           <fieldset>
             <legend>Mock USB drive</legend>
-            {usb && (
-              <>
-                <div className="row">
-                  <span className="mono usb-path">/{usb.path}</span>
-                  {usb.path !== '' && (
-                    <button
-                      type="button"
-                      onClick={() => browse(usb.path.split('/').slice(0, -1).join('/'))}
-                    >
-                      Up
-                    </button>
-                  )}
-                  <button type="button" onClick={() => browse(usb.path)}>
-                    Refresh
-                  </button>
-                </div>
-                {usb.entries.length === 0 && <p>This folder is empty.</p>}
-                <ul className="usb">
-                  {usb.entries.map((entry) => (
-                    <li key={entry.path}>
-                      {entry.type === 'directory' ? (
-                        <button type="button" onClick={() => browse(entry.path)}>
-                          {entry.name}/
-                        </button>
-                      ) : (
-                        <>
-                          <span className="mono">{entry.name}</span>
-                          <span>{entry.contentKind ?? 'not importable'}</span>
-                          <span>{entry.sizeBytes} B</span>
-                        </>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
+            <UsbBrowser />
           </fieldset>
         </div>
       )}
