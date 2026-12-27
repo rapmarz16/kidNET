@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Deep Ocean Trench · KidNet</title>
+    <link rel="stylesheet" href="../../shared/explore.css">
+    <link rel="stylesheet" href="ocean.css">
+    <script type="module" src="ocean.js"></script>
+  </head>
+  <body>
+    <main>
+      <div class="intro">
+        <h1>Deep Ocean Trench</h1>
+        <p>Scroll down, or slide the dial, to dive from the waves to the deepest place in the sea. Tap any animal to meet it.</p>
+      </div>
+      <div class="dive">
+        <div id="sea" class="sea"></div>
+        <aside class="gauge" aria-label="Submarine dials">
+          <div id="sub" class="sub"></div>
+          <p id="zone" class="gauge-zone" role="status"></p>
+          <dl>
+            <div><dt>Depth</dt><dd id="depth"></dd></div>
+            <div><dt>Water</dt><dd id="temperature"></dd></div>
+            <div><dt>Pressure</dt><dd id="pressure"></dd></div>
+            <div><dt>Light</dt><dd id="light"></dd></div>
+          </dl>
+          <p id="feels" class="feels"></p>
+          <label class="dial">Dive
+            <input id="dial" type="range" min="0" max="1000" value="0" step="5">
+          </label>
+        </aside>
+      </div>
+      <section class="page bottom" aria-labelledby="quiz-title">
+        <div class="panel">
+          <h2 id="quiz-title">Captain’s quiz</h2>
+          <div id="quiz"></div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

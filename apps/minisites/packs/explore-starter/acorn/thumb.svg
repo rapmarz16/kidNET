@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200">
+  <rect width="320" height="200" fill="#e9c99a"/>
+  <path d="M0 150q80-20 160 0t160 0v50H0z" fill="#b97f4a"/>
+  <g transform="rotate(-4 160 100)">
+    <rect x="66" y="24" width="188" height="152" rx="4" fill="#d8c5a0"/>
+    <rect x="62" y="20" width="188" height="152" rx="4" fill="#fffaf0"/>
+    <text x="156" y="50" text-anchor="middle" font-family="Georgia, serif" font-size="22" font-weight="700" fill="#3c2a1a">The Daily Acorn</text>
+    <path d="M74 60h164M74 64h164" stroke="#3c2a1a" stroke-width="1.5"/>
+    <rect x="74" y="74" width="84" height="62" fill="#cfe8d5"/>
+    <path d="M74 136v-16q22-18 42-6t42-6v28z" fill="#79b98a"/>
+    <g transform="translate(116 106)"><path d="M-15-6q15 40 30 0z" fill="#b9702f"/><path d="M-19-6q0-15 19-15t19 15q-19 7-38 0z" fill="#7a4a22"/><path d="M0-21q0-7 5-9" fill="none" stroke="#7a4a22" stroke-width="4" stroke-linecap="round"/></g>
+    <path d="M170 80h66M170 92h66M170 104h66M170 116h66M170 128h44M74 148h84M74 159h60M170 148h66M170 159h50" stroke="#a8967a" stroke-width="4" stroke-linecap="round"/>
+  </g>
+</svg>

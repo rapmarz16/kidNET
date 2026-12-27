@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dino Bone Hall · KidNet</title>
+    <link rel="stylesheet" href="../../shared/explore.css">
+    <link rel="stylesheet" href="dinosaurs.css">
+    <script type="module" src="dinosaurs.js"></script>
+  </head>
+  <body>
+    <main class="page">
+      <h1>Dino Bone Hall</h1>
+      <p class="lede">Walk through 186 million years, look closely at some very old bones, then dig up a fossil of your own.</p>
+
+      <section class="panel" aria-labelledby="time-title">
+        <h2 id="time-title">Walk through time</h2>
+        <div id="timeline" class="timeline"></div>
+        <div id="period"></div>
+      </section>
+
+      <section class="panel" aria-labelledby="bones-title">
+        <h2 id="bones-title">Meet the bones of a Tyrannosaurus</h2>
+        <p>Tap a glowing dot to find out what each part was for.</p>
+        <div class="bones">
+          <div id="skeleton"></div>
+          <div id="bone-card" class="bone-card" aria-live="polite"></div>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="dig-title">
+        <h2 id="dig-title">Dig site</h2>
+        <p>Every right answer brushes away some sand. Which dinosaur is hiding here?</p>
+        <div class="dig">
+          <div id="pit"></div>
+          <div id="quiz"></div>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

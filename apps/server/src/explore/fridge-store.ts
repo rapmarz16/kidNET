@@ -1,0 +1,228 @@
+import { randomUUID } from 'node:crypto';
+import { idSchema, slugSchema, type FridgeItem } from '@kidnet/shared';
+import type { Database } from 'better-sqlite3';
+import { z } from 'zod';
+import type { Clock } from '../clock.js';
+import { ApiError } from '../errors.js';
+import { cleanLine, cleanText } from './text.js';
+
+export const MAX_FRIDGE_ITEMS = 200;
+/** The fridge door in its own units. Every screen scales this to fit. */
+export const FRIDGE_BOARD = { width: 1000, height: 640 } as const;
+const MAX_ROTATION = 180;
+const MAX_Z_INDEX = 1_000_000;
+const MAX_PAYLOAD_BYTES = 2_048;
+
+const FRIDGE_COLORS = ['red', 'orange', 'yellow', 'green', 'blue', 'purple', 'pink', 'white'] as const;
+
+/** The longest text is measured after cleaning, so hidden characters cannot use up the room. */
+const text = (clean: (value: string) => string, max: number) =>
+  z.string().transform(clean).pipe(z.string().min(1).max(max));
+
+/** What each kind may store. Anything else a client sends is dropped. */
+const PAYLOAD_SCHEMAS = {
+  magnet_word: z.object({
+    text: text(cleanLine, 24),
+    color: z.enum(FRIDGE_COLORS).default('white'),
+  }),
+  sticker: z.object({ stickerKey: slugSchema.max(40) }),
+  note: z.object({
+    text: text(cleanText, 240),
+    color: z.enum(FRIDGE_COLORS).default('yellow'),
+  }),
+  creation_pin: z.object({ creationId: idSchema }),
+} as const satisfies Record<FridgeItem['kind'], z.ZodType>;
+
+export type FridgePosition = Pick<FridgeItem, 'posX' | 'posY' | 'rotationDeg' | 'zIndex'>;
+export type NewFridgeItem = FridgePosition & Pick<FridgeItem, 'kind' | 'payload'>;
+
+/** Who is changing the fridge. A caregiver has no `profileId`. */
+export interface FridgeActor {
+  profileId: string | null;
+}
+
+/** An item with what a screen needs to draw it. */
+export interface FridgeView extends FridgeItem {
+  authorName: string | null;
+  /** Set for pinned creations only. */
+  thumbnailUrl: string | null;
+}
+
+interface FridgeRow {
+  id: string;
+  author_profile_id: string | null;
+  kind: FridgeItem['kind'];
+  payload_json: string;
+  pos_x: number;
+  pos_y: number;
+  rotation_deg: number;
+  z_index: number;
+  updated_at: string;
+  author_name: string | null;
+  creation_title: string | null;
+}
+
+const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
+/** Tenths are finer than any screen can show, and keep messages short. */
+const tenths = (value: number) => Math.round(value * 10) / 10;
+
+export function clampPosition(position: FridgePosition): FridgePosition {
+  return {
+    posX: tenths(clamp(position.posX, 0, FRIDGE_BOARD.width)),
+    posY: tenths(clamp(position.posY, 0, FRIDGE_BOARD.height)),
+    rotationDeg: tenths(clamp(position.rotationDeg, -MAX_ROTATION, MAX_ROTATION)),
+    zIndex: clamp(Math.trunc(position.zIndex), 0, MAX_Z_INDEX),
+  };
+}
+
+function cleanPayload(kind: FridgeItem['kind'], payload: Record<string, unknown>): Record<string, unknown> {
+  if (Buffer.byteLength(JSON.stringify(payload)) > MAX_PAYLOAD_BYTES) {
+    throw new ApiError(413, 'payload_too_large', 'That is too big for the fridge');
+  }
+  const parsed = PAYLOAD_SCHEMAS[kind].safeParse(payload);
+  if (!parsed.success) throw new ApiError(400, 'invalid_payload', 'That cannot go on the fridge');
+  return parsed.data;
+}
+
+function toView(row: FridgeRow): FridgeView {
+  const payload = JSON.parse(row.payload_json) as Record<string, unknown>;
+  const isPin = row.kind === 'creation_pin';
+  return {
+    id: row.id,
+    authorProfileId: row.author_profile_id,
+    kind: row.kind,
+    payload: isPin ? { ...payload, title: row.creation_title } : payload,
+    posX: row.pos_x,
+    posY: row.pos_y,
+    rotationDeg: row.rotation_deg,
+    zIndex: row.z_index,
+    updatedAt: row.updated_at,
+    authorName: row.author_name,
+    thumbnailUrl: isPin
+      ? `/api/creations/${encodeURIComponent(String(payload.creationId))}/thumbnail`
+      : null,
+  };
+}
+
+const CREATION_ID = "json_extract(f.payload_json, '$.creationId')";
+const SELECT = `
+  SELECT f.*, p.name AS author_name, c.title AS creation_title
+  FROM fridge_items f
+  LEFT JOIN child_profiles p ON p.id = f.author_profile_id
+  LEFT JOIN creations c ON f.kind = 'creation_pin' AND c.id = ${CREATION_ID}`;
+
+/** The shared fridge door. Everybody can move and take down everything; words belong to their author. */
+export class FridgeStore {
+  readonly #statements;
+
+  constructor(
+    private readonly db: Database,
+    private readonly clock: Clock,
+  ) {
+    this.#statements = {
+      all: db.prepare<[], FridgeRow>(`${SELECT} ORDER BY f.z_index, f.updated_at, f.id`),
+      one: db.prepare<[string], FridgeRow>(`${SELECT} WHERE f.id = ?`),
+      count: db.prepare<[], number>('SELECT count(*) FROM fridge_items').pluck(),
+      insert: db.prepare(
+        `INSERT INTO fridge_items (id, author_profile_id, kind, payload_json, pos_x, pos_y, rotation_deg,
+           z_index, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ),
+      move: db.prepare(
+        `UPDATE fridge_items SET pos_x = ?, pos_y = ?, rotation_deg = ?, z_index = ?, updated_at = ?
+         WHERE id = ?`,
+      ),
+      edit: db.prepare('UPDATE fridge_items SET payload_json = ?, updated_at = ? WHERE id = ?'),
+      remove: db.prepare('DELETE FROM fridge_items WHERE id = ?'),
+      /** A creation can be deleted in the Create Wing while it is still on the fridge. */
+      purge: db.prepare(
+        `DELETE FROM fridge_items AS f WHERE f.kind = 'creation_pin'
+         AND ${CREATION_ID} NOT IN (SELECT id FROM creations)`,
+      ),
+      creationOwner: db.prepare<[string], string>('SELECT profile_id FROM creations WHERE id = ?').pluck(),
+      syncPinned: db.prepare(
+        `UPDATE creations SET is_pinned_fridge = EXISTS (
+           SELECT 1 FROM fridge_items f WHERE f.kind = 'creation_pin' AND ${CREATION_ID} = creations.id
+         ) WHERE id = ?`,
+      ),
+    };
+  }
+
+  list(): FridgeView[] {
+    this.#statements.purge.run();
+    return this.#statements.all.all().map(toView);
+  }
+
+  add(actor: FridgeActor, item: NewFridgeItem): FridgeView {
+    const payload = cleanPayload(item.kind, item.payload);
+    const position = clampPosition(item);
+    const id = randomUUID();
+    return this.db.transaction(() => {
+      this.#statements.purge.run();
+      if ((this.#statements.count.get() as number) >= MAX_FRIDGE_ITEMS) {
+        throw new ApiError(409, 'fridge_full', 'The fridge is full. Take something down first');
+      }
+      if (item.kind === 'creation_pin') this.#requireOwnCreation(actor, String(payload.creationId));
+      this.#statements.insert.run(
+        id, actor.profileId, item.kind, JSON.stringify(payload), position.posX, position.posY,
+        position.rotationDeg, position.zIndex, this.#now(),
+      );
+      this.#syncPinned(payload);
+      return this.#require(id);
+    })();
+  }
+
+  move(id: string, to: FridgePosition): FridgeView {
+    const { posX, posY, rotationDeg, zIndex } = clampPosition(to);
+    this.#statements.move.run(posX, posY, rotationDeg, zIndex, this.#now(), id);
+    return this.#require(id);
+  }
+
+  /** Only the author or a caregiver, because the item keeps showing the author's name. */
+  edit(actor: FridgeActor, id: string, payload: Record<string, unknown>): FridgeView {
+    const item = this.#require(id);
+    if (actor.profileId !== null && item.authorProfileId !== actor.profileId) {
+      throw new ApiError(403, 'not_yours', 'Only the person who made this can change it');
+    }
+    if (item.kind === 'creation_pin') {
+      throw new ApiError(400, 'invalid_payload', 'Change this in the Create Wing');
+    }
+    this.#statements.edit.run(JSON.stringify(cleanPayload(item.kind, payload)), this.#now(), id);
+    return this.#require(id);
+  }
+
+  remove(id: string): FridgeView {
+    return this.db.transaction(() => {
+      const item = this.#require(id);
+      this.#statements.remove.run(id);
+      this.#syncPinned(item.payload);
+      return item;
+    })();
+  }
+
+  /** Takes everything down and returns the ids that were there. */
+  clear(): string[] {
+    return this.db.transaction(() => this.list().map(({ id }) => this.remove(id).id))();
+  }
+
+  #require(id: string): FridgeView {
+    const row = this.#statements.one.get(id);
+    if (!row) throw new ApiError(404, 'fridge_item_not_found', 'That is not on the fridge any more');
+    return toView(row);
+  }
+
+  #requireOwnCreation(actor: FridgeActor, creationId: string): void {
+    const owner = this.#statements.creationOwner.get(creationId) as string | undefined;
+    // The same answer either way, so nobody learns which creations a sibling has.
+    if (owner === undefined || (actor.profileId !== null && owner !== actor.profileId)) {
+      throw new ApiError(404, 'creation_not_found', 'That masterpiece could not be found');
+    }
+  }
+
+  #syncPinned({ creationId }: Record<string, unknown>): void {
+    if (typeof creationId === 'string') this.#statements.syncPinned.run(creationId);
+  }
+
+  #now(): string {
+    return new Date(this.clock.now()).toISOString();
+  }
+}

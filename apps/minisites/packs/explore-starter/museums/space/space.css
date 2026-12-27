@@ -1,0 +1,37 @@
+:root {
+  --accent: #ffd56b;
+  --accent-ink: #1d2b36;
+  --ground: #12162f;
+  --surface: #1e2447;
+  --line: #3e477d;
+  --ink: #f4f1e4;
+  --muted: #c3c8e6;
+  --art-ground: #12162f;
+  --wow-ground: #3a3560;
+  color-scheme: dark;
+}
+.kn-bar, .kn-banner { --ink: #1d2b36; color: #1d2b36; }
+.kn-lookup { color: #a9d3ff; }
+:focus-visible { outline-color: #ffd56b; }
+.kn-bar :focus-visible { outline-color: #1769c2; }
+.quiz-choice.is-right { color: #0f3d26; }
+.solar, .stars { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(16rem, 1fr); gap: 1.25rem; align-items: start; margin: 0.75rem 0; }
+#orbits, #sky { overflow: hidden; border-radius: 16px; background: #0b0e22; }
+#orbits svg, #sky svg { width: 100%; }
+.world, .star { cursor: pointer; }
+.world:focus-visible, .star:focus-visible { outline: none; }
+.world .ring-mark, .star .ring-mark { fill: none; stroke: transparent; stroke-width: 3; }
+.world:focus-visible .ring-mark, .world.is-chosen .ring-mark, .star:focus-visible .ring-mark, .star.is-chosen .ring-mark { stroke: #ffd56b; }
+.world .hit, .star .hit { fill: transparent; }
+.world text { fill: #f4f1e4; stroke: #0b0e22; stroke-width: 4; paint-order: stroke; font-size: 16px; text-anchor: middle; }
+.scale { width: 100%; }
+.moon { display: grid; grid-template-columns: minmax(9rem, 16rem) minmax(0, 1fr); gap: 1.5rem; align-items: center; }
+.slider { display: grid; margin-top: 0.75rem; font-weight: 700; }
+.slider input { width: 100%; height: var(--target); accent-color: #ffd56b; }
+.hint { color: var(--muted); }
+.constellation-lines { stroke: #8d97d6; stroke-width: 2.5; }
+.stars.no-lines .constellation-lines { display: none; }
+#star-card { display: grid; gap: 0.6rem; }
+.tips { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: 1rem 2rem; }
+@media (max-width: 760px) { .solar, .stars { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 520px) { .moon { grid-template-columns: minmax(0, 1fr); } #moon-picture { max-width: 14rem; margin: 0 auto; } }
