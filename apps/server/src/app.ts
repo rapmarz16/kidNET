@@ -13,6 +13,9 @@ import { createDnsmasqIdentity } from './capport/dnsmasq-leases.js';
 import { registerCapportRoutes } from './capport/routes.js';
 import { systemClock, type Clock } from './clock.js';
 import type { ServerConfig } from './config/index.js';
+import { ContentRegistry } from './content/registry.js';
+import { registerContentRoutes } from './content/routes.js';
+import { ContentStore } from './content/store.js';
 import type { AppContext } from './context.js';
 import { AuditLog } from './db/audit.js';
 import { DeviceStore } from './db/devices.js';
@@ -21,6 +24,8 @@ import { ProfileStore } from './db/profiles.js';
 import { SystemConfig } from './db/system-config.js';
 import { registerErrorHandling } from './errors.js';
 import { PolicyService } from './policy/service.js';
+import { registerAppsRoutes } from './proxy/apps.js';
+import { registerKiwixRoutes } from './proxy/kiwix.js';
 import { QuotaTracker } from './quota/tracker.js';
 import { registerAuthRoutes } from './routes/auth.js';
 import { registerBootstrapRoutes } from './routes/bootstrap.js';
@@ -61,19 +66,22 @@ export interface BuildAppOptions extends Pick<FastifyServerOptions, 'logger'> {
 }
 
 /** Everything that stores or enforces identity and rules. */
-function createServices(db: Database, clock: Clock, secretKeyPath: string) {
+function createServices(db: Database, clock: Clock, config: ServerConfig) {
   const systemConfig = new SystemConfig(db, clock);
   const profiles = new ProfileStore(db, clock);
   const tracker = new QuotaTracker(db, clock, profiles, systemConfig);
+  const policy = new PolicyService(db, clock, profiles, systemConfig);
   return {
     systemConfig,
     profiles,
     tracker,
+    policy,
     audit: new AuditLog(db, clock),
     devices: new DeviceStore(db, clock, systemConfig),
     caregivers: new CaregiverStore(db, clock),
-    sessions: new SessionStore(db, clock, loadSecretKey(secretKeyPath), tracker),
-    policy: new PolicyService(db, clock, profiles, systemConfig),
+    sessions: new SessionStore(db, clock, loadSecretKey(config.secretKeyPath), tracker),
+    content: new ContentStore(db, clock, policy),
+    registry: new ContentRegistry(db, clock, config.packsDir),
   };
 }
 
@@ -112,7 +120,7 @@ export async function buildApp(
     let identify: IdentifyClient = identifyByConnection;
     if (simulator) identify = createSimIdentity(simulator.leases);
     else if (config.leaseFile) identify = createDnsmasqIdentity(config.leaseFile, clock);
-    const services = createServices(db, clock, config.secretKeyPath);
+    const services = createServices(db, clock, config);
     const ctx: AppContext = {
       ...services,
       config,
@@ -138,6 +146,9 @@ export async function buildApp(
     } catch (error) {
       app.log.error(error, `Passcode reset skipped: ${config.resetPinFile} could not be deleted`);
     }
+    for (const { folder, reason } of ctx.registry.loadAll().skipped) {
+      app.log.warn(`Content pack "${folder}" was not loaded: ${reason}`);
+    }
     ctx.sessions.revokeExpired();
     ctx.tracker.restore();
     tracker = ctx.tracker;
@@ -158,7 +169,8 @@ export async function buildApp(
 
     const csp = buildContentSecurityPolicy(config.devSim);
     app.addHook('onRequest', async (request, reply) => {
-      if (request.url.startsWith('/api/')) reply.header('cache-control', 'no-store');
+      // Pack and article routes replace this once a request has passed the gate.
+      if (/^\/(?:api|apps|kiwix)(?:[/?]|$)/.test(request.url)) reply.header('cache-control', 'no-store');
       reply.header('content-security-policy', csp);
       reply.header('referrer-policy', 'no-referrer');
       reply.header('x-content-type-options', 'nosniff');
@@ -171,6 +183,9 @@ export async function buildApp(
     registerBootstrapRoutes(app, ctx);
     registerAuthRoutes(app, ctx);
     registerAdminRoutes(app, ctx);
+    registerContentRoutes(app, ctx);
+    registerAppsRoutes(app, ctx);
+    registerKiwixRoutes(app, ctx);
     registerSessionSocket(app, ctx);
     if (simulator) registerSimRoutes(app, simulator, ctx.acks, config.mockUsbDir, tick);
     return app;

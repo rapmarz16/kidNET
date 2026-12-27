@@ -30,6 +30,7 @@ export async function testApp(env: NodeJS.ProcessEnv = {}): Promise<FastifyInsta
       KIDNET_DB_PATH: join(dir, 'kidnet.db'),
       KIDNET_MOCK_USB_DIR: join(dir, 'usb'),
       KIDNET_MOCK_LEASE_FILE: join(dir, 'dnsmasq.leases'),
+      KIDNET_PACKS_DIR: join(dir, 'packs'),
       ...env,
     }),
   );

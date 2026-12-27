@@ -1,6 +1,6 @@
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { NETWORK, PORTS, PORTAL_URL, WELCOME_URL } from '@kidnet/shared';
 import { describe, expect, it } from 'vitest';
@@ -72,6 +72,7 @@ describe('system/pi-os files', () => {
   it('excludes dev artifacts in install.sh deploy and strips quotes from VERSION_CODENAME', () => {
     const install = read('install.sh');
     expect(install).toMatch(/VERSION_CODENAME=.*tr -d/);
+    expect(install).toMatch(/^APP_SOURCES=\(.* apps packages tools system\)$/m);
     expect(install).toContain('-name .dev-data -o -name coverage');
     expect(install).toContain('--exclude=.dev-data --exclude=coverage');
   });
@@ -211,6 +212,15 @@ describe('nginx', () => {
     );
   });
 
+  it('sends games and articles through kidnet-server, never straight from disk', () => {
+    expect(text).toMatch(/location \/apps\/ \{\s+proxy_pass http:\/\/127\.0\.0\.1:3000;\s+\}/);
+    expect(conf).toContain(`location = /kiwix { proxy_pass http://${SERVER}; }`);
+    expect(text).toMatch(
+      /location \/kiwix\/ \{\s+proxy_pass http:\/\/127\.0\.0\.1:3000;\s+#[^\n]+\s+proxy_max_temp_file_size 0;\s+\}/,
+    );
+    expect(text.match(/\/srv\/kidnet/g)).toHaveLength(1);
+  });
+
   it('serves the portal with the same security headers as kidnet-server', () => {
     expect(conf).toEqual(
       expect.arrayContaining([
@@ -227,7 +237,7 @@ describe('nginx', () => {
       expect.arrayContaining(['default 1;', `.${domain} 0;`, `${gatewayIp} 0;`, `return 302 ${WELCOME_URL};`]),
     );
     expect(text).toMatch(
-      /location \/_internal\/packs\/ \{\s+internal;\s+alias \/srv\/kidnet\/packs\/;\s+autoindex off;\s+sendfile on;\s+tcp_nopush on;\s+add_header X-Content-Type-Options "nosniff" always;\s+\}/,
+      /location \/_internal\/packs\/ \{\s+internal;\s+alias \/srv\/kidnet\/packs\/;\s+autoindex off;\s+sendfile on;\s+tcp_nopush on;\s+add_header X-Content-Type-Options "nosniff" always;\s+#[^\n]+\s+add_header Content-Security-Policy \$upstream_http_content_security_policy always;\s+add_header Referrer-Policy \$upstream_http_referrer_policy always;\s+\}/,
     );
   });
 });
@@ -297,12 +307,18 @@ describe('systemd', () => {
       KIDNET_LEASE_FILE: '/run/kidnet/dnsmasq.leases',
       KIDNET_RESET_PIN_FILE: '/var/lib/kidnet/reset-pin.trigger',
       KIDNET_CLOCK_COMMAND: '/opt/kidnet/system/pi-os/scripts/set-clock.sh',
+      KIDNET_PACKS_DIR: '/srv/kidnet/packs',
+      KIDNET_KIWIX_URL: `http://127.0.0.1:${PORTS.kiwix}`,
+      KIDNET_USE_X_ACCEL: '1',
     });
     expect(loadConfig(env)).toMatchObject({
       devSim: false,
       host: '127.0.0.1',
       port: PORTS.server,
       clockCommand: '/opt/kidnet/system/pi-os/scripts/set-clock.sh',
+      packsDir: resolve('/srv/kidnet/packs'),
+      kiwixUrl: `http://127.0.0.1:${PORTS.kiwix}`,
+      useXAccel: true,
     });
   });
 

@@ -9,10 +9,11 @@
   },
   "workspaces": [
     "apps/*",
-    "packages/*"
+    "packages/*",
+    "tools/*"
   ],
   "scripts": {
-    "build": "npm run build -w @kidnet/shared && npm run build -w @kidnet/content-sdk && npm run build -w @kidnet/server && npm run build -w @kidnet/portal",
+    "build": "npm run build -w @kidnet/shared && npm run build -w @kidnet/content-sdk && npm run build -w @kidnet/pack-builder && npm run build -w @kidnet/server && npm run build -w @kidnet/portal",
     "typecheck": "npm run typecheck --workspaces --if-present",
     "lint": "eslint .",
     "test": "vitest run",

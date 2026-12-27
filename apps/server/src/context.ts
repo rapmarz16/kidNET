@@ -6,6 +6,8 @@ import type { AckStore } from './capport/ack-store.js';
 import type { IdentifyClient } from './capport/client-identity.js';
 import type { Clock } from './clock.js';
 import type { ServerConfig } from './config/index.js';
+import type { ContentRegistry } from './content/registry.js';
+import type { ContentStore } from './content/store.js';
 import type { AuditLog } from './db/audit.js';
 import type { DeviceStore } from './db/devices.js';
 import type { ProfileStore } from './db/profiles.js';
@@ -31,7 +33,9 @@ export interface AppContext {
   caregivers: CaregiverStore;
   sessions: SessionStore;
   tracker: QuotaTracker;
-  /** Gates the catalog and content proxy from Phase 3 onwards. */
+  /** Gates the catalog and every content request. */
   policy: PolicyService;
+  content: ContentStore;
+  registry: ContentRegistry;
   quotaSim?: QuotaSimulator;
 }

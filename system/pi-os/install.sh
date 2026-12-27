@@ -21,7 +21,7 @@ UNITS=(
   nftables.service kidnet-wlan0.service hostapd.service dnsmasq.service nginx.service
   kidnet-server.service kiwix-serve.service
 )
-APP_SOURCES=(package.json package-lock.json tsconfig.base.json apps packages system)
+APP_SOURCES=(package.json package-lock.json tsconfig.base.json apps packages tools system)
 
 HOSTAPD_CONF=/etc/hostapd/hostapd.conf
 INSTALL_ENV=/etc/kidnet/install.env

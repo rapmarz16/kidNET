@@ -1,0 +1,23 @@
+{
+  "name": "@kidnet/pack-builder",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "description": "License-audits, hygiene-scans, checksums and bundles offline .kidpack files",
+  "exports": {
+    ".": {
+      "kidnet-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json",
+    "cli": "node dist/cli.js"
+  },
+  "dependencies": {
+    "@kidnet/shared": "0.0.0",
+    "zod": "^4.6.7"
+  }
+}

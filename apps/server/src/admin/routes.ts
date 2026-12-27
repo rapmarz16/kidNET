@@ -22,6 +22,7 @@ import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { requireCaregiver, type CaregiverAuth } from '../auth/guards.js';
 import { hashSecret } from '../auth/hashing.js';
+import { registerContentAdminRoutes } from '../content/admin-routes.js';
 import type { AppContext } from '../context.js';
 import type { AuditEvent } from '../db/audit.js';
 import { effectiveApproval } from '../db/devices.js';
@@ -187,6 +188,8 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void
       record(request, { action: 'device_policy_changed', detail: { unknownDevicePolicy } });
       return deviceList();
     });
+
+    registerContentAdminRoutes(admin, ctx, record);
 
     // --- Per-child content overrides -------------------------------------------
 

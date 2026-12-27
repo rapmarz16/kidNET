@@ -1,0 +1,124 @@
+import { createReadStream } from 'node:fs';
+import { posix } from 'node:path';
+import { isSafeRelativePath } from '@kidnet/shared';
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
+import { requireChild } from '../auth/guards.js';
+import type { ContentItem, PackEntry } from '../content/store.js';
+import type { AppContext } from '../context.js';
+import { ApiError } from '../errors.js';
+import { requirePermitted, requireTime } from './gate.js';
+import { mimeType, resolvePackFile } from './pack-files.js';
+
+/**
+ * Third-party games run in a sandbox even when opened outside the portal's iframe (docs/03 §5.2).
+ * Many need inline or generated code, but none can reach another host or navigate the portal away.
+ */
+export const APP_CONTENT_SECURITY_POLICY = [
+  'sandbox allow-scripts allow-same-origin allow-pointer-lock',
+  "default-src 'self'",
+  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+  "style-src 'self' 'unsafe-inline'",
+  "connect-src 'self'",
+  "img-src 'self' data: blob:",
+  "media-src 'self' data: blob:",
+  "font-src 'self' data:",
+  "worker-src 'self' blob:",
+  "object-src 'none'",
+  "frame-ancestors 'self'",
+  "base-uri 'self'",
+  "form-action 'self'",
+].join('; ');
+
+/** Matches the internal location in system/pi-os/templates/nginx/kidnet.conf. */
+const INTERNAL_PREFIX = '/_internal/packs/';
+/** These list a pack's other items, which this child may not be allowed to know about. */
+const PACK_METADATA = new Set(['manifest.json', 'checksums.sha256', 'CREDITS.json']);
+
+const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
+
+/** `/apps/:slug/<path inside the pack>`: files of installed games and apps, for children allowed to open them. */
+export function registerAppsRoutes(app: FastifyInstance, ctx: AppContext): void {
+  const { content, config } = ctx;
+
+  const serve = async (request: FastifyRequest, reply: FastifyReply) => {
+    const child = requireChild(ctx, request);
+    const params = request.params as { slug: string; '*'?: string };
+    const item = content.findBySlug(params.slug);
+    if (!item) throw new ApiError(404, 'content_not_found', 'No such game or app');
+    requireTime(ctx, child.profileId, item.wing);
+    requirePermitted(ctx, child.profileId, item.id);
+
+    let path = params['*'] ?? '';
+    if (path === '') {
+      if (item.zimId !== null && item.itemType === 'zim_archive') {
+        return reply.redirect(`/kiwix/content/${item.zimId}/`);
+      }
+      if (item.entryPath === null) throw new ApiError(404, 'not_found', 'This item has nothing to open');
+      // Relative links only work from the entry file's own folder, with a slash after the slug.
+      if (item.entryPath.includes('/') || params['*'] === undefined) {
+        return reply.redirect(`/apps/${item.slug}/${encodePath(item.entryPath)}`);
+      }
+      path = item.entryPath;
+    }
+
+    if (!isSafeRelativePath(path)) throw new ApiError(400, 'unsafe_path', 'That path is not allowed');
+    const file = await resolvePackFile(config.packsDir, item.packSlug, path);
+    if (PACK_METADATA.has(file.path)) throw new ApiError(404, 'not_found', 'That file is not in this pack');
+    requireOwnFile(child.profileId, item, file.path);
+
+    // Opening a game counts as using its wing, even if the portal is not there to say so.
+    if (file.path === item.entryPath) {
+      ctx.tracker.heartbeat(child.id, { wing: item.wing, itemId: item.id, active: true });
+    }
+    reply
+      .header('cache-control', 'private, max-age=86400')
+      .header('x-content-type-options', 'nosniff')
+      .header('content-security-policy', APP_CONTENT_SECURITY_POLICY)
+      .type(mimeType(file.path));
+    if (config.useXAccel) {
+      return reply.header('x-accel-redirect', `${INTERNAL_PREFIX}${item.packSlug}/${encodePath(file.path)}`).send('');
+    }
+    return reply.header('content-length', file.size).send(createReadStream(file.absolute));
+  };
+
+  app.get('/apps/:slug', serve);
+  app.get('/apps/:slug/*', serve);
+
+  /**
+   * One pack can hold items for different ages, so being allowed one of them must not open the
+   * others. A file belongs to the items whose entry file is in the nearest folder above it. Files
+   * that belong to nobody, such as a shared library folder, are open to every item in the pack.
+   */
+  function requireOwnFile(profileId: string, item: ContentItem, path: string): void {
+    const owners = ownersOf(path, content.packEntries(item.packId));
+    if (owners.length === 0 || owners.some((owner) => owner.id === item.id)) return;
+    const isOpen = owners.some((owner) => {
+      try {
+        requireTime(ctx, profileId, owner.wing);
+        requirePermitted(ctx, profileId, owner.id);
+        return true;
+      } catch (error) {
+        if (error instanceof ApiError) return false;
+        throw error;
+      }
+    });
+    if (!isOpen) throw new ApiError(403, 'not_in_item', 'That file belongs to something else');
+  }
+}
+
+function ownersOf(path: string, items: readonly PackEntry[]): PackEntry[] {
+  const exact = items.filter((item) => item.entryPath === path || item.thumbnailPath === path);
+  if (exact.length > 0) return exact;
+  let nearest = -1;
+  let owners: PackEntry[] = [];
+  for (const item of items) {
+    if (item.entryPath === null) continue;
+    const folder = posix.dirname(item.entryPath);
+    const prefix = folder === '.' ? '' : `${folder}/`;
+    if (!path.startsWith(prefix) || prefix.length < nearest) continue;
+    if (prefix.length > nearest) owners = [];
+    nearest = prefix.length;
+    owners.push(item);
+  }
+  return owners;
+}
