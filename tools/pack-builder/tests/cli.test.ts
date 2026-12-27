@@ -61,12 +61,9 @@ describe('sources.lock.json', () => {
     const sources = await loadSources();
     const blocked = (steps: ReturnType<typeof planStaging>) =>
       steps.filter((step) => step.blocked).map((step) => step.source.slug);
-    expect(blocked(planStaging(sources, { tier: 'full' }))).toEqual([
-      'vikidia-en', 'khan-academy-en', 'jclic-player',
-    ]);
-    expect(blocked(planStaging(sources, { tier: 'full', allowPersonalNc: true }))).toEqual([
-      'vikidia-en', 'jclic-player',
-    ]);
+    expect(blocked(planStaging(sources, { tier: 'starter' }))).toEqual([]);
+    expect(blocked(planStaging(sources, { tier: 'full' }))).toEqual(['khan-academy-en']);
+    expect(blocked(planStaging(sources, { tier: 'full', allowPersonalNc: true }))).toEqual([]);
   });
 
   it('stages one edition of a superseded source', async () => {
@@ -81,8 +78,10 @@ describe('sources.lock.json', () => {
     const cwd = tempDir();
     const { code, out } = await cli(cwd, 'stage-learn', '--dry-run');
     expect(code).toBe(0);
+    expect(out).toContain('WOULD FETCH vikidia-en');
+    expect(out).toContain('WOULD FETCH jclic-player');
     expect(out).toContain('WOULD FETCH sugarizer');
-    expect(out).toContain('BLOCKED jclic-player');
+    expect(out).not.toContain('BLOCKED');
     expect(out).toContain('Nothing was downloaded.');
     expect(readdirSync(cwd)).toEqual([]);
   });

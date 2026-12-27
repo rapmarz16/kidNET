@@ -43,7 +43,7 @@ export interface CreditNotice {
   sourceOffer: boolean;
 }
 
-export const NEEDS_SOURCE_OFFER = /^A?GPL-/;
+export const NEEDS_SOURCE_OFFER = /^(?:A?GPL-|EUPL-)/;
 
 function noticeFor(licenseSpdx: string, sourceUrl: string | null): string {
   const source = sourceUrl ?? 'the source reference supplied with this pack';

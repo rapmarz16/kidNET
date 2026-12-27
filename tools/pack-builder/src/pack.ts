@@ -23,9 +23,15 @@ export const MANIFEST_FILE = 'manifest.json';
 export const CHECKSUMS_FILE = 'checksums.sha256';
 export const CREDITS_FILE = 'CREDITS.json';
 export const MAX_THUMBNAIL_BYTES = 150 * 1024;
+export const DEFAULT_MAX_EXTRACT_BYTES = 4 * 1024 * 1024 * 1024;
 const MAX_ENTRIES = 100_000;
 /** docs/04 §1.3: installing needs 1.25 times the pack's own size. */
 const DISK_MARGIN = 1.25;
+
+export interface ExtractOptions extends LicenseOptions {
+  /** Maximum uncompressed payload bytes allowed when extracting an archive (tar-bomb guard). */
+  maxBytes?: number;
+}
 
 export interface ScanResult {
   /** `null` when it is missing or invalid. */
@@ -248,16 +254,16 @@ async function verifyFolder(dir: string, options: LicenseOptions): Promise<PackR
 }
 
 /** Unpacks into an empty folder that nobody else writes to. Nothing in it is trusted yet. */
-async function unpack(archive: string, dir: string): Promise<void> {
+async function unpack(archive: string, dir: string, maxBytes: number = DEFAULT_MAX_EXTRACT_BYTES): Promise<void> {
   const { bavail, bsize } = await statfs(dir);
-  let budget = (bavail * bsize) / DISK_MARGIN;
+  let budget = Math.min(maxBytes, (bavail * bsize) / DISK_MARGIN);
   let entries = 0;
   const gunzip = createGunzip();
   const reading = pipeline(createReadStream(archive), gunzip);
   // Reported through the loop below, which reads from the same stream.
   reading.catch(() => {});
   try {
-    for await (const entry of readTar(gunzip)) {
+    for await (const entry of readTar(gunzip, { maxTotalBytes: maxBytes })) {
       if (!isPortablePath(entry.path)) {
         throw packError('unsafe-path', 'would be written outside the pack folder', entry.path);
       }
@@ -282,11 +288,11 @@ async function unpack(archive: string, dir: string): Promise<void> {
 }
 
 /** Verifies a `.kidpack` archive, or a folder it was extracted to. Throws `PackError`. */
-export async function verifyPack(path: string, options: LicenseOptions = {}): Promise<PackResult> {
+export async function verifyPack(path: string, options: ExtractOptions = {}): Promise<PackResult> {
   if ((await stat(path)).isDirectory()) return verifyFolder(path, options);
   const dir = await mkdtemp(join(tmpdir(), 'kidpack-verify-'));
   try {
-    await unpack(path, dir);
+    await unpack(path, dir, options.maxBytes);
     return await verifyFolder(dir, options);
   } finally {
     await rm(dir, { recursive: true, force: true, maxRetries: 3 });
@@ -300,13 +306,13 @@ export async function verifyPack(path: string, options: LicenseOptions = {}): Pr
 export async function extractPack(
   archive: string,
   packsDir: string,
-  options: LicenseOptions = {},
+  options: ExtractOptions = {},
 ): Promise<PackResult & { dir: string }> {
   await mkdir(packsDir, { recursive: true });
   // On the same disk, so the final step is a rename. The dot keeps the server from loading it.
   const partial = await mkdtemp(join(packsDir, '.partial-'));
   try {
-    await unpack(archive, partial);
+    await unpack(archive, partial, options.maxBytes);
     const result = await verifyFolder(partial, options);
     const dir = join(packsDir, result.manifest.pack.slug);
     if (await stat(dir).catch(() => null)) {

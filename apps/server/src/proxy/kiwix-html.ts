@@ -82,13 +82,20 @@ export function rewriteArticle(html: string, { zimId, title, basePath }: Rewrite
       seen.add(name);
       if (isRefresh && name === 'content') {
         const match = /^([\d.\s]*[;,]?\s*(?:url\s*=)?\s*["']?)(.*?)["']?$/is.exec(readUrl(value));
-        if (match && isExternalUrl(match[2]!)) edits.push({ start, end, text: `0;url=${blocked}` });
+        if (match) {
+          const target = match[2]!;
+          const local = toPublicPath(target, basePath);
+          if (isExternalUrl(target)) edits.push({ start, end, text: `0;url=${blocked}` });
+          else if (local) edits.push({ start, end, text: `0;url=${local}` });
+        }
         continue;
       }
       const url = readUrl(value);
       if (tag.name === 'base' && name === 'href') {
         // An outside base would send every relative link away. Without it they stay here.
+        const local = toPublicPath(value.trim(), basePath);
         if (isExternalUrl(url)) edits.push({ start, end, text: '' });
+        else if (local) edits.push({ start, end, text: local });
       } else if (NAVIGATION[tag.name]?.includes(name)) {
         // Taken from the value as written, so that names in any encoding stay as they are.
         const local = toPublicPath(value.trim(), basePath);

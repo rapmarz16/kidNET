@@ -46,6 +46,8 @@ export interface Tag {
   /** Lower case. */
   name: string;
   isClosing: boolean;
+  /** True when the tag ended with `/>` outside an attribute value. */
+  selfClosing: boolean;
   attributes: TagAttribute[];
   start: number;
   /** Position just after the closing `>`. */
@@ -62,10 +64,22 @@ function readTag(html: string, start: number, isClosing: boolean): Tag | null {
   let i = start + (isClosing ? 2 : 1);
   const nameStart = i;
   while (i < html.length && !isSpace(html[i]) && html[i] !== '/' && html[i] !== '>') i++;
-  const tag: Tag = { name: html.slice(nameStart, i).toLowerCase(), isClosing, attributes: [], start, end: 0 };
+  const tag: Tag = {
+    name: html.slice(nameStart, i).toLowerCase(),
+    isClosing,
+    selfClosing: false,
+    attributes: [],
+    start,
+    end: 0,
+  };
+  let lastSlash = false;
   while (i < html.length) {
-    while (isSpace(html[i]) || html[i] === '/') i++;
-    if (html[i] === '>') return { ...tag, end: i + 1 };
+    while (isSpace(html[i]) || html[i] === '/') {
+      if (html[i] === '/') lastSlash = true;
+      i++;
+    }
+    if (html[i] === '>') return { ...tag, selfClosing: !isClosing && lastSlash, end: i + 1 };
+    lastSlash = false;
     const attributeStart = i;
     // An equals sign at the very start belongs to the name.
     i++;

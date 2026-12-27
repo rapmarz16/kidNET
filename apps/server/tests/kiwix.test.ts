@@ -33,6 +33,21 @@ const kiwix: Handler = (request, response) => {
       return response.writeHead(302, { location: '/content/vikidia_en/Main?x=1' }).end();
     case '/content/vikidia_en/away':
       return response.writeHead(302, { location: 'https://example.org/' }).end();
+    case '/content/vikidia_en/away-proto':
+      return response.writeHead(301, { location: '//example.org/p' }).end();
+    case '/content/vikidia_en/bounce-restricted':
+      return response.writeHead(307, { location: '/content/grownup_en/Secret' }).end();
+    case '/content/vikidia_en/bounce-traversal':
+      return response.writeHead(308, { location: '/content/vikidia_en/../grownup_en/Secret' }).end();
+    case '/content/vikidia_en/bounce-search':
+      return response.writeHead(303, { location: '/search?books.name=grownup_en&pattern=x' }).end();
+    case '/content/vikidia_en/utf16': {
+      const body = Buffer.concat([
+        Buffer.from([0xff, 0xfe]),
+        Buffer.from('<html><body><a href="https://example.org/u">UTF16</a></body></html>', 'utf16le'),
+      ]);
+      return response.writeHead(200, { 'content-type': 'text/html; charset=utf-16le' }).end(body);
+    }
     case '/content/vikidia_en/A%2FB%3F':
       return html(response, `<body>${JSON.stringify({ raw: request.url, headers: request.headers })}</body>`);
     case '/content/vikidia_en/broken':
@@ -116,7 +131,8 @@ describe('/kiwix gate', () => {
   });
 
   it.each([
-    '..%2fgrownup_en/Secret', '%2e%2e%2fgrownup_en%2fSecret', '..%5cgrownup_en/Secret', 'a%2f..%2f..%2fgrownup_en/x', '%zz',
+    '..%2fgrownup_en/Secret', '%2e%2e%2fgrownup_en%2fSecret', '%252e%252e/grownup_en/Secret',
+    '..%5cgrownup_en/Secret', 'a%2f..%2f..%2fgrownup_en/x', 'a%00b', 'a%0d%0ab', '%zz',
   ])('rejects the path trick %s', async (path) => {
     const { child, requests } = await library();
     expect((await child.get(`/kiwix/content/vikidia_en/${path}`)).statusCode).toBe(400);
@@ -156,13 +172,27 @@ describe('/kiwix articles', () => {
     for (const name of ['set-cookie', 'x-powered-by']) expect(picture.headers).not.toHaveProperty(name);
   });
 
-  it('keeps redirects inside KidNet', async () => {
+  it('keeps redirects inside KidNet and never bounces into a restricted ZIM', async () => {
     const { child } = await library();
     const location = async (path: string) => (await child.get(path)).headers.location;
     expect(await location('/kiwix/content/vikidia_en/')).toBe('/kiwix/content/vikidia_en/Main?x=1');
     expect(await location('/kiwix/content/vikidia_en')).toBe('/kiwix/content/vikidia_en/');
     expect(await location('/kiwix/content/vikidia_en/away')).toBe(BLOCKED);
+    expect(await location('/kiwix/content/vikidia_en/away-proto')).toBe(BLOCKED);
+    expect(await location('/kiwix/content/vikidia_en/bounce-restricted')).toBe(BLOCKED);
+    expect(await location('/kiwix/content/vikidia_en/bounce-traversal')).toBe(BLOCKED);
+    expect(await location('/kiwix/content/vikidia_en/bounce-search')).toBe(BLOCKED);
     expect(await location('/apps/vikidia/')).toBe('/kiwix/content/vikidia_en/');
+  });
+
+  it('decodes and rewrites UTF-16 HTML responses safely', async () => {
+    const { child } = await library();
+    const page = await child.get('/kiwix/content/vikidia_en/utf16');
+    expect(page.statusCode).toBe(200);
+    expect(page.headers['content-type']).toBe('text/html; charset=utf-8');
+    expect(page.body).toContain('id="kidnet-top-bar"');
+    expect(page.body).toContain(`<a href="${BLOCKED}">UTF16</a>`);
+    expect(page.body).not.toContain('example.org');
   });
 
   it('never passes on kiwix error pages', async () => {
@@ -277,9 +307,13 @@ describe('rewriteArticle', () => {
     expect(rewrite(source)).toBe(`[bar]${source}`);
   });
 
-  it("moves kiwix-serve's own links under /kiwix", () => {
+  it("moves kiwix-serve's own links, meta refresh and base under /kiwix", () => {
     expect(rewrite('<a href="/content/z/Löwe">')).toBe('[bar]<a href="/kiwix/content/z/Löwe">');
     expect(rewrite('<a href="/lib/content/z/L">', '/lib')).toBe('[bar]<a href="/kiwix/content/z/L">');
+    expect(rewrite('<meta http-equiv="refresh" content="0;url=/content/z/Main">')).toBe(
+      '[bar]<meta http-equiv="refresh" content="0;url=/kiwix/content/z/Main">',
+    );
+    expect(rewrite('<base href="/content/z/">')).toBe('[bar]<base href="/kiwix/content/z/">');
   });
 
   it('puts the bar in the page, wherever the body starts', () => {

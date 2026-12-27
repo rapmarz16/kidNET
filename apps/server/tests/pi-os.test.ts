@@ -69,20 +69,24 @@ describe('system/pi-os files', () => {
     expect(verify).toContain('IGNORE_RESOLVCONF=yes');
   });
 
-  it('excludes dev artifacts in install.sh deploy and strips quotes from VERSION_CODENAME', () => {
+  it('excludes dev artifacts, pins arm64 and x64 Node SHA-256s, and supports multi-hardware preflight', () => {
     const install = read('install.sh');
     expect(install).toMatch(/VERSION_CODENAME=.*tr -d/);
     expect(install).toMatch(/^APP_SOURCES=\(.* apps packages tools system\)$/m);
     expect(install).toContain('-name .dev-data -o -name coverage');
     expect(install).toContain('--exclude=.dev-data --exclude=coverage');
+    expect(install).toContain('NODE_SHA256_ARM64=c43161714546e5d65752727747aa2cec49248b03429bc26d406a8c1b097cee85');
+    expect(install).toContain('NODE_SHA256_X64=041b90ba23e6cdf953295aa9eb437e4eba1e161eb492d52b63c1860ae428a463');
+    expect(install).not.toContain('This is not a Raspberry Pi');
+    expect(install).toContain('1536000');
   });
 });
 
 describe('air gap', () => {
-  it('leaves only wlan0 unmanaged by NetworkManager', () => {
+  it('leaves only the configured kids interface unmanaged by NetworkManager', () => {
     expect(template('NetworkManager/kidnet-unmanaged.conf')).toEqual([
       '[keyfile]',
-      'unmanaged-devices=interface-name:wlan0',
+      'unmanaged-devices=interface-name:@KIDNET_WLAN_IF@',
     ]);
   });
 
@@ -91,9 +95,9 @@ describe('air gap', () => {
       'net.ipv4.ip_forward = 0',
       'net.ipv6.conf.all.forwarding = 0',
       'net.ipv6.conf.default.forwarding = 0',
-      'net.ipv6.conf.wlan0.disable_ipv6 = 1',
+      'net.ipv6.conf.@KIDNET_WLAN_IF@.disable_ipv6 = 1',
       'net.ipv4.conf.all.send_redirects = 0',
-      'net.ipv4.conf.wlan0.send_redirects = 0',
+      'net.ipv4.conf.@KIDNET_WLAN_IF@.send_redirects = 0',
       'net.ipv4.ip_nonlocal_bind = 1',
     ]);
   });
@@ -110,9 +114,9 @@ describe('air gap', () => {
       'iifname "lo" accept',
       'ct state established,related accept',
       'ct state invalid drop',
-      'iifname "wlan0" udp dport { 53, 67, 68 } accept',
-      `iifname "wlan0" tcp dport { 53, ${PORTS.nginx} } accept`,
-      'iifname "wlan0" icmp type echo-request limit rate 5/second burst 10 packets accept',
+      'iifname "@KIDNET_WLAN_IF@" udp dport { 53, 67, 68 } accept',
+      `iifname "@KIDNET_WLAN_IF@" tcp dport { 53, ${PORTS.nginx} } accept`,
+      'iifname "@KIDNET_WLAN_IF@" icmp type echo-request limit rate 5/second burst 10 packets accept',
       '@KIDNET_ETH_SSH_RULE@',
       '}',
       'chain output {',
@@ -127,7 +131,7 @@ describe('Wi-Fi services', () => {
   it('configures hostapd for WPA2 with client isolation', () => {
     expect(template('hostapd/hostapd.conf.tmpl')).toEqual(
       expect.arrayContaining([
-        'interface=wlan0',
+        'interface=@KIDNET_WLAN_IF@',
         'driver=nl80211',
         'country_code=@KIDNET_WIFI_COUNTRY@',
         'ieee80211d=1',
@@ -148,7 +152,7 @@ describe('Wi-Fi services', () => {
     const conf = template('dnsmasq/kidnet.conf');
     expect(conf).toEqual(
       expect.arrayContaining([
-        'interface=wlan0',
+        'interface=@KIDNET_WLAN_IF@',
         'bind-interfaces',
         'no-resolv',
         'no-poll',
@@ -248,10 +252,10 @@ describe('systemd', () => {
       expect.arrayContaining([
         'Type=oneshot',
         'RemainAfterExit=yes',
-        'Before=hostapd.service dnsmasq.service nginx.service',
-        expect.stringMatching(/^After=sys-subsystem-net-devices-wlan0\.device\b/),
-        'ExecStart=/usr/bin/env rfkill unblock wifi',
-        `ExecStart=/usr/bin/env ip address replace ${NETWORK.subnetCidr} dev wlan0`,
+        'Before=@KIDNET_HOSTAPD_BEFORE@dnsmasq.service nginx.service',
+        expect.stringMatching(/^After=sys-subsystem-net-devices-@KIDNET_WLAN_IF_UNIT@\.device\b/),
+        '@KIDNET_RFKILL_EXEC@',
+        `ExecStart=/usr/bin/env ip address replace ${NETWORK.subnetCidr} dev @KIDNET_WLAN_IF@`,
       ]),
     );
   });
@@ -295,11 +299,16 @@ describe('systemd', () => {
     const env = Object.fromEntries(
       unit
         .filter((line) => line.startsWith('Environment='))
-        .map((line) => line.slice('Environment='.length).split('=') as [string, string]),
+        .map((line) => {
+          const rest = line.slice('Environment='.length);
+          const eq = rest.indexOf('=');
+          return [rest.slice(0, eq), rest.slice(eq + 1)] as [string, string];
+        }),
     );
     expect(env).toEqual({
       PATH: '/usr/local/bin:/usr/bin:/bin',
       NODE_ENV: 'production',
+      NODE_OPTIONS: '--max-old-space-size=512',
       KIDNET_DEV_SIM: '0',
       KIDNET_HOST: '127.0.0.1',
       KIDNET_PORT: String(PORTS.server),
@@ -322,13 +331,14 @@ describe('systemd', () => {
     });
   });
 
-  it('hands off /boot/firmware/KIDNET_RESET_PIN safely in check-reset-pin.sh', () => {
+  it('hands off both /boot/firmware/KIDNET_RESET_PIN and /boot/KIDNET_RESET_PIN safely in check-reset-pin.sh', () => {
     const script = read('scripts/check-reset-pin.sh');
     expect(script).toContain('/boot/firmware/KIDNET_RESET_PIN');
+    expect(script).toContain('/boot/KIDNET_RESET_PIN');
     expect(script).toContain('reset-pin.trigger');
     expect(script).toContain('chown kidnet:kidnet');
     expect(script).toContain('chmod 0600');
-    expect(script).toContain('rm -- "$BOOT_FLAG"');
+    expect(script).toContain('rm -- "$flag"');
     expect(script).toContain('mv -f "$tmp" "$TRIGGER_FILE"');
   });
 
@@ -395,7 +405,21 @@ describe.skipIf(!existsSync(BASH))('install.sh --stage-dir', { timeout: 60_000 }
       ]),
     );
     expect(staged(dir, 'etc/nftables.conf')).not.toContain(SSH_RULE);
-    expect(staged(dir, 'etc/kidnet/install.env')).toEqual(['KIDNET_ALLOW_ETH_SSH=0']);
+    expect(staged(dir, 'etc/kidnet/install.env')).toEqual([
+      'KIDNET_ALLOW_ETH_SSH=0',
+      'KIDNET_WIFI_ENABLED=1',
+      'KIDNET_WLAN_IF=wlan0',
+      'KIDNET_ETH_IF=eth0',
+    ]);
+    expect(staged(dir, 'etc/systemd/system/kidnet-wlan0.service')).toEqual(
+      expect.arrayContaining([
+        'Wants=sys-subsystem-net-devices-wlan0.device',
+        'After=sys-subsystem-net-devices-wlan0.device systemd-rfkill.service NetworkManager.service',
+        'Before=hostapd.service dnsmasq.service nginx.service',
+        'ExecStart=/usr/bin/env rfkill unblock wifi',
+        `ExecStart=/usr/bin/env ip address replace ${NETWORK.subnetCidr} dev wlan0`,
+      ]),
+    );
     expect(staged(dir, 'etc/default/dnsmasq')).toEqual(
       expect.arrayContaining(['DNSMASQ_EXCEPT="lo"', 'IGNORE_RESOLVCONF=yes']),
     );
@@ -432,24 +456,84 @@ describe.skipIf(!existsSync(BASH))('install.sh --stage-dir', { timeout: 60_000 }
     const first = stage(dir, { KIDNET_ALLOW_ETH_SSH: '1' });
     expect(first.status).toBe(0);
     expect(staged(dir, 'etc/nftables.conf')).toContain(SSH_RULE);
-    expect(staged(dir, 'etc/kidnet/install.env')).toEqual(['KIDNET_ALLOW_ETH_SSH=1']);
+    expect(staged(dir, 'etc/kidnet/install.env')).toContain('KIDNET_ALLOW_ETH_SSH=1');
 
     // Re-running without KIDNET_ALLOW_ETH_SSH preserves SSH access and logs the saved choice.
     const rerun = stage(dir);
     expect(rerun.status).toBe(0);
     expect(rerun.output).toContain('Keeping saved KIDNET_ALLOW_ETH_SSH=1');
     expect(staged(dir, 'etc/nftables.conf')).toContain(SSH_RULE);
-    expect(staged(dir, 'etc/kidnet/install.env')).toEqual(['KIDNET_ALLOW_ETH_SSH=1']);
+    expect(staged(dir, 'etc/kidnet/install.env')).toContain('KIDNET_ALLOW_ETH_SSH=1');
 
     // Explicitly passing KIDNET_ALLOW_ETH_SSH=0 turns it back off and saves the override.
     const disabled = stage(dir, { KIDNET_ALLOW_ETH_SSH: '0' });
     expect(disabled.status).toBe(0);
     expect(staged(dir, 'etc/nftables.conf')).not.toContain(SSH_RULE);
-    expect(staged(dir, 'etc/kidnet/install.env')).toEqual(['KIDNET_ALLOW_ETH_SSH=0']);
+    expect(staged(dir, 'etc/kidnet/install.env')).toContain('KIDNET_ALLOW_ETH_SSH=0');
 
     const afterDisable = stage(dir);
     expect(afterDisable.status).toBe(0);
     expect(staged(dir, 'etc/nftables.conf')).not.toContain(SSH_RULE);
+  });
+
+  it('supports custom KIDNET_WLAN_IF / KIDNET_ETH_IF and --lan-only VM mode with persistence', () => {
+    const dir = tempDir();
+    const first = stage(
+      dir,
+      { KIDNET_WLAN_IF: 'enp0s8', KIDNET_ETH_IF: 'enp0s3', KIDNET_ALLOW_ETH_SSH: '1' },
+      '--lan-only',
+    );
+    expect(first.status, first.output).toBe(0);
+    expect(first.output).not.toContain('Password:');
+    expect(existsSync(join(dir, 'etc/hostapd/hostapd.conf'))).toBe(false);
+    expect(existsSync(join(dir, 'etc/systemd/system/hostapd.service.d/kidnet.conf'))).toBe(false);
+    expect(staged(dir, 'etc/kidnet/install.env')).toEqual([
+      'KIDNET_ALLOW_ETH_SSH=1',
+      'KIDNET_WIFI_ENABLED=0',
+      'KIDNET_WLAN_IF=enp0s8',
+      'KIDNET_ETH_IF=enp0s3',
+    ]);
+    expect(staged(dir, 'etc/NetworkManager/conf.d/kidnet-unmanaged.conf')).toEqual([
+      '[keyfile]',
+      'unmanaged-devices=interface-name:enp0s8',
+    ]);
+    expect(staged(dir, 'etc/sysctl.d/99-kidnet-airgap.conf')).toEqual(
+      expect.arrayContaining([
+        'net.ipv6.conf.enp0s8.disable_ipv6 = 1',
+        'net.ipv4.conf.enp0s8.send_redirects = 0',
+      ]),
+    );
+    expect(staged(dir, 'etc/dnsmasq.d/kidnet.conf')).toContain('interface=enp0s8');
+    expect(staged(dir, 'etc/nftables.conf')).toEqual(
+      expect.arrayContaining([
+        'iifname "enp0s8" udp dport { 53, 67, 68 } accept',
+        `iifname "enp0s8" tcp dport { 53, ${PORTS.nginx} } accept`,
+        'iifname "enp0s3" tcp dport 22 accept',
+      ]),
+    );
+    const wlanUnit = staged(dir, 'etc/systemd/system/kidnet-wlan0.service');
+    expect(wlanUnit).toEqual(
+      expect.arrayContaining([
+        'Wants=sys-subsystem-net-devices-enp0s8.device',
+        'After=sys-subsystem-net-devices-enp0s8.device NetworkManager.service',
+        'Before=dnsmasq.service nginx.service',
+        `ExecStart=/usr/bin/env ip address replace ${NETWORK.subnetCidr} dev enp0s8`,
+      ]),
+    );
+    expect(wlanUnit.join('\n')).not.toContain('rfkill');
+    expect(wlanUnit.join('\n')).not.toContain('hostapd');
+
+    // Re-running without flags or env vars preserves --lan-only and custom interfaces.
+    const rerun = stage(dir);
+    expect(rerun.status, rerun.output).toBe(0);
+    expect(existsSync(join(dir, 'etc/hostapd/hostapd.conf'))).toBe(false);
+    expect(staged(dir, 'etc/kidnet/install.env')).toEqual([
+      'KIDNET_ALLOW_ETH_SSH=1',
+      'KIDNET_WIFI_ENABLED=0',
+      'KIDNET_WLAN_IF=enp0s8',
+      'KIDNET_ETH_IF=enp0s3',
+    ]);
+    expect(staged(dir, 'etc/dnsmasq.d/kidnet.conf')).toContain('interface=enp0s8');
   });
 
   it('copies special characters literally and applies the options', () => {
@@ -484,6 +568,12 @@ describe.skipIf(!existsSync(BASH))('install.sh --stage-dir', { timeout: 60_000 }
     { KIDNET_WIFI_COUNTRY: 'us' },
     { KIDNET_WIFI_BAND: '6' },
     { KIDNET_ALLOW_ETH_SSH: 'yes' },
+    { KIDNET_WIFI_ENABLED: 'maybe' },
+    { KIDNET_WLAN_IF: 'lo' },
+    { KIDNET_WLAN_IF: 'bad/iface' },
+    { KIDNET_WLAN_IF: 'waytoolonginterface' },
+    { KIDNET_ETH_IF: 'bad iface' },
+    { KIDNET_WLAN_IF: 'enp0s8', KIDNET_ETH_IF: 'enp0s8', KIDNET_ALLOW_ETH_SSH: '1' },
   ])('rejects %j', (env) => {
     const dir = tempDir();
     expect(stage(dir, env).status).toBe(1);

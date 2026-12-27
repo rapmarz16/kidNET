@@ -1,4 +1,4 @@
-import { readFile, stat } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import { extname, posix } from 'node:path';
 import { AGE_TIER_INFO, isSafeRelativePath } from '@kidnet/shared';
 import { z } from 'zod';
@@ -54,11 +54,12 @@ export const bookmarkSchema = z.object({
 // --- Reading -----------------------------------------------------------------------
 
 export async function readStory(item: ContentItem, packsDir: string): Promise<Omit<Story, 'bookmark'>> {
-  const file = await resolvePackFile(packsDir, item.packSlug, item.entryPath!);
-  if ((await stat(file.absolute)).size > MAX_STORY_BYTES) throw unreadable(item);
+  if (!item.entryPath) throw unreadable(item);
+  const file = await resolvePackFile(packsDir, item.packSlug, item.entryPath);
+  if (file.size > MAX_STORY_BYTES) throw unreadable(item);
   const text = await readFile(file.absolute, 'utf8');
   const story = parseStory(item, text);
-  const folder = posix.dirname(item.entryPath!);
+  const folder = posix.dirname(item.entryPath);
   return {
     id: item.id,
     slug: item.slug,
@@ -134,8 +135,10 @@ const ALLOWED_TAGS = new Set(
   ('p br hr h1 h2 h3 h4 h5 h6 em strong i b u s small sub sup blockquote q cite pre code ' +
     'ul ol li dl dt dd figure figcaption div span table thead tbody tr th td').split(' '),
 );
+const VOID_TAGS = new Set(['br', 'hr']);
+const FOREIGN_SELF_CLOSING = new Set(['svg', 'math']);
 const DROPPED_WITH_CONTENT = new Set(
-  ('script style textarea title xmp iframe noembed noframes head object template svg math select').split(' '),
+  ('script style textarea title xmp iframe noembed noframes noscript head object applet template svg math select').split(' '),
 );
 
 /**
@@ -157,7 +160,13 @@ export function sanitizeHtml(input: string, mapImage: (src: string) => string | 
   let dropping: { name: string; depth: number } | null = null;
   for (const tag of tagsOf(html)) {
     if (dropping) {
-      if (tag.name === dropping.name) dropping.depth += tag.isClosing ? -1 : 1;
+      if (tag.name === dropping.name) {
+        if (!tag.isClosing && FOREIGN_SELF_CLOSING.has(tag.name) && tag.selfClosing) {
+          position = tag.end;
+          continue;
+        }
+        dropping.depth += tag.isClosing ? -1 : 1;
+      }
       if (dropping.depth === 0) dropping = null;
       position = tag.end;
       continue;
@@ -165,13 +174,16 @@ export function sanitizeHtml(input: string, mapImage: (src: string) => string | 
     out += text(position, tag.start);
     position = tag.end;
     if (DROPPED_WITH_CONTENT.has(tag.name)) {
-      if (!tag.isClosing) dropping = { name: tag.name, depth: 1 };
+      if (!tag.isClosing && !(FOREIGN_SELF_CLOSING.has(tag.name) && tag.selfClosing)) {
+        dropping = { name: tag.name, depth: 1 };
+      }
     } else if (tag.name === 'img' && !tag.isClosing) {
       const value = (name: string) =>
         decodeEntities(tag.attributes.find((attribute) => attribute.name === name)?.value ?? '');
       const src = mapImage(value('src').trim());
       if (src) out += `<img src="${escapeHtml(src)}" alt="${escapeHtml(value('alt'))}">`;
     } else if (ALLOWED_TAGS.has(tag.name)) {
+      if (tag.isClosing && VOID_TAGS.has(tag.name)) continue;
       out += tag.isClosing ? `</${tag.name}>` : `<${tag.name}>`;
     }
   }

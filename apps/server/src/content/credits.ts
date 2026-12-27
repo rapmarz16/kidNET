@@ -3,7 +3,7 @@ import type { ContentItem, ContentPack } from './store.js';
 
 /** What a license asks us to tell people, beyond naming the author. */
 function noticeFor({ licenseSpdx, sourceUrl }: ContentItem): string | null {
-  if (/^A?GPL-/.test(licenseSpdx)) {
+  if (/^(?:A?GPL-|EUPL-)/.test(licenseSpdx)) {
     const where = sourceUrl ? `from ${sourceUrl}` : 'on request from the person who runs this KidNet';
     return `Free software under ${licenseSpdx}. The complete corresponding source code is available ${where}.`;
   }

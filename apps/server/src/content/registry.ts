@@ -14,6 +14,7 @@ import type { ContentPack } from './store.js';
 
 const MANIFEST_FILE = 'manifest.json';
 const CHECKSUMS_FILE = 'checksums.sha256';
+const MAX_MANIFEST_BYTES = 4 * 1024 * 1024;
 /** `system_config` key: which fields a parent has changed, by item slug. */
 const CURATION_KEY = 'content_curation';
 
@@ -86,7 +87,12 @@ export class ContentRegistry {
    * favorites, overrides and anything a parent has edited survive an update.
    */
   registerPack(dir: string, source: ContentPack['source'] = 'builtin'): string {
-    const manifestJson = readFileSync(join(dir, MANIFEST_FILE));
+    const manifestPath = join(dir, MANIFEST_FILE);
+    const manifestStats = statSync(manifestPath);
+    if (!manifestStats.isFile() || manifestStats.size > MAX_MANIFEST_BYTES) {
+      throw new Error(`${MANIFEST_FILE} is not a valid file or exceeds size limit`);
+    }
+    const manifestJson = readFileSync(manifestPath);
     const manifest = manifestSchema.parse(JSON.parse(manifestJson.toString('utf8'))) as KidpackManifest;
     const { pack, items } = manifest;
     if (resolve(dir) !== resolve(this.packsDir, pack.slug)) {
@@ -126,7 +132,7 @@ export class ContentRegistry {
         if (owner && owner.pack_id !== packId) {
           throw new Error(`Item "${item.slug}" already belongs to another pack`);
         }
-        const curated = curatedColumns(item);
+        const curated = curatedColumns({ ...item, genre: item.genre ?? null });
         const fixed: Record<string, SqlValue> = {
           title: item.title,
           summary: item.summary,

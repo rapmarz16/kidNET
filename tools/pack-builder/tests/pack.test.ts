@@ -74,13 +74,21 @@ describe('license gate', () => {
     expect(checkLicense(license)).toBeNull();
   });
 
-  it('writes a source offer for AGPL-3.0 into the credits', async () => {
+  it('writes a source offer for AGPL-3.0 and EUPL-1.2 and attribution for CC-BY-SA-3.0', async () => {
     const sourceUrl = 'https://example.org/agpl';
     const { file } = await buildPack(source({ licenseSpdx: 'AGPL-3.0', sourceUrl }), tempDir());
     const { dir } = await extractPack(file, tempDir());
     const [entry] = JSON.parse(readFileSync(join(dir, 'CREDITS.json'), 'utf8')).entries;
     expect(entry).toMatchObject({ licenseSpdx: 'AGPL-3.0', attribution: 'Tiny Games', sourceOffer: true });
     expect(entry.notice).toMatch(/source code is available from https:\/\/example\.org\/agpl/);
+
+    const eupl = await buildPack(source({ licenseSpdx: 'EUPL-1.2', sourceUrl: 'https://example.org/jclic' }), tempDir());
+    expect(eupl.credits[0]).toMatchObject({ licenseSpdx: 'EUPL-1.2', sourceOffer: true });
+    expect(eupl.credits[0]!.notice).toContain('https://example.org/jclic');
+
+    const cc3 = await buildPack(source({ licenseSpdx: 'CC-BY-SA-3.0' }), tempDir());
+    expect(cc3.credits[0]).toMatchObject({ licenseSpdx: 'CC-BY-SA-3.0', sourceOffer: false });
+    expect(cc3.credits[0]!.notice).toContain('Shared under CC-BY-SA-3.0');
   });
 
   it('warns when a copyleft item has no source link', async () => {
@@ -167,16 +175,34 @@ describe('hostile archives', () => {
     expect(existsSync(join(packs, '../evil.txt'))).toBe(false);
   });
 
-  it('rejects link entries', async () => {
-    const file = await archive([['assets/link', '']]);
+  it.each([
+    ['hardlink', '1'],
+    ['symlink', '2'],
+    ['char device', '3'],
+    ['block device', '4'],
+    ['FIFO', '6'],
+  ])('rejects %s entries (type %s)', async (_label, type) => {
+    const file = await archive([['assets/special', '']]);
     const tar = gunzipSync(readFileSync(file));
-    tar.write('2', 156);
+    tar.write(type, 156);
     tar.write('/etc/passwd', 157);
     let sum = 0;
     for (let i = 0; i < 512; i++) sum += i >= 148 && i < 156 ? 32 : tar[i]!;
     tar.write(`${sum.toString(8).padStart(6, '0')}\0 `, 148);
     writeFileSync(file, gzipSync(tar));
     expect(await rejection(extractPack(file, tempDir()))).toEqual(['unsafe-path']);
+  });
+
+  it('stops tar bombs that exceed the size limit or append huge trailing streams', async () => {
+    const { file } = await buildPack(source({}, { 'assets/big.bin': Buffer.alloc(16 * 1024, 0) }), tempDir());
+    expect(await rejection(verifyPack(file, { maxBytes: 4096 }))).toEqual(['archive-invalid']);
+    expect(await rejection(extractPack(file, tempDir(), { maxBytes: 4096 }))).toEqual(['archive-invalid']);
+
+    // Trailing bomb after the tar end-of-archive zero blocks.
+    const trailing = Buffer.concat([gunzipSync(readFileSync(file)), Buffer.alloc(128 * 1024, 0)]);
+    const bomb = join(tempDir(), 'trailing.kidpack');
+    writeFileSync(bomb, gzipSync(trailing));
+    expect(await rejection(verifyPack(bomb))).toEqual(['archive-invalid']);
   });
 
   it('rejects repeated, truncated and unrelated files', async () => {

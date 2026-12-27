@@ -33,7 +33,7 @@
         "sha256": "1a2c43b1f35cfeb416322716d0eb3b85b8d288b8a8d26682cc83e6953c2ac32a",
         "sizeBytes": 79784507
       },
-      "notes": "The site declares CC BY-SA 3.0, which is not on the SPDX allowlist, so the gate blocks this source until the allowlist decision is made. Copy the file into /srv/kidnet/zims and restart kiwix-serve. The zimId is the file name without .zim."
+      "notes": "Copy the file into /srv/kidnet/zims and restart kiwix-serve. The zimId is the file name without .zim."
     },
     {
       "slug": "wikipedia-simple-nopic",
@@ -431,7 +431,7 @@
         "url": "https://github.com/projectestac/jclic.js",
         "commit": "25b4f31fa0b5d580fd80f2a85ae64950967302d1"
       },
-      "notes": "Upstream uses EUPL-1.2, not GPL-3.0 as docs/04 says, so the gate blocks this source until the allowlist decision is made. Activities carry their own licenses."
+      "notes": "Player engine only (EUPL-1.2). Activities carry their own licenses."
     },
     {
       "slug": "h5p-standalone",

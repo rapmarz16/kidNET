@@ -115,10 +115,10 @@ Original, whimsical, interconnected mini-sites giving KidNet-Pi its "cozy mini-i
   - **Blockly Games (`blockly_game`, `Apache-2.0`):** Google's 8 progressive block-coding puzzle games (Puzzle, Maze, Bird, Turtle, Movie, Music, Pond Tutor, Pond).
   - **Simon Tatham's Portable Puzzle Collection (`wasm_puzzle`, `MIT`):** 40 classic logic & math puzzles compiled to WebAssembly + JS (~2 MB total, 0% Pi CPU).
   - **Snap! (UC Berkeley) & Music Blocks (Sugar Labs) (`AGPL-3.0`):** Visual block programming and music-math microworlds running client-side (with source notice/link metadata recorded in `/api/credits` to satisfy AGPLv3).
-  - **JClic HTML5 Player (`jclic_activity`, `GPL-3.0`) & H5P Standalone Player (`h5p_activity`, `MIT`):** Modular offline interactive early-literacy, association, and quiz activity packs.
+  - **JClic HTML5 Player (`jclic_activity`, `EUPL-1.2`) & H5P Standalone Player (`h5p_activity`, `MIT`):** Modular offline interactive early-literacy, association, and quiz activity packs.
   - **Curated Early-Learning HTML5 Mini-Games:** Audited `MIT`/`GPL` alphabet, phonics, counting, shapes, typing, and vocabulary mini-games sourced from OSGL Kids Browser category & GitHub `educational-game` + `html5` repositories.
 - **Storage-Tiered Reference Bundles:**
-  - **Starter Default:** Vikidia EN (`~80–150 MB`), PhET Interactive HTML5 Sims (`~100–150 MB`), Simple English Wikipedia (`~300–400 MB` no-pic or `~1.0–1.5 GB` maxi).
+  - **Starter Default:** Vikidia EN (`~80–150 MB`, `CC-BY-SA-3.0`), PhET Interactive HTML5 Sims (`~100–150 MB`), Simple English Wikipedia (`~300–400 MB` no-pic or `~1.0–1.5 GB` maxi).
   - **Curated Story Reader:** Built-in distraction-free offline EPUB/HTML reader with font sizing, dyslexia-friendly font toggle, warm sepia/night theme, and per-profile bookmarking — seeded with public-domain Project Gutenberg kids' classics (`~1–5 GB`, tagged by reading level).
   - **Optional Expansion Packs (Standard / Full Archive):** Modular **Kolibri** math/science channels (`~2–10 GB`) and, on 256–512 GB SSDs only, full English **Khan Academy ZIM (`~160–180 GB`)**.
 
@@ -159,13 +159,14 @@ Five cohesive browser studio apps sharing the unified **`/api/creations`** persi
 
 | Project / Collection | Wing | Runtime Type | SPDX License | Age Tiers | Approx. Size | Default Input | Bundle Policy |
 | :--- | :---: | :--- | :--- | :---: | :---: | :--- | :--- |
+| **Vikidia EN** (kids' encyclopedia) | Learn | `zim_archive` | `CC-BY-SA-3.0` | 2–4 | ~80–150 MB | `touch`, `mouse` | Default Starter |
 | **Sugarizer** (50+ activities) | Learn / Play | `sugarizer_app` | `Apache-2.0` *(core; audit activities)* | 1–3 | ~25–60 MB | `touch`, `mouse` | Default Starter |
 | **Blockly Games** (8 games) | Learn | `blockly_game` | `Apache-2.0` | 2–4 | ~5–10 MB | `touch`, `mouse` | Default Starter |
 | **Simon Tatham Puzzles** (40 games) | Learn / Play | `wasm_puzzle` | `MIT` | 2–4 | ~2 MB | `touch`, `mouse` | Default Starter |
 | **PhET HTML5 Sims** | Learn | `zim_archive` / `html5_app` | `CC-BY` / `MIT` | 2–4 | ~100–150 MB | `touch`, `mouse` | Default Starter |
 | **Snap! (Berkeley)** | Learn / Create | `html5_app` | `AGPL-3.0` | 3–4 | ~15–25 MB | `mouse`, `keyboard` | Starter *(AGPL notice)* |
 | **Music Blocks (Sugar Labs)** | Learn / Create | `html5_app` | `AGPL-3.0` | 2–4 | ~15–30 MB | `touch`, `mouse` | Starter *(AGPL notice)* |
-| **JClic HTML5 / H5P Players** | Learn | `jclic_activity` / `h5p_activity` | `GPL-3.0` / `MIT` | 1–3 | ~10–25 MB | `touch`, `mouse` | Starter Engine |
+| **JClic HTML5 / H5P Players** | Learn | `jclic_activity` / `h5p_activity` | `EUPL-1.2` / `MIT` | 1–3 | ~10–25 MB | `touch`, `mouse` | Starter Engine *(EUPL source offer)* |
 | **Early-Learning HTML5 Mini-Games** | Learn | `game_html5` | `MIT` / `GPL` *(per repo)* | 1–2 | ~5–20 MB | `touch`, `mouse` | Default Starter |
 | **`js13kGames` Mega-Pack** (100+ games) | Play | `game_html5` | Per-repo (`MIT`/`Apache-2.0`/`BSD`/`GPL`) | 2–4 | < 5 MB | Mixed | Default Starter |
 | **Classic HTML5** (2048, Hextris, HexGL, etc.) | Play | `game_html5` | Per-repo (`MIT`/`GPL-3.0`) | 2–4 | ~10–30 MB | Mixed | Default Starter |
@@ -196,7 +197,7 @@ Before any built-in or `.kidpack` item sets `offlineVerified: true`, it must pas
 During build/staging (never on the kids' live Wi-Fi), `tools/pack-builder` reads a declarative **`sources.lock`** manifest of pinned GitHub/upstream commits and builds repeatable `.kidpack` bundles:
 
 1. **Pinned Fetch & Checksum:** Downloads exact commit tarballs/releases and records SHA-256 digests.
-2. **SPDX License Allowlist Gate:** Automatically accepts `MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-4.0`, `GPL-2.0`, `GPL-3.0`, and `AGPL-3.0` (auto-generating source-offer & attribution entries for copyleft/CC packs). **Rejects** `NC`, proprietary, or missing-license repositories unless explicitly overridden for personal-only non-redistributed builds.
+2. **SPDX License Allowlist Gate:** Automatically accepts `MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `CC0-1.0`, `CC-BY-4.0`, `CC-BY-SA-3.0`, `CC-BY-SA-4.0`, `EUPL-1.2`, `GPL-2.0`, `GPL-3.0`, and `AGPL-3.0` (auto-generating source-offer & attribution entries for copyleft/CC packs). **Rejects** `NC`, proprietary, or missing-license repositories unless explicitly overridden for personal-only non-redistributed builds.
 3. **Static Hygiene Scan:** Blocks/flags external CDN URLs, Google Fonts links, analytics snippets, and executable binaries.
 4. **Auto-Thumbnail & Metadata Capture:** Renders a headless browser screenshot thumbnail (resized `<= 150 KB` WebP/PNG), records `genre`, `inputModes`, and `executionModel: "client_static"`, and outputs `manifest.json` + `checksums.sha256` inside the `.kidpack`.
 

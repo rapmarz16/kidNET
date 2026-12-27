@@ -105,8 +105,8 @@ export function registerKiwixRoutes(app: FastifyInstance, ctx: AppContext): void
       outgoing.end();
     });
 
-  /** The body as latin1, which keeps every byte. */
-  const readHtml = async (response: IncomingMessage): Promise<string> => {
+  /** The body as raw bytes, capped to prevent memory exhaustion on huge responses. */
+  const readBytes = async (response: IncomingMessage): Promise<Buffer> => {
     const chunks: Buffer[] = [];
     let size = 0;
     try {
@@ -119,7 +119,27 @@ export function registerKiwixRoutes(app: FastifyInstance, ctx: AppContext): void
       response.destroy();
       throw unavailable(error);
     }
-    return Buffer.concat(chunks).toString('latin1');
+    return Buffer.concat(chunks);
+  };
+
+  /** Decodes an HTML buffer for rewriting. Single-byte & UTF-8 pass through byte-for-byte via latin1; UTF-16 is converted to UTF-8. */
+  const decodeHtml = (raw: Buffer, contentType: string): { html: string; encoding: 'latin1' | 'utf8'; contentType: string } => {
+    const charset = /\bcharset\s*=\s*["']?([^"';\s]+)/i.exec(contentType)?.[1]?.toLowerCase() ?? '';
+    const isUtf16Le = charset === 'utf-16le' || (raw.length >= 2 && raw[0] === 0xff && raw[1] === 0xfe);
+    const isUtf16Be = charset === 'utf-16be' || (raw.length >= 2 && raw[0] === 0xfe && raw[1] === 0xff);
+    if (isUtf16Le || isUtf16Be || charset === 'utf-16') {
+      let body = raw;
+      if (isUtf16Be) {
+        const start = raw.length >= 2 && raw[0] === 0xfe && raw[1] === 0xff ? 2 : 0;
+        body = Buffer.from(raw.subarray(start));
+        if (body.length % 2 === 1) body = body.subarray(0, body.length - 1);
+        body.swap16();
+      } else if (raw.length >= 2 && raw[0] === 0xff && raw[1] === 0xfe) {
+        body = raw.subarray(2);
+      }
+      return { html: body.toString('utf16le'), encoding: 'utf8', contentType: 'text/html; charset=utf-8' };
+    }
+    return { html: raw.toString('latin1'), encoding: 'latin1', contentType };
   };
 
   const sendPage = (reply: FastifyReply, title: string, body: string) =>
@@ -151,9 +171,12 @@ export function registerKiwixRoutes(app: FastifyInstance, ctx: AppContext): void
     }
 
     const status = response.statusCode ?? 502;
-    if (status >= 300 && status < 400 && response.headers.location) {
+    if (
+      (status === 301 || status === 302 || status === 303 || status === 307 || status === 308) &&
+      response.headers.location
+    ) {
       response.resume();
-      return reply.redirect(redirectTarget(response.headers.location, path, item));
+      return reply.redirect(redirectTarget(response.headers.location, path, child, item));
     }
     if (status !== 200 && status !== 206 && status !== 304) {
       response.resume();
@@ -168,12 +191,13 @@ export function registerKiwixRoutes(app: FastifyInstance, ctx: AppContext): void
         response.destroy();
         throw unavailable(new Error('kiwix-serve compressed a page it was asked not to'));
       }
-      const html = await readHtml(response);
+      const raw = await readBytes(response);
       // Reading counts as Learn Wing time, even if the portal is not there to say so.
       ctx.tracker.heartbeat(child.id, { wing: item.wing, itemId: item.id, active: true });
-      const article = rewriteArticle(html, { zimId: item.zimId!, title: item.title, basePath });
+      const decoded = decodeHtml(raw, response.headers['content-type']!);
+      const article = rewriteArticle(decoded.html, { zimId: item.zimId!, title: item.title, basePath });
       // The rules may change before the next visit, so pages are never cached.
-      return reply.type(response.headers['content-type']!).send(Buffer.from(article, 'latin1'));
+      return reply.type(decoded.contentType).send(Buffer.from(article, decoded.encoding));
     }
     for (const name of RESPONSE_HEADERS) {
       const value = response.headers[name];
@@ -184,17 +208,48 @@ export function registerKiwixRoutes(app: FastifyInstance, ctx: AppContext): void
       response.resume();
       return reply.send();
     }
-    // A video that the child has paused is not a stalled server.
+    // A video that the child has paused is not a stalled server; clean up if the client disconnects.
     response.setTimeout(0);
+    request.raw.once('close', () => {
+      if (!response.destroyed) response.destroy();
+    });
     return reply.send(response);
   };
 
-  const redirectTarget = (location: string, path: string, item: ContentItem): string => {
+  const isZimPermitted = (child: ChildAuth, zimId: string): boolean => {
+    try {
+      requireZim(child, zimId);
+      return true;
+    } catch (error) {
+      if (error instanceof ApiError) return false;
+      throw error;
+    }
+  };
+
+  const redirectTarget = (location: string, path: string, child: ChildAuth, item: ContentItem): string => {
     const blocked = `${BLOCKED_LINK_PATH}?from=${encodeURIComponent(item.zimId!)}`;
+    // eslint-disable-next-line no-control-regex
+    if (/[\x00-\x1f\x7f]/.test(location)) return blocked;
     if (!URL.canParse(location, upstream.origin + basePath + path)) return blocked;
     const target = new URL(location, upstream.origin + basePath + path);
-    const local = target.origin === upstream.origin ? toPublicPath(target.pathname, basePath) : null;
-    return local === null ? blocked : local + target.search + target.hash;
+    if (target.origin !== upstream.origin) return blocked;
+    const local = toPublicPath(target.pathname, basePath);
+    if (local === null || hasUnsafePath(local)) return blocked;
+    if (local === '/kiwix/search') {
+      const wanted = [...target.searchParams.getAll('books.name'), ...target.searchParams.getAll('content')].filter(Boolean);
+      if (wanted.some((zimId) => !isZimPermitted(child, zimId))) return blocked;
+      return local + target.search + target.hash;
+    }
+    const match = /^\/kiwix\/content\/([^/]+)(?:\/|$)/.exec(local);
+    if (!match) return blocked;
+    let targetZim: string;
+    try {
+      targetZim = decodeURIComponent(match[1]!);
+    } catch {
+      return blocked;
+    }
+    if (targetZim !== item.zimId && !isZimPermitted(child, targetZim)) return blocked;
+    return local + target.search + target.hash;
   };
 
   // --- Search ----------------------------------------------------------------------
@@ -220,14 +275,18 @@ export function registerKiwixRoutes(app: FastifyInstance, ctx: AppContext): void
       if (status >= 500) throw unavailable(new Error(`kiwix-serve answered ${status}`));
       return [];
     }
-    const html = Buffer.from(await readHtml(response), 'latin1').toString('utf8');
+    if ((response.headers['content-encoding'] ?? 'identity') !== 'identity') {
+      response.destroy();
+      throw unavailable(new Error('kiwix-serve compressed a search page it was asked not to'));
+    }
+    const html = (await readBytes(response)).toString('utf8');
     const results: SearchResult[] = [];
     for (const match of html.matchAll(
       /<a\s[^>]*?href\s*=\s*["']([^"']*)["'][^>]*>([^]*?)<\/a>(?:\s*<cite>([^]*?)<\/cite>)?/gi,
     )) {
       const href = toPublicPath(readUrl(match[1]!), basePath);
       // Whatever kiwix-serve answered, only this library's articles are ever shown.
-      if (!href?.startsWith(`/kiwix/content/${zimId}/`) || hasDotSegment(href)) continue;
+      if (!href?.startsWith(`/kiwix/content/${zimId}/`) || hasUnsafePath(href)) continue;
       results.push({ href, title: plainText(match[2]!), snippet: plainText(match[3] ?? '') });
     }
     return results.slice(0, count);
@@ -299,7 +358,10 @@ export function registerKiwixRoutes(app: FastifyInstance, ctx: AppContext): void
     // The raw URL, because article names may contain encoded slashes and question marks.
     const [pathname = '', ...rest] = request.raw.url!.split('?');
     const search = rest.length > 0 ? `?${rest.join('?')}` : '';
-    if (hasDotSegment(pathname)) throw new ApiError(400, 'unsafe_path', 'That path is not allowed');
+    // eslint-disable-next-line no-control-regex
+    if (!pathname.startsWith('/kiwix') || pathname.startsWith('//') || hasUnsafePath(pathname) || /[\x00-\x20\x7f]/.test(search)) {
+      throw new ApiError(400, 'unsafe_path', 'That path is not allowed');
+    }
     const segments = pathname.split('/').slice(2);
     const query = new URLSearchParams(search);
     const [first = ''] = segments;
@@ -325,12 +387,24 @@ export function registerKiwixRoutes(app: FastifyInstance, ctx: AppContext): void
   app.get('/kiwix/*', handle);
 }
 
-/** Finds `.` and `..` however they are encoded, since kiwix-serve would decode them after our check. */
-function hasDotSegment(path: string): boolean {
+/**
+ * Rejects `.`, `..`, backslashes, null bytes and control characters — raw, percent-encoded, or
+ * double-encoded — before anything is forwarded to kiwix-serve.
+ */
+function hasUnsafePath(path: string): boolean {
+  // eslint-disable-next-line no-control-regex
+  if (/[\x00-\x1f\x7f\\]/.test(path)) return true;
   try {
-    return path.split(/[\\/]/).some((segment) => {
-      const parts = decodeURIComponent(segment).split(/[\\/]/);
-      return parts.includes('.') || parts.includes('..');
+    return path.split('/').some((segment) => {
+      let current = segment;
+      for (let round = 0; round < 2; round++) {
+        current = decodeURIComponent(current);
+        // eslint-disable-next-line no-control-regex
+        if (/[\x00-\x1f\x7f\\]/.test(current)) return true;
+        const parts = current.split('/');
+        if (parts.includes('.') || parts.includes('..')) return true;
+      }
+      return false;
     });
   } catch {
     return true; // Malformed encoding.

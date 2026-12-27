@@ -32,7 +32,7 @@ export const APP_CONTENT_SECURITY_POLICY = [
 /** Matches the internal location in system/pi-os/templates/nginx/kidnet.conf. */
 const INTERNAL_PREFIX = '/_internal/packs/';
 /** These list a pack's other items, which this child may not be allowed to know about. */
-const PACK_METADATA = new Set(['manifest.json', 'checksums.sha256', 'CREDITS.json']);
+const PACK_METADATA = new Set(['manifest.json', 'checksums.sha256', 'credits.json']);
 
 const encodePath = (path: string) => path.split('/').map(encodeURIComponent).join('/');
 
@@ -63,7 +63,7 @@ export function registerAppsRoutes(app: FastifyInstance, ctx: AppContext): void 
 
     if (!isSafeRelativePath(path)) throw new ApiError(400, 'unsafe_path', 'That path is not allowed');
     const file = await resolvePackFile(config.packsDir, item.packSlug, path);
-    if (PACK_METADATA.has(file.path)) throw new ApiError(404, 'not_found', 'That file is not in this pack');
+    if (PACK_METADATA.has(file.path.toLowerCase())) throw new ApiError(404, 'not_found', 'That file is not in this pack');
     requireOwnFile(child.profileId, item, file.path);
 
     // Opening a game counts as using its wing, even if the portal is not there to say so.
@@ -76,6 +76,8 @@ export function registerAppsRoutes(app: FastifyInstance, ctx: AppContext): void 
       .header('content-security-policy', APP_CONTENT_SECURITY_POLICY)
       .type(mimeType(file.path));
     if (config.useXAccel) {
+      // eslint-disable-next-line no-control-regex
+      if (/[\x00-\x1f\x7f]/.test(file.path)) throw new ApiError(400, 'unsafe_path', 'That path is not allowed');
       return reply.header('x-accel-redirect', `${INTERNAL_PREFIX}${item.packSlug}/${encodePath(file.path)}`).send('');
     }
     return reply.header('content-length', file.size).send(createReadStream(file.absolute));

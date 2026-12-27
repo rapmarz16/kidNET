@@ -18,6 +18,13 @@ describe('external URL scan', () => {
     ['a.html', '<img data-src="https://example.com/lazy.png">'],
     ['a.html', '<meta http-equiv="refresh" content="0; url=https://example.com">'],
     ['a.html', '<div style="background:url(https://example.com/a.png)">'],
+    ['a.html', '<div style="background:url(&quot;https://example.com/a.png&quot;)">'],
+    ['a.html', '<object data="https://example.com/movie.swf"></object>'],
+    ['a.html', '<embed src="https://example.com/movie.swf">'],
+    ['a.html', '<iframe src="https://example.com/frame.html"></iframe>'],
+    ['a.html', '<iframe srcdoc="<script src=\'https://example.com/x.js\'></script>"></iframe>'],
+    ['a.html', '<iframe srcdoc="&lt;script src=&quot;https://example.com/x.js&quot;&gt;&lt;/script&gt;"></iframe>'],
+    ['a.html', '<iframe srcdoc="&lt;script&gt;fetch(&quot;https://example.com/api&quot;)&lt;/script&gt;"></iframe>'],
     ['a.html', '<script src="http://www.w3.org/evil.js"></script>'],
     ['a.svg', '<svg><image xlink:href="https://example.com/a.png"/></svg>'],
     ['a.css', '@import "https://example.com/a.css";'],
@@ -48,10 +55,17 @@ describe('external URL scan', () => {
     expect(scanText(path, text)).toEqual([]);
   });
 
-  it('only warns about URLs that nothing loads', () => {
+  it('only warns about URLs that nothing loads, and does not let arbitrary w3.org URLs spoof W3C_NAME', () => {
     expect(scanText('a.js', '\n/* see https://example.com/docs */')).toMatchObject([
       { severity: 'warning', code: 'external-url', line: 2 },
     ]);
+    for (const spoof of [
+      '/* http://www.w3.org/evil.js */',
+      '/* https://www.w3.org/2000/svg */',
+      '/* http://www.w3.org/2000/svg?track=1 */',
+    ]) {
+      expect(severities('a.js', spoof), spoof).toEqual(['warning']);
+    }
   });
 
   it('blocks a build', async () => {

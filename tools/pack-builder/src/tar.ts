@@ -5,6 +5,18 @@ import { packError } from './issues.js';
 const BLOCK = 512;
 const MAX_PAX_BYTES = 64 * 1024;
 const MAX_OCTAL_SIZE = 0o77777777777;
+const DEFAULT_MAX_TOTAL_BYTES = 4 * 1024 * 1024 * 1024;
+const DEFAULT_MAX_HEADERS = 200_000;
+const DEFAULT_MAX_DRAIN_BYTES = 64 * 1024;
+
+export interface ReadTarOptions {
+  /** Maximum total uncompressed payload bytes across all entries (tar-bomb guard). */
+  maxTotalBytes?: number;
+  /** Maximum tar headers including directories and pax records. */
+  maxHeaders?: number;
+  /** Maximum trailing bytes allowed after the end-of-archive zero block. */
+  maxDrainBytes?: number;
+}
 
 export interface TarSource {
   path: string;
@@ -134,9 +146,17 @@ class ByteReader {
     }
   }
 
-  /** Reads to the end, which also makes gunzip check the archive's own checksum. */
-  async drain(): Promise<void> {
-    while (!(await this.#chunks.next()).done);
+  /** Reads to the end, which also makes gunzip check the archive's own checksum, while capping trailing bombs. */
+  async drain(maxBytes: number): Promise<void> {
+    let drained = this.#buffer.length;
+    this.#buffer = Buffer.alloc(0);
+    if (drained > maxBytes) throw packError('archive-invalid', 'the archive has too much trailing data');
+    for (;;) {
+      const next = await this.#chunks.next();
+      if (next.done) return;
+      drained += next.value.length;
+      if (drained > maxBytes) throw packError('archive-invalid', 'the archive has too much trailing data');
+    }
   }
 }
 
@@ -148,13 +168,16 @@ function text(block: Buffer, offset: number, length: number): string {
 
 function parseSize(block: Buffer): number {
   // GNU tar marks sizes above 8 GiB with the top bit and stores them in binary.
-  const size =
-    block[124]! & 0x80
-      ? Number(block.readBigUInt64BE(128))
-      : /^\s*[0-7]+\s*$/.test(text(block, 124, 12))
-        ? parseInt(text(block, 124, 12), 8)
-        : NaN;
-  if (!Number.isSafeInteger(size)) throw packError('archive-invalid', 'an entry has an invalid size');
+  let size: number;
+  if (block[124]! & 0x80) {
+    if (block[124] !== 0x80 || block[125] !== 0 || block[126] !== 0 || block[127] !== 0) {
+      throw packError('archive-invalid', 'an entry has an invalid size');
+    }
+    size = Number(block.readBigUInt64BE(128));
+  } else {
+    size = /^\s*[0-7]+\s*$/.test(text(block, 124, 12)) ? parseInt(text(block, 124, 12), 8) : NaN;
+  }
+  if (!Number.isSafeInteger(size) || size < 0) throw packError('archive-invalid', 'an entry has an invalid size');
   return size;
 }
 
@@ -164,27 +187,50 @@ function parsePax(data: Buffer): Map<string, string> {
     const space = data.indexOf(0x20, offset);
     const length = Number(data.toString('ascii', offset, Math.max(space, offset)));
     const end = offset + length;
-    if (!Number.isInteger(length) || length < 5 || end > data.length || end <= space) {
+    if (
+      !Number.isInteger(length) ||
+      length < 5 ||
+      end > data.length ||
+      end <= space ||
+      data[end - 1] !== 0x0a
+    ) {
       throw packError('archive-invalid', 'an extended header is malformed');
     }
     const record = data.toString('utf8', space + 1, end - 1);
     const equals = record.indexOf('=');
+    if (equals <= 0) throw packError('archive-invalid', 'an extended header is malformed');
     records.set(record.slice(0, equals), record.slice(equals + 1));
     offset = end;
   }
   return records;
 }
 
+function isUnsafeTarPath(path: string, allowEmpty: boolean): boolean {
+  if (path === '') return !allowEmpty;
+  if (path.startsWith('/') || path.includes('\\') || /^[A-Za-z]:/.test(path)) return true;
+  return path.split('/').includes('..');
+}
+
 /**
- * Yields the regular files of an uncompressed tar stream. Links, devices and anything else that is
- * not a plain file or folder are errors. Paths are returned as written; the caller must check them.
+ * Yields the regular files of an uncompressed tar stream. Links, devices, traversal paths,
+ * oversized archives and anything else that is not a plain file or folder are errors.
  */
-export async function* readTar(source: AsyncIterable<Buffer>): AsyncGenerator<TarEntry> {
+export async function* readTar(
+  source: AsyncIterable<Buffer>,
+  options: ReadTarOptions = {},
+): AsyncGenerator<TarEntry> {
+  const maxTotalBytes = options.maxTotalBytes ?? DEFAULT_MAX_TOTAL_BYTES;
+  const maxHeaders = options.maxHeaders ?? DEFAULT_MAX_HEADERS;
+  const maxDrainBytes = options.maxDrainBytes ?? DEFAULT_MAX_DRAIN_BYTES;
   const reader = new ByteReader(source);
   let pax = new Map<string, string>();
+  let hasPax = false;
+  let headers = 0;
+  let totalBytes = 0;
   for (;;) {
     const block = await reader.exactly(BLOCK);
     if (block.every((byte) => byte === 0)) break;
+    if (++headers > maxHeaders) throw packError('archive-invalid', 'the archive has too many headers');
     if (parseInt(text(block, 148, 8), 8) !== checksum(block)) {
       throw packError('archive-invalid', 'not a tar archive, or its header is damaged');
     }
@@ -192,25 +238,43 @@ export async function* readTar(source: AsyncIterable<Buffer>): AsyncGenerator<Ta
     const prefix = text(block, 257, 5) === 'ustar' ? text(block, 345, 155) : '';
     const name = text(block, 0, 100);
     const path = (pax.get('path') ?? (prefix ? `${prefix}/${name}` : name)).replace(/^(?:\.\/)+/, '');
-    const size = pax.has('size') ? Number(pax.get('size')) : parseSize(block);
+    const paxSize = pax.get('size');
+    const size =
+      paxSize !== undefined ? (/^\d+$/.test(paxSize) ? Number(paxSize) : NaN) : parseSize(block);
     if (!Number.isSafeInteger(size) || size < 0) {
       throw packError('archive-invalid', 'an entry has an invalid size', path);
     }
 
     if (type === 'x') {
+      if (hasPax) throw packError('archive-invalid', 'repeated extended headers are not allowed');
       if (size > MAX_PAX_BYTES) throw packError('archive-invalid', 'an extended header is too large');
       pax = parsePax(await reader.exactly(size));
+      hasPax = true;
       await reader.exactly(padding(size).length);
       continue;
     }
     pax = new Map();
-    if (type === '5') continue; // Folders are created as their files need them.
+    hasPax = false;
+    if (type === '5') {
+      if (size !== 0) throw packError('archive-invalid', 'a directory entry must not contain data', path);
+      if (isUnsafeTarPath(path.replace(/\/+$/, ''), true)) {
+        throw packError('unsafe-path', 'directory path leaves the pack folder', path);
+      }
+      continue; // Folders are created as their files need them.
+    }
     if (type !== '0' && type !== '\0') {
       const kind = type === '1' || type === '2' ? 'links are' : `entry type "${type}" is`;
       throw packError('unsafe-path', `${kind} not allowed in packs`, path);
     }
+    if (isUnsafeTarPath(path, false)) {
+      throw packError('unsafe-path', 'would be written outside the pack folder', path);
+    }
+    totalBytes += size;
+    if (totalBytes > maxTotalBytes) {
+      throw packError('archive-invalid', 'the archive exceeds the maximum allowed size', path);
+    }
     yield { path, size, content: reader.stream(size) };
     await reader.exactly(padding(size).length);
   }
-  await reader.drain();
+  await reader.drain(maxDrainBytes);
 }

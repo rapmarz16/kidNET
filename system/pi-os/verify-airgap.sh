@@ -8,7 +8,29 @@ export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 GATEWAY=10.42.0.1
 WELCOME_URL=http://kid.net/welcome
 API=http://127.0.0.1:3000
+INSTALL_ENV=/etc/kidnet/install.env
+IFACE_REGEX='^[a-zA-Z0-9._-]{1,15}$'
 FAILURES=0
+
+saved_env() {
+  [[ -r "$INSTALL_ENV" ]] || return 0
+  sed -n "s/^${1}=//p" "$INSTALL_ENV" | tail -n 1 | tr -d "\"'"
+}
+
+WLAN_IF="${KIDNET_WLAN_IF:-$(saved_env KIDNET_WLAN_IF)}"
+WLAN_IF="${WLAN_IF:-wlan0}"
+ETH_IF="${KIDNET_ETH_IF:-$(saved_env KIDNET_ETH_IF)}"
+ETH_IF="${ETH_IF:-eth0}"
+WIFI_ENABLED="${KIDNET_WIFI_ENABLED:-$(saved_env KIDNET_WIFI_ENABLED)}"
+WIFI_ENABLED="${WIFI_ENABLED:-1}"
+
+if [[ ! "$WLAN_IF" =~ $IFACE_REGEX ]] || [[ ! "$ETH_IF" =~ $IFACE_REGEX ]] ||
+  [[ "$WIFI_ENABLED" != 0 && "$WIFI_ENABLED" != 1 ]]; then
+  echo 'Invalid KIDNET_WLAN_IF, KIDNET_ETH_IF, or KIDNET_WIFI_ENABLED.' >&2
+  exit 2
+fi
+WLAN_IF_RE="${WLAN_IF//./\\.}"
+ETH_IF_RE="${ETH_IF//./\\.}"
 
 pass() { printf 'PASS  %s\n' "$1"; }
 fail() {
@@ -38,8 +60,8 @@ fi
 echo '--- QA-01: air gap ---'
 
 for setting in net.ipv4.ip_forward=0 net.ipv6.conf.all.forwarding=0 \
-  net.ipv6.conf.default.forwarding=0 net.ipv6.conf.wlan0.disable_ipv6=1 \
-  net.ipv4.conf.all.send_redirects=0 net.ipv4.conf.wlan0.send_redirects=0 \
+  net.ipv6.conf.default.forwarding=0 "net.ipv6.conf.$WLAN_IF.disable_ipv6=1" \
+  net.ipv4.conf.all.send_redirects=0 "net.ipv4.conf.$WLAN_IF.send_redirects=0" \
   net.ipv4.ip_nonlocal_bind=1; do
   name="${setting%=*}"
   path="/proc/sys/${name//.//}"
@@ -58,26 +80,33 @@ check 'nftables forward chain accepts nothing' equals "$(grep -c accept <<<"$for
 input="$(capture nft -n list chain inet kidnet_filter input)"
 check 'nftables input policy is drop' contains "$input" 'policy drop'
 check 'nftables drops invalid packets' contains "$input" 'ct state invalid drop'
-check 'wlan0 may use DNS and DHCP' contains "$input" 'iifname "wlan0" udp dport { 53, 67, 68 } accept'
-check 'wlan0 may use DNS and HTTP over TCP' contains "$input" 'iifname "wlan0" tcp dport { 53, 80 } accept'
-check 'wlan0 ping is rate-limited' contains "$input" 'iifname "wlan0" icmp type echo-request limit rate'
+check "$WLAN_IF may use DNS and DHCP" contains "$input" "iifname \"$WLAN_IF\" udp dport { 53, 67, 68 } accept"
+check "$WLAN_IF may use DNS and HTTP over TCP" contains "$input" "iifname \"$WLAN_IF\" tcp dport { 53, 80 } accept"
+check "$WLAN_IF ping is rate-limited" contains "$input" "iifname \"$WLAN_IF\" icmp type echo-request limit rate"
 extra="$(grep accept <<<"$input" |
   grep -vE 'iifname "lo" accept|ct state (established,related|related,established) accept' |
-  grep -vE 'iifname "wlan0" (udp dport \{ 53, 67, 68 \}|tcp dport \{ 53, 80 \}|icmp type echo-request limit rate .*) accept' |
-  grep -vE 'iifname "eth0" tcp dport 22 accept' || true)"
+  grep -vE "iifname \"$WLAN_IF_RE\" (udp dport \\{ 53, 67, 68 \\}|tcp dport \\{ 53, 80 \\}|icmp type echo-request limit rate .*) accept" |
+  grep -vE "iifname \"$ETH_IF_RE\" tcp dport 22 accept" || true)"
 check 'nftables accepts no other inbound traffic' equals "$extra" ''
-if contains "$input" 'iifname "eth0" tcp dport 22 accept'; then
-  note 'SSH from eth0 is allowed (KIDNET_ALLOW_ETH_SSH=1)'
+if contains "$input" "iifname \"$ETH_IF\" tcp dport 22 accept"; then
+  note "SSH from $ETH_IF is allowed (KIDNET_ALLOW_ETH_SSH=1)"
 fi
 
-check "wlan0 has $GATEWAY/24" contains "$(capture ip -4 -o address show dev wlan0)" "inet $GATEWAY/24 "
-check 'hostapd isolates clients' grep -qx 'ap_isolate=1' /etc/hostapd/hostapd.conf
-check 'hostapd.conf is private' equals "$(capture stat -c %a /etc/hostapd/hostapd.conf)" 600
+check "$WLAN_IF has $GATEWAY/24" contains "$(capture ip -4 -o address show dev "$WLAN_IF")" "inet $GATEWAY/24 "
 check 'dnsmasq excludes loopback in defaults' grep -qx 'DNSMASQ_EXCEPT="lo"' /etc/default/dnsmasq
 check 'dnsmasq ignores resolvconf' grep -qx 'IGNORE_RESOLVCONF=yes' /etc/default/dnsmasq
-check 'wlan0 is an access point' contains "$(capture iw dev wlan0 info)" 'type AP'
 
-for unit in nftables kidnet-wlan0 hostapd dnsmasq nginx kidnet-server; do
+units=(nftables kidnet-wlan0 dnsmasq nginx kidnet-server)
+if [[ "$WIFI_ENABLED" == 1 ]]; then
+  check 'hostapd isolates clients' grep -qx 'ap_isolate=1' /etc/hostapd/hostapd.conf
+  check 'hostapd.conf is private' equals "$(capture stat -c %a /etc/hostapd/hostapd.conf)" 600
+  check "$WLAN_IF is an access point" contains "$(capture iw dev "$WLAN_IF" info)" 'type AP'
+  units+=(hostapd)
+else
+  note 'LAN-only mode (KIDNET_WIFI_ENABLED=0): skipping hostapd and Wi-Fi AP checks'
+fi
+
+for unit in "${units[@]}"; do
   check "$unit.service is active" systemctl is-active --quiet "$unit.service"
 done
 

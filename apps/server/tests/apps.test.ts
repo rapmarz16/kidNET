@@ -15,6 +15,7 @@ async function arcade({ xAccel = false, ada = {} as Partial<CreateProfile> } = {
     'mixed',
     [
       manifestItem('maze', { wing: 'play', thumbnail: 'maze/thumb.png' }),
+      manifestItem('maze2', { wing: 'play', minAge: 13, ageTiers: [4], accessLevelDefault: 'expanded' }),
       manifestItem('teen', { wing: 'play', minAge: 13, ageTiers: [4], accessLevelDefault: 'expanded' }),
       manifestItem('paint', { wing: 'create', type: 'studio_app' }),
       manifestItem('sums', { wing: 'learn' }),
@@ -24,8 +25,10 @@ async function arcade({ xAccel = false, ada = {} as Partial<CreateProfile> } = {
       'maze/a b#1.js': 'let a;',
       'maze/game.wasm': Buffer.from('0061736d', 'hex'),
       'maze/thumb.png': 'png',
+      'maze2/secret.js': 'prefix-sibling-secret',
       'teen/secret.js': 'secret',
       'lib/shared.js': 'shared',
+      'CREDITS.json': '{"entries":[]}',
     },
   );
   writePack(packsDir, 'flat', [manifestItem('flat-game', { entryPath: 'index.html' })]);
@@ -101,13 +104,14 @@ describe('/apps/:slug/*', () => {
     expect((await child.get('/apps/sums/sums/index.html')).statusCode).toBe(200);
   });
 
-  it('does not let one item open the files of another', async () => {
+  it('does not let one item open the files of another, including prefix-sharing sibling folders', async () => {
     const { child, parent, ada } = await arcade();
     expect(await child.outcome('GET', '/apps/maze/teen/index.html')).toEqual([403, 'not_in_item']);
     expect(await child.outcome('GET', '/apps/maze/teen/secret.js')).toEqual([403, 'not_in_item']);
+    expect(await child.outcome('GET', '/apps/maze/maze2/secret.js')).toEqual([403, 'not_in_item']);
     expect((await child.get('/apps/maze/lib/shared.js')).body).toBe('shared');
     expect((await child.get('/apps/maze/sums/index.html')).statusCode).toBe(200);
-    for (const name of ['manifest.json', 'checksums.sha256']) {
+    for (const name of ['manifest.json', 'checksums.sha256', 'CREDITS.json']) {
       expect((await child.get(`/apps/maze/${name}`)).statusCode).toBe(404);
     }
     const id = (await parent.get('/api/admin/content?q=teen')).json().items[0].id;
@@ -118,7 +122,7 @@ describe('/apps/:slug/*', () => {
   it('rejects unsafe paths', async () => {
     const { child, packsDir, packDir } = await arcade();
     writeFileSync(join(packsDir, 'outside.txt'), 'outside');
-    for (const path of ['..%2foutside.txt', 'maze%2f..%2f..%2foutside.txt', '..%5coutside.txt', '%252e%252e/outside.txt', 'C:%2fx', 'a%00b']) {
+    for (const path of ['..%2foutside.txt', 'maze%2f..%2f..%2foutside.txt', '..%5coutside.txt', '%252e%252e/outside.txt', 'C:%2fx', 'a%00b', 'a%0db', 'a%0ab']) {
       expect(await child.outcome('GET', `/apps/maze/${path}`), path).toEqual([400, 'unsafe_path']);
     }
     expect((await child.get('/apps/maze/%zz')).statusCode).toBe(400);
