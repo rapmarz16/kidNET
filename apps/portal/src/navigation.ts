@@ -4,9 +4,12 @@ import { PARENT_TABS, type ParentTab } from './lib/parent-tabs.js';
 
 const CHANGE_EVENT = 'kidnet:navigate';
 
+const STORY_SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+
 export type Route =
   | { page: 'welcome' | 'setup' | 'home' | 'credits' }
   | { page: 'wing'; wing: Wing }
+  | { page: 'story'; slug: string }
   | { page: 'parent'; tab: ParentTab }
   | { page: 'not-found' };
 
@@ -17,6 +20,14 @@ export function parseRoute(pathname: string): Route {
   if (first === 'wing') {
     const wing = WINGS.find((name) => name === second);
     return wing ? { page: 'wing', wing } : { page: 'not-found' };
+  }
+  if (first === 'story' && second !== undefined) {
+    try {
+      const slug = decodeURIComponent(second);
+      return STORY_SLUG_PATTERN.test(slug) ? { page: 'story', slug } : { page: 'not-found' };
+    } catch {
+      return { page: 'not-found' };
+    }
   }
   if (first === 'parent') {
     const tab = second === undefined ? 'board' : PARENT_TABS.find(({ id }) => id === second)?.id;

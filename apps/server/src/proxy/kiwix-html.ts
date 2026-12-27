@@ -43,7 +43,7 @@ export function topBar(title: string): string {
     'position:sticky;top:0;left:0;z-index:2147483647;display:flex;flex-wrap:wrap;gap:8px;' +
     'align-items:center;padding:8px 12px;background:#1f3f8a;color:#fff;font:600 16px/1.4 system-ui,sans-serif">' +
     `<a href="/" target="_top" style="${link}">KidNet Home</a>` +
-    `<a href="/learn" target="_top" style="${link}">Back to Learn Wing</a>` +
+    `<a href="/wing/learn" target="_top" style="${link}">Back to Learn Wing</a>` +
     `<span style="margin-left:4px">${escapeAscii(title)}</span></div>`
   );
 }

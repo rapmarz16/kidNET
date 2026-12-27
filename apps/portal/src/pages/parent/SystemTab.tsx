@@ -1,5 +1,5 @@
 import type { AuditEntry } from '@kidnet/shared';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { adminApi, messageOf } from '../../api.js';
 import { SyncClockButton } from '../../components/SyncClockButton.js';
 import { ErrorText } from '../../components/ui.js';
@@ -81,24 +81,48 @@ function AuditLog({ timezone }: { timezone: string }) {
   const [entries, setEntries] = useState<AuditEntry[] | null>(null);
   const [nextBefore, setNextBefore] = useState<number | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const requestIdRef = useRef(0);
+  const controllerRef = useRef<AbortController | null>(null);
 
   const load = useCallback((before?: number) => {
-    adminApi.audit(before).then(
+    controllerRef.current?.abort();
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    const requestId = ++requestIdRef.current;
+    adminApi.audit(before, controller.signal).then(
       (page) => {
+        if (requestId !== requestIdRef.current || controller.signal.aborted) return;
         setEntries((previous) => (before === undefined ? page.entries : [...(previous ?? []), ...page.entries]));
         setNextBefore(page.nextBefore);
         setError(null);
+        setBusy(false);
       },
-      (reason: unknown) => setError(messageOf(reason)),
+      (reason: unknown) => {
+        if (requestId !== requestIdRef.current || controller.signal.aborted) return;
+        setError(messageOf(reason));
+        setBusy(false);
+      },
     );
   }, []);
-  useEffect(() => load(), [load]);
+  useEffect(() => {
+    load();
+    return () => {
+      requestIdRef.current += 1;
+      controllerRef.current?.abort();
+    };
+  }, [load]);
+
+  const reload = (before?: number) => {
+    setBusy(true);
+    load(before);
+  };
 
   return (
     <section className="panel">
       <div className="section-head">
         <h3>Audit log</h3>
-        <button type="button" onClick={() => load()}>
+        <button type="button" disabled={busy} onClick={() => reload()}>
           Refresh
         </button>
       </div>
@@ -114,7 +138,7 @@ function AuditLog({ timezone }: { timezone: string }) {
         ))}
       </ul>
       {nextBefore !== null && (
-        <button type="button" onClick={() => load(nextBefore)}>
+        <button type="button" disabled={busy} onClick={() => reload(nextBefore)}>
           Show older
         </button>
       )}

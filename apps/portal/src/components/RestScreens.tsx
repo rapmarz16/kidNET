@@ -41,7 +41,8 @@ export function SleepScreen({ me, status, session, timezone, wing, auth, onUnloc
             const until = kidnetNow(session, Date.now()) + minutes * 60_000;
             await adminApi.overrideBedtime(profileId, new Date(until).toISOString());
           }
-          if (status === 'locked_quota' || me.remainingTotalSeconds === 0) {
+          const remaining = session.status !== null ? session.remainingTotal : me.remainingTotalSeconds;
+          if (status === 'locked_quota' || remaining === 0) {
             await adminApi.addBonus(profileId, minutes);
           }
           granted = true;

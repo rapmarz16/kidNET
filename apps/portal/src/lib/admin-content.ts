@@ -4,6 +4,7 @@ import {
   ITEM_TYPES,
   WINGS,
   type AccessLevel,
+  type AdminContentResponse,
   type InputMode,
   type ItemType,
   type OverrideDecision,
@@ -45,10 +46,10 @@ function oneOf<T extends string>(options: readonly T[], value: unknown): T | nul
 }
 
 /**
- * Reads `GET /api/admin/content`. That route ships with the content registry and has no shared type
- * yet, so unknown shapes are skipped rather than trusted.
+ * Normalizes `GET /api/admin/content` (`AdminContentResponse`) into flat items and a quick
+ * override lookup map for the parent Content Library tab.
  */
-export function readAdminContent(raw: unknown): AdminContent {
+export function readAdminContent(raw: AdminContentResponse | unknown): AdminContent {
   const body = isObject(raw) ? raw : {};
   const packTitles = new Map(
     list(body.packs).map((pack) => [text(pack.id), text(pack.title) ?? text(pack.slug)] as const),

@@ -45,6 +45,7 @@ describe('Story Reader', () => {
     const { child } = await shelf();
     expect((await child.get('/api/stories/rabbit')).json()).toMatchObject({
       slug: 'rabbit',
+      wing: 'learn',
       title: 'The Rabbit',
       author: 'Beatrix',
       readingLevel: 'Level 2',

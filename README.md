@@ -6,7 +6,7 @@
 
 The Raspberry Pi broadcasts its own air-gapped Wi-Fi network (`kid.net`, zero open-internet routing) where existing family tablets, phones, and laptops connect in a normal web browser with no app install. Children explore four curated wings (**Explore**, **Learn**, **Play**, **Create**) gated by age tiers, access levels, daily/wing quotas, bedtime schedules, and gentle wind-downs. Parents manage everything locally from `http://kid.net/parent`.
 
-> **Current Phase:** **Phases 0–2 complete** — TypeScript monorepo (`packages/shared`, `packages/content-sdk`, `apps/server`, `apps/portal`), Desktop Dev Network Simulator, Raspberry Pi OS air-gap provisioning in [system/pi-os](system/pi-os/README.md) with `dnsmasq.leases` MAC resolution, and the full Phase 2 Identity, Policy Engine, Quota/Schedule/Wind-Down Tracker, Parent Admin API, Physical Passcode Reset, and Offline Clock Sync core (with real Pi `CAP_SYS_TIME` clock sync and reset handoff scripts). Phases 3–4 (portal UI & content packs) are next; physical Pi QA-01/QA-02 verification runs on hardware.
+> **Current Phase:** **Phases 0–4 complete** — TypeScript monorepo (`packages/shared`, `packages/content-sdk`, `apps/server`, `apps/portal`, `tools/pack-builder`), Desktop Dev Network Simulator, multi-hardware Debian/Pi OS air-gap provisioning in [system/pi-os](system/pi-os/README.md) (**Radxa ROCK Pi 4B+**, **Raspberry Pi 3B/4/5**, and **Debian VM**) with `dnsmasq.leases` MAC resolution, Phase 2 Identity/Policy/Quota/Schedule/Wind-Down/Admin/Clock Sync core, Phase 3 Kid Home Portal, Setup Wizard & Parent Dashboard UI (with distraction-free Story Reader and headless Edge E2E across 3 viewports), and Phase 4 Content Registry, License-Audited `pack-builder`, Policy-Gated `/apps/*` & `/kiwix/*` proxies, Story Reader API, and Credits/Admin Curation APIs. Phases 5–6 (Create/Explore studios & USB/Ethernet Maintenance workflows) are next; physical hardware QA runs on target boards.
 
 ## Local Development
 
@@ -43,6 +43,9 @@ npm run build        # Build shared, content-sdk, server, and portal bundles
 | `KIDNET_SECRET_KEY_PATH` | `<db dir>/secret.key` | 32-byte HMAC session cookie signing key (auto-created `0600`) |
 | `KIDNET_RESET_PIN_FILE` | `/boot/firmware/KIDNET_RESET_PIN` *(Linux appliance; `/var/lib/kidnet/reset-pin.trigger` in systemd unit)* | Trigger file checked on startup for physical caregiver passcode reset |
 | `KIDNET_CLOCK_COMMAND` | unset (`/opt/kidnet/system/pi-os/scripts/set-clock.sh` in systemd unit) | Executable invoked without a shell with a UTC ISO-8601 timestamp to set system & RTC time |
+| `KIDNET_PACKS_DIR` | `.dev-data/packs` (`/srv/kidnet/packs` on Linux appliance) | Installed content pack folders (`<slug>/manifest.json`) |
+| `KIDNET_KIWIX_URL` | `http://127.0.0.1:8081` | Internal `kiwix-serve` upstream URL proxied behind `/kiwix/*` |
+| `KIDNET_USE_X_ACCEL` | `0` (`1` behind Nginx appliance) | Serve pack assets via Nginx `X-Accel-Redirect` instead of streaming from Node |
 | `KIDNET_MOCK_USB_DIR` | `.dev-data/mock-usb` | Mock USB folder when `KIDNET_DEV_SIM=1` |
 | `KIDNET_MOCK_LEASE_FILE` | `.dev-data/dnsmasq.leases` | Mock `dnsmasq` lease file when `KIDNET_DEV_SIM=1` |
 

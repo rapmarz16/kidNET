@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { startAppliance } from './appliance.mjs';
 import { Browser } from './browser.mjs';
+import { writeFixturePack } from './fixture-pack.mjs';
 
 const VIEWPORTS = [[390, 844], [768, 1024], [1280, 800]];
 const PASSCODE = 'cozy-owl-7';
@@ -20,7 +21,9 @@ function noonTimezone() {
 
 async function runFlow(browser, [width, height], dataDir) {
   const name = `${width}x${height}`;
-  const app = await startAppliance(dataDir);
+  const packsDir = join(dataDir, 'packs');
+  await writeFixturePack(packsDir);
+  const app = await startAppliance(dataDir, { packsDir });
   const pages = [];
   const expected = new Set();
   const step = (text) => console.log(`[${name}] ${text}`);
@@ -36,8 +39,6 @@ async function runFlow(browser, [width, height], dataDir) {
       isExpectedFailure: (status, path) =>
         // "Who am I?" answers 401 or 403 to anyone but a child.
         (path === '/api/session/me' && (status === 401 || status === 403)) ||
-        // Until the content registry is installed.
-        (!app.useFakeCatalog && status === 404 && /^\/api\/(catalog|favorites|credits|admin\/content)/.test(path)) ||
         expected.has(`${status} ${path}`),
     });
     pages.push(page);
@@ -293,8 +294,85 @@ async function runFlow(browser, [width, height], dataDir) {
     await parent.see('mock drive');
     await parent.click('Creations');
     await parent.see('No creations yet.');
+
+    step('real Phase 4 catalog, thumbnails, favorites, story reader, credits and curation');
+    await kid.goto('/wing/learn');
+    await kid.see('Star Counter');
+    await kid.see('The Moon Fox');
+    assert.equal(await kid.evaluate('e2e.has("Orbit Lab")'), false, 'Tier-1 Ada must not see Tier-3 Orbit Lab');
+    await kid.waitFor(
+      `(() => {
+        const img = document.querySelector('img[src="/apps/star-counter/star-counter/thumb.svg"]');
+        return Boolean(img && img.complete && img.naturalWidth > 0);
+      })()`,
+      'real pack thumbnail to load',
+    );
+    await look(kid, '22b-real-learn');
+
+    // Favorites persist across a full reload.
+    await kid.click('Star Counter: favorite');
+    await kid.see('Your favorites');
+    await kid.goto('/wing/learn');
+    await kid.see('Your favorites');
+    await kid.waitFor(
+      `document.querySelector('button[aria-label="Star Counter: favorite"]')?.getAttribute('aria-pressed') === 'true'`,
+      'favorite to persist after reload',
+    );
+
+    // Distraction-free Story Reader + chapter navigation + bookmark persistence across reload.
+    await kid.click('The Moon Fox');
+    await kid.at('/story/moon-fox');
+    await kid.see('The Moon Fox');
+    await kid.see('by Nora Reed');
+    await kid.see('Early Reader');
+    await kid.see('Chapter 1 of 2');
+    await kid.see('glowing lantern');
+    await look(kid, '22c-story-reader');
+    const smallStory = await kid.evaluate(`[...document.querySelectorAll('.kid :is(button, a)')]
+      .filter(e2e.visible).map((el) => [e2e.text(el), el.getBoundingClientRect()])
+      .filter(([, box]) => box.width < 63.9 || box.height < 63.9).map(([text]) => text)`);
+    assert.deepEqual(smallStory, [], `[${name}] Story Reader Tier 1 targets under 64px`);
+    await kid.click('Large');
+    await kid.click('Next chapter');
+    await kid.see('Chapter 2 of 2');
+    await kid.see('silver hill');
+    await kid.see('Place saved');
+    await kid.goto('/story/moon-fox');
+    await kid.see('Chapter 2 of 2');
+    await kid.see('silver hill');
+    await kid.click('Back to Learn');
+    await kid.at('/wing/learn');
+
+    // Real credits list the installed pack and SPDX licenses.
+    await kid.click('Credits');
+    await kid.see('Fixture Starter Pack');
+    await kid.see('CC-BY-4.0');
+    await kid.see('MIT');
+
+    // Real admin content curation and per-child overrides.
     await parent.click('Content Library');
-    await parent.see('No content packs are installed yet.');
+    await parent.see('Select all 3');
+    await parent.see('Fixture Starter Pack');
+    await parent.see('Orbit Lab');
+    await parent.choose('Orbit Lab for Ada', 'Allow');
+    await parent.waitFor(`e2e.control('Orbit Lab for Ada')?.value === 'allow'`, 'override allow saved');
+    await kid.goto('/wing/learn');
+    await kid.see('Orbit Lab');
+    await parent.choose('Orbit Lab for Ada', 'Follow rules');
+    await parent.waitFor(`e2e.control('Orbit Lab for Ada')?.value === ''`, 'override removed');
+    await kid.goto('/wing/learn');
+    await kid.see('Star Counter');
+    assert.equal(await kid.evaluate('e2e.has("Orbit Lab")'), false, 'Orbit Lab hidden again after removing override');
+
+    await parent.check('Star Counter');
+    await parent.click('Turn off for everyone');
+    await parent.see('Off for everyone');
+    await kid.goto('/wing/learn');
+    await kid.see('The Moon Fox');
+    assert.equal(await kid.evaluate('e2e.has("Star Counter")'), false, 'Star Counter hidden when disabled globally');
+    await parent.check('Star Counter Off for everyone');
+    await parent.click('Turn on');
+    await parent.gone('Off for everyone');
 
     step('simulator panel');
     await parent.click('Dev network simulator');

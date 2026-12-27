@@ -56,8 +56,8 @@ export function Gate({ bootstrap, isCaregiver, welcomeBack, onKidLogin, onPassco
   }
   return (
     <Picker
-      // A different welcome-back child starts the picker over.
-      key={welcomeBack?.profileId ?? ''}
+      // A different welcome-back child or a newly bound device starts the picker over.
+      key={`${welcomeBack?.profileId ?? ''}|${boundProfile?.id ?? ''}`}
       profiles={profilesPublic}
       preselectedId={welcomeBack?.profileId ?? boundProfile?.id ?? null}
       notice={welcomeBack?.notice ?? null}

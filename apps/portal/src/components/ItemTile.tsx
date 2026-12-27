@@ -1,6 +1,6 @@
 import type { CatalogItem } from '@kidnet/shared';
 import { useState } from 'react';
-import { genreLabel } from '../lib/catalog.js';
+import { genreLabel, thumbnailUrl } from '../lib/catalog.js';
 import { WingArt } from './Art.js';
 
 export interface ItemActions {
@@ -10,11 +10,10 @@ export interface ItemActions {
 }
 
 function Thumbnail({ item }: { item: CatalogItem }) {
-  const [failed, setFailed] = useState(false);
-  // Pack-relative paths are not web addresses, so only server-relative ones can be shown.
-  const path = item.thumbnailPath;
-  return path?.startsWith('/') && !failed ? (
-    <img src={path} alt="" loading="lazy" onError={() => setFailed(true)} />
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const src = thumbnailUrl(item);
+  return src && failedSrc !== src ? (
+    <img src={src} alt="" loading="lazy" onError={() => setFailedSrc(src)} />
   ) : (
     <WingArt wing={item.wing} />
   );

@@ -22,6 +22,8 @@ export default defineConfig({
     strictPort: true,
     proxy: {
       '/api': server,
+      '/apps': server,
+      '/kiwix': server,
       '/ws': { target: server, ws: true },
       ...Object.fromEntries(probePaths.map((path) => [path, server])),
     },

@@ -18,7 +18,7 @@ const CSP =
 const listen = (server) =>
   new Promise((resolve) => server.listen(0, '127.0.0.1', () => resolve(server.address().port)));
 
-export async function startAppliance(dataDir) {
+export async function startAppliance(dataDir, { packsDir = join(dataDir, 'packs') } = {}) {
   for (const path of [serverEntry, join(portalDist, 'index.html')]) {
     if (!existsSync(path)) throw new Error(`${path} is missing. Run "npm run build" first.`);
   }
@@ -32,6 +32,7 @@ export async function startAppliance(dataDir) {
         KIDNET_DEV_SIM: '1',
         KIDNET_PORT: '0',
         KIDNET_DB_PATH: join(dataDir, 'kidnet.db'),
+        KIDNET_PACKS_DIR: packsDir,
         KIDNET_MOCK_USB_DIR: join(dataDir, 'usb'),
         KIDNET_MOCK_LEASE_FILE: join(dataDir, 'leases'),
         KIDNET_RESET_PIN_FILE: resetFile,
@@ -57,8 +58,10 @@ export async function startAppliance(dataDir) {
 
   const edge = createServer(async (req, res) => {
     const { pathname, searchParams } = new URL(req.url, 'http://localhost');
-    if (pathname.startsWith('/api/')) {
-      const fake = appliance.useFakeCatalog && answerFromFakeCatalog(req.method, pathname, searchParams);
+    const isApi = pathname.startsWith('/api/');
+    const isProxied = isApi || /^\/(?:apps|kiwix)(?:\/|$)/.test(pathname);
+    if (isProxied) {
+      const fake = isApi && appliance.useFakeCatalog && answerFromFakeCatalog(req.method, pathname, searchParams);
       if (fake) {
         res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(fake));
         return;

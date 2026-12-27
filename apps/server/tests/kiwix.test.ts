@@ -145,7 +145,7 @@ describe('/kiwix articles', () => {
     const { child } = await library();
     const page = await child.get('/kiwix/content/vikidia_en/Lion');
     expect(page.statusCode).toBe(200);
-    expect(page.body).toMatch(/<body class="a"><div id="kidnet-top-bar"[^>]*><a href="\/"[^>]*>KidNet Home<\/a><a href="\/learn"[^>]*>Back to Learn Wing<\/a>/);
+    expect(page.body).toMatch(/<body class="a"><div id="kidnet-top-bar"[^>]*><a href="\/"[^>]*>KidNet Home<\/a><a href="\/wing\/learn"[^>]*>Back to Learn Wing<\/a>/);
     expect(page.body).toContain('Vikidia &lt;Kids&gt;');
     expect(page.body).toContain(`<a href="${BLOCKED}">out</a><a href="Tiger">in</a><p>Löwe</p>`);
     expect(page.body).not.toContain('example.org');

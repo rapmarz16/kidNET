@@ -1,5 +1,5 @@
 import type { CatalogItem, CatalogQueryInput, CatalogResponse, ChildSession, ItemType, Wing } from '@kidnet/shared';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useMemo, useRef, useState } from 'react';
 import { api, isMissing, messageOf, orWhenMissing } from '../api.js';
 import { WingArt } from '../components/Art.js';
 import { ItemTile, Shelf, type ItemActions } from '../components/ItemTile.js';
@@ -16,7 +16,7 @@ import {
 } from '../lib/catalog.js';
 import { localParts } from '../lib/time.js';
 import { ITEM_TYPE_LABELS, WING_COPY } from '../lib/wings.js';
-import { linkTo } from '../navigation.js';
+import { linkTo, navigate } from '../navigation.js';
 
 const PAGE_SIZE = 48;
 
@@ -42,20 +42,33 @@ function useCatalog(query: CatalogQueryInput) {
 function useItemActions({ me, session }: KidPageProps) {
   const profileId = me.profile.id;
   const { reportLaunch } = session;
-  // Hearts change at once; the server's answer only matters when it says no.
-  const [hearts, setHearts] = useState<ReadonlyMap<string, boolean>>(new Map());
+  // Hearts change at once; reset when switching profiles and ignore out-of-order errors.
+  const [heartsState, setHeartsState] = useState<{
+    profileId: string;
+    values: ReadonlyMap<string, boolean>;
+  }>(() => ({ profileId, values: new Map() }));
+  const toggleSeqRef = useRef(new Map<string, number>());
   const [error, setError] = useState<string | null>(null);
 
   const actions = useMemo<ItemActions>(() => {
-    const isFavorite = (item: CatalogItem) => hearts.get(item.id) ?? item.isFavorite;
-    const setHeart = (id: string, value: boolean) => setHearts((all) => new Map(all).set(id, value));
+    const hearts = heartsState.profileId === profileId ? heartsState.values : null;
+    const isFavorite = (item: CatalogItem) => hearts?.get(item.id) ?? item.isFavorite;
+    const setHeart = (id: string, value: boolean) =>
+      setHeartsState((current) => {
+        const base = current.profileId === profileId ? current.values : new Map<string, boolean>();
+        return { profileId, values: new Map(base).set(id, value) };
+      });
     return {
       isFavorite,
       onToggleFavorite: (item) => {
         const next = !isFavorite(item);
+        const seqKey = `${profileId}|${item.id}`;
+        const seq = (toggleSeqRef.current.get(seqKey) ?? 0) + 1;
+        toggleSeqRef.current.set(seqKey, seq);
         setHeart(item.id, next);
         setError(null);
         api.setFavorite(item.id, next).catch((reason: unknown) => {
+          if (toggleSeqRef.current.get(seqKey) !== seq) return;
           setHeart(item.id, !next);
           setError(isMissing(reason) ? 'Favorites are not ready on this KidNet yet.' : messageOf(reason));
         });
@@ -63,10 +76,12 @@ function useItemActions({ me, session }: KidPageProps) {
       onLaunch: (item) => {
         addRecent(window.localStorage, profileId, item.id);
         reportLaunch(item.wing, item.id);
-        window.location.assign(launchPath(item));
+        const target = launchPath(item);
+        if (item.itemType === 'story_book') navigate(target);
+        else window.location.assign(target);
       },
     };
-  }, [hearts, profileId, reportLaunch]);
+  }, [heartsState, profileId, reportLaunch]);
   return { actions, error };
 }
 

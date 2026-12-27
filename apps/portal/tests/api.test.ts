@@ -43,8 +43,34 @@ it('routes every page', () => {
   expect(parseRoute('/')).toEqual({ page: 'home' });
   expect(parseRoute('/setup/')).toEqual({ page: 'setup' });
   expect(parseRoute('/wing/play')).toEqual({ page: 'wing', wing: 'play' });
+  expect(parseRoute('/story/moon-fox')).toEqual({ page: 'story', slug: 'moon-fox' });
   for (const { id } of PARENT_TABS) expect(parseRoute(parentPath(id))).toEqual({ page: 'parent', tab: id });
-  for (const path of ['/wing', '/wing/tv', '/parent/nope', '/credits/x', '/parent/system/x', '/huh']) {
+  for (const path of [
+    '/wing',
+    '/wing/tv',
+    '/story',
+    '/story/Bad_Slug',
+    '/story/moon-fox/extra',
+    '/story/%zz',
+    '/parent/nope',
+    '/credits/x',
+    '/parent/system/x',
+    '/huh',
+  ]) {
     expect(parseRoute(path)).toEqual({ page: 'not-found' });
   }
+});
+
+it('passes keepalive when saving a story bookmark on exit', async () => {
+  const mockFetch = vi.fn(async () =>
+    new Response(JSON.stringify({ bookmark: { chapterIndex: 1, position: 0.4, updatedAt: '2026-01-01T00:00:00Z' } }), {
+      status: 200,
+    }),
+  );
+  vi.stubGlobal('fetch', mockFetch);
+  await api.saveStoryBookmark('moon-fox', { chapterIndex: 1, position: 0.4 }, { keepalive: true });
+  expect(mockFetch).toHaveBeenCalledWith(
+    '/api/stories/moon-fox/bookmark',
+    expect.objectContaining({ method: 'PUT', keepalive: true }),
+  );
 });

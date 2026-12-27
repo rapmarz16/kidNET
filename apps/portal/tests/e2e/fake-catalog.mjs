@@ -56,7 +56,11 @@ export function answerFromFakeCatalog(method, path, params) {
     };
   }
   if (path === '/api/admin/content' && method === 'GET') {
-    return { packs: [{ id: 'starter', title: 'Starter Games' }], items, overrides: [] };
+    return {
+      packs: [{ id: 'starter', slug: 'starter', title: 'Starter Games', itemCount: items.length }],
+      items: items.map((item) => ({ ...item, overrides: [] })),
+      total: items.length,
+    };
   }
   return null;
 }

@@ -36,6 +36,8 @@ const AUDIT_LABELS: Record<string, string> = {
   device_policy_changed: 'Changed the new-device rule',
   override_set: 'Allowed or blocked an activity',
   override_removed: 'Removed an activity override',
+  content_updated: 'Changed an activity',
+  content_bulk_updated: 'Updated content library items',
   clock_sync: 'Set the clock',
   parent_login_lockout: 'Too many wrong passcodes',
   passcode_recovered: 'Chose a new passcode after a reset',

@@ -298,7 +298,9 @@ function ScheduleEditor({ draft: { schedule }, onChange }: ScheduleEditorProps) 
     onChange({ schedule: { ...schedule, [day]: windows } });
   const copyMonday = () =>
     onChange({
-      schedule: schedule.mon ? Object.fromEntries(WEEKDAYS.map((day) => [day, schedule.mon])) : {},
+      schedule: schedule.mon
+        ? Object.fromEntries(WEEKDAYS.map((day) => [day, schedule.mon!.map(([s, e]): TimeWindow => [s, e])]))
+        : {},
     });
 
   return (

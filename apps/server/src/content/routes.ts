@@ -63,12 +63,13 @@ export function registerContentRoutes(app: FastifyInstance, ctx: AppContext): vo
   };
 
   app.get('/api/stories/:slug', async (request): Promise<Story> => {
-    const { profileId } = requireChild(ctx, request);
+    const child = requireChild(ctx, request);
     const item = findStory(request.params);
-    requireTime(ctx, profileId, item.wing);
-    requirePermitted(ctx, profileId, item.id);
+    requireTime(ctx, child.profileId, item.wing);
+    requirePermitted(ctx, child.profileId, item.id);
     const story = await readStory(item, ctx.config.packsDir);
-    return { ...story, bookmark: bookmarks.get(profileId, item.slug) };
+    ctx.tracker.heartbeat(child.id, { wing: item.wing, itemId: item.id, active: true });
+    return { ...story, bookmark: bookmarks.get(child.profileId, item.slug) };
   });
 
   /** Works after time runs out too, so a child never loses their place at bedtime. */

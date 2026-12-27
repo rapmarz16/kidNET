@@ -1,5 +1,8 @@
 import type {
   AdminContentBulkPatch,
+  AdminContentBulkResult,
+  AdminContentItem,
+  AdminContentResponse,
   ApiErrorBody,
   AuditPage,
   Bootstrap,
@@ -20,6 +23,7 @@ import type {
   FavoritesResponse,
   Health,
   KidLogin,
+  OverrideDecision,
   ProfileList,
   SetOverride,
   SetupComplete,
@@ -28,6 +32,8 @@ import type {
   SimSetClock,
   SimSetQuota,
   SimState,
+  Story,
+  StoryBookmark,
   UnknownDevicePolicy,
   UpdateDevice,
   UpdateProfile,
@@ -57,16 +63,18 @@ interface RequestOptions {
   body?: unknown;
   method?: string;
   signal?: AbortSignal;
+  keepalive?: boolean;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { body, signal } = options;
+  const { body, signal, keepalive } = options;
   const method = options.method ?? (body === undefined ? 'GET' : 'POST');
   let response: Response;
   try {
     response = await fetch(path, {
       method,
       signal,
+      ...(keepalive && { keepalive: true }),
       ...(body !== undefined && {
         headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body),
@@ -118,6 +126,18 @@ export const api = {
     request<FavoritesResponse>(`/api/favorites/${encodeURIComponent(contentId)}`, {
       method: isFavorite ? 'POST' : 'DELETE',
     }),
+  story: (slug: string, signal?: AbortSignal) =>
+    request<Story>(`/api/stories/${encodeURIComponent(slug)}`, { signal }),
+  saveStoryBookmark: (
+    slug: string,
+    body: { chapterIndex: number; position: number },
+    options: { keepalive?: boolean } = {},
+  ) =>
+    request<{ bookmark: StoryBookmark }>(`/api/stories/${encodeURIComponent(slug)}/bookmark`, {
+      method: 'PUT',
+      body,
+      keepalive: options.keepalive,
+    }),
   credits: (signal?: AbortSignal) => request<CreditsResponse>('/api/credits', { signal }),
 };
 
@@ -143,18 +163,24 @@ export const adminApi = {
   setDevicePolicy: (unknownDevicePolicy: UnknownDevicePolicy) =>
     request<DeviceList>('/api/admin/devices/policy', { method: 'PATCH', body: { unknownDevicePolicy } }),
 
-  content: (signal?: AbortSignal) => request<unknown>('/api/admin/content', { signal }),
+  content: (signal?: AbortSignal) => request<AdminContentResponse>('/api/admin/content', { signal }),
   updateContent: (body: AdminContentBulkPatch) =>
-    request<unknown>('/api/admin/content/bulk', { method: 'PATCH', body }),
-  setOverride: (body: SetOverride) => request<unknown>('/api/admin/overrides', { method: 'PUT', body }),
+    request<AdminContentBulkResult>('/api/admin/content/bulk', { method: 'PATCH', body }),
+  updateContentItem: (id: string, body: Omit<AdminContentBulkPatch, 'itemIds'>) =>
+    request<AdminContentItem>(`/api/admin/content/${encodeURIComponent(id)}`, { method: 'PATCH', body }),
+  setOverride: (body: SetOverride) =>
+    request<{ profileId: string; contentId: string; decision: OverrideDecision; note: string | null }>(
+      '/api/admin/overrides',
+      { method: 'PUT', body },
+    ),
   removeOverride: (profileId: string, contentId: string) =>
-    request<unknown>(`/api/admin/overrides?${new URLSearchParams({ profileId, contentId })}`, {
+    request<{ ok: true }>(`/api/admin/overrides?${new URLSearchParams({ profileId, contentId })}`, {
       method: 'DELETE',
     }),
 
   syncClock: (body: ClockSync) => post<ClockSyncResult>('/api/admin/system/clock', body),
-  audit: (before?: number) =>
-    request<AuditPage>(`/api/admin/audit?limit=25${before === undefined ? '' : `&before=${before}`}`),
+  audit: (before?: number, signal?: AbortSignal) =>
+    request<AuditPage>(`/api/admin/audit?limit=25${before === undefined ? '' : `&before=${before}`}`, { signal }),
 };
 
 export const simApi = {

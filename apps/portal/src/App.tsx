@@ -1,4 +1,4 @@
-import type { ChildSession } from '@kidnet/shared';
+import type { ChildSession, Wing } from '@kidnet/shared';
 import { useCallback, useEffect, useState } from 'react';
 import { api } from './api.js';
 import { PauseScreen, SleepScreen, WingRest } from './components/RestScreens.js';
@@ -23,6 +23,7 @@ import { Credits } from './pages/Credits.js';
 import { Gate } from './pages/Gate.js';
 import { ParentPage } from './pages/parent/ParentPage.js';
 import { Setup } from './pages/Setup.js';
+import { StoryReader } from './pages/StoryReader.js';
 import { Welcome } from './pages/Welcome.js';
 
 /** How often a device that may not sign in checks whether a grown-up has let it in. */
@@ -36,10 +37,22 @@ export function App() {
   const auth = useAuth();
   const { identity, signedIn } = auth;
   const refreshAuth = useCallback(() => void auth.refresh(), [auth]);
+  const [activeStory, setActiveStory] = useState<{ slug: string; wing: Wing; itemId: string } | null>(null);
+  const storyMatch = route.page === 'story' && activeStory?.slug === route.slug ? activeStory : null;
+  const activeWing =
+    identity.role === 'child'
+      ? route.page === 'wing'
+        ? route.wing
+        : route.page === 'story'
+          ? (storyMatch?.wing ?? 'learn')
+          : null
+      : null;
+  const activeItemId = identity.role === 'child' && route.page === 'story' ? (storyMatch?.itemId ?? null) : null;
   const session = useLiveSession({
     epoch: auth.epoch,
     enabled: identity.role !== 'loading',
-    wing: identity.role === 'child' && route.page === 'wing' ? route.wing : null,
+    wing: activeWing,
+    itemId: activeItemId,
     onSessionEnded: () => {
       // The device may have been blocked or bound differently, which decides what signing in looks like.
       void bootstrap.refresh().then(refreshAuth);
@@ -124,7 +137,10 @@ export function App() {
     if (identity.role === 'child') {
       return (
         <KidPages
+          key={identity.me.profile.id}
           route={route}
+          storyWing={storyMatch?.wing ?? 'learn'}
+          onStoryLoaded={setActiveStory}
           me={identity.me}
           session={session}
           timezone={timezone}
@@ -132,6 +148,7 @@ export function App() {
           isOwnDevice={(bootstrap.data.device?.bindingMode ?? 'none') !== 'none'}
           onUnlocked={setWelcomeBack}
           onSwitchKid={() => {
+            setActiveStory(null);
             void auth.signOut().then(() => {
               refreshBootstrap();
               navigate('/');
@@ -181,6 +198,8 @@ export function App() {
 
 interface KidPagesProps {
   route: Route;
+  storyWing: Wing;
+  onStoryLoaded: (info: { slug: string; wing: Wing; itemId: string }) => void;
   me: ChildSession;
   session: LiveSession;
   timezone: string;
@@ -190,9 +209,20 @@ interface KidPagesProps {
   onSwitchKid: () => void;
 }
 
-function KidPages({ route, me, session, timezone, auth, isOwnDevice, onUnlocked, onSwitchKid }: KidPagesProps) {
+function KidPages({
+  route,
+  storyWing,
+  onStoryLoaded,
+  me,
+  session,
+  timezone,
+  auth,
+  isOwnDevice,
+  onUnlocked,
+  onSwitchKid,
+}: KidPagesProps) {
   const { accessibility, profile } = me;
-  const wing = route.page === 'wing' ? route.wing : null;
+  const wing = route.page === 'wing' ? route.wing : route.page === 'story' ? storyWing : null;
   // The live connection knows best; until it speaks, use what sign-in reported.
   const isLive = session.status !== null;
   const status = session.status ?? me.status;
@@ -219,6 +249,9 @@ function KidPages({ route, me, session, timezone, auth, isOwnDevice, onUnlocked,
           onUnlocked={onUnlocked}
         />
       );
+    }
+    if (route.page === 'story') {
+      return <StoryReader key={route.slug} slug={route.slug} session={session} onLoaded={onStoryLoaded} />;
     }
     if (wing === null) return <KidHome me={me} session={session} timezone={timezone} />;
     if (!profile.enabledWings.includes(wing)) {

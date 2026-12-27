@@ -1,7 +1,15 @@
 import type { CatalogItem } from '@kidnet/shared';
 import { describe, expect, it } from 'vitest';
 import { overrideKey, readAdminContent } from '../src/lib/admin-content.js';
-import { addRecent, catalogUrl, featuredToday, genreLabel, launchPath, readRecent } from '../src/lib/catalog.js';
+import {
+  addRecent,
+  catalogUrl,
+  featuredToday,
+  genreLabel,
+  launchPath,
+  readRecent,
+  thumbnailUrl,
+} from '../src/lib/catalog.js';
 
 const items = Array.from(
   { length: 40 },
@@ -46,12 +54,47 @@ it('remembers the last six different titles for each child', () => {
   expect(readRecent(store, 'ben')).toEqual([]);
 });
 
-it('opens apps, encyclopedias and server paths, but nothing off this server', () => {
-  const item = { slug: 'maze', zimId: null, entryPath: 'games/maze/index.html' };
+it('opens stories, encyclopedias, apps and server paths, but nothing off this server', () => {
+  const item = {
+    slug: 'maze',
+    itemType: 'html5_app' as const,
+    zimId: null,
+    entryPath: 'games/maze/index.html',
+  };
   expect(launchPath(item)).toBe('/apps/maze/');
-  expect(launchPath({ ...item, zimId: 'vikidia_en' })).toBe('/kiwix/vikidia_en/');
+  expect(launchPath({ ...item, itemType: 'story_book', slug: 'moon-fox' })).toBe('/story/moon-fox');
+  expect(launchPath({ ...item, itemType: 'zim_archive', zimId: 'vikidia_en' })).toBe(
+    '/kiwix/content/vikidia_en/',
+  );
   expect(launchPath({ ...item, entryPath: '/apps/maze/play.html' })).toBe('/apps/maze/play.html');
   expect(launchPath({ ...item, entryPath: '//elsewhere.example/x' })).toBe('/apps/maze/');
+});
+
+describe('thumbnailUrl', () => {
+  it('resolves safe server-relative and pack-relative thumbnail paths', () => {
+    expect(thumbnailUrl({ slug: 'maze', thumbnailPath: null })).toBeNull();
+    expect(thumbnailUrl({ slug: 'maze', thumbnailPath: '' })).toBeNull();
+    expect(thumbnailUrl({ slug: 'maze', thumbnailPath: '/static/maze.png' })).toBe('/static/maze.png');
+    expect(thumbnailUrl({ slug: 'maze', thumbnailPath: 'art/thumb.svg' })).toBe('/apps/maze/art/thumb.svg');
+    expect(thumbnailUrl({ slug: 'maze', thumbnailPath: 'art/my thumb.png' })).toBe(
+      '/apps/maze/art/my%20thumb.png',
+    );
+  });
+
+  it.each([
+    '//evil.example/a.png',
+    'https://evil.example/a.png',
+    'javascript:alert(1)',
+    '../secret.png',
+    'art/../secret.png',
+    'art/%2e%2e/secret.png',
+    'art\\thumb.png',
+    'art/thumb\n.png',
+    '/bad\\path.png',
+    '/bad\r\npath.png',
+  ])('rejects unsafe thumbnail path %j', (thumbnailPath) => {
+    expect(thumbnailUrl({ slug: 'maze', thumbnailPath })).toBeNull();
+  });
 });
 
 it('labels genres', () => {

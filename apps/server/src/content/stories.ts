@@ -1,6 +1,12 @@
 import { readFile } from 'node:fs/promises';
 import { extname, posix } from 'node:path';
-import { AGE_TIER_INFO, isSafeRelativePath } from '@kidnet/shared';
+import {
+  AGE_TIER_INFO,
+  isSafeRelativePath,
+  type Story,
+  type StoryBookmark,
+  type StoryChapter,
+} from '@kidnet/shared';
 import { z } from 'zod';
 import { ApiError } from '../errors.js';
 import { decodeEntities, escapeHtml, tagsOf } from '../html.js';
@@ -21,30 +27,8 @@ const storyFileSchema = z.object({
   chapters: z.array(chapterSchema).min(1),
 });
 
-export interface StoryChapter {
-  index: number;
-  title: string;
-  /** Sanitized, so it is safe to insert into the page. */
-  html: string;
-}
-
-export interface Bookmark {
-  chapterIndex: number;
-  /** How far through the chapter, from 0 to 1. */
-  position: number;
-  updatedAt: string;
-}
-
-export interface Story {
-  id: string;
-  slug: string;
-  title: string;
-  author: string | null;
-  summary: string | null;
-  readingLevel: string;
-  chapters: StoryChapter[];
-  bookmark: Bookmark | null;
-}
+export type Bookmark = StoryBookmark;
+export type { Story, StoryBookmark, StoryChapter };
 
 export const bookmarkSchema = z.object({
   chapterIndex: z.int().nonnegative(),
@@ -63,6 +47,7 @@ export async function readStory(item: ContentItem, packsDir: string): Promise<Om
   return {
     id: item.id,
     slug: item.slug,
+    wing: item.wing,
     title: story.title ?? item.title,
     author: story.author ?? null,
     summary: item.summary,

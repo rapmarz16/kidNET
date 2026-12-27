@@ -25,12 +25,21 @@ export function PinPad({ disabled, onPin }: PinPadProps) {
     },
     [disabled, onPin, pin],
   );
-  const erase = useCallback(() => setPin((current) => current.slice(0, -1)), []);
+  const erase = useCallback(() => {
+    if (!disabled) setPin((current) => current.slice(0, -1));
+  }, [disabled]);
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      // Leaves typing in the simulator panel alone.
-      if (event.target instanceof HTMLInputElement || event.target instanceof HTMLSelectElement) return;
+      // Leaves typing in the simulator panel and browser shortcuts alone.
+      if (event.ctrlKey || event.metaKey || event.altKey) return;
+      if (
+        event.target instanceof HTMLInputElement ||
+        event.target instanceof HTMLSelectElement ||
+        event.target instanceof HTMLTextAreaElement
+      ) {
+        return;
+      }
       if (/^[0-9]$/.test(event.key)) press(event.key);
       else if (event.key === 'Backspace') erase();
     };

@@ -2,7 +2,7 @@
 
 **KidNet-Pi** is an open-source, self-hosted, **strictly offline mini-internet** designed to run on a Raspberry Pi, inspired by the [KidNet Kickstarter](https://mykidnet.com) concept. It broadcasts its own air-gapped Wi-Fi network (`kid.net`) so existing family tablets, phones, and laptops can connect directly in a normal web browser — with zero open internet, zero ads, zero tracking, zero strangers, and zero recurring subscriptions.
 
-> **Status:** **Phases 0–2 complete** (monorepo scaffolding, shared contracts, Content SDK, Desktop Dev Network Simulator, Raspberry Pi OS air-gap provisioning in [system/pi-os](../system/pi-os/README.md), `dnsmasq.leases` MAC resolution, and the Phase 2 identity, policy engine, quota/schedule/wind-down, parent admin API, physical reset, and offline clock sync core; awaiting physical Pi QA-01/QA-02 verification). Phases 3–6 remain in specification.
+> **Status:** **Phases 0–4 complete** (monorepo scaffolding, shared contracts, Content SDK, Desktop Dev Network Simulator, multi-hardware Debian/Pi OS air-gap provisioning in [system/pi-os](../system/pi-os/README.md) supporting **Radxa ROCK Pi 4B+**, **Raspberry Pi 3B/4/5**, and **Debian VM**, `dnsmasq.leases` MAC resolution, Phase 2 identity/policy/quota/schedule/wind-down/admin/clock-sync core, Phase 3 Kid Home Portal, Setup Wizard, Story Reader & Parent Dashboard UI, and Phase 4 content registry, `pack-builder`, `/apps/*` & `/kiwix/*` policy-gated proxies, Story Reader API, and admin curation; awaiting physical hardware QA verification). Phases 5–6 remain in specification.
 
 ---
 

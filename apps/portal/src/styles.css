@@ -844,6 +844,139 @@ pre {
   border-radius: 24px;
 }
 
+/* --- Story Reader ------------------------------------------------------------------------- */
+
+.story-page {
+  max-width: 48rem;
+}
+
+.story-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.story-reader {
+  gap: 1.25rem;
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  background: #fffdf8;
+}
+
+.story-header {
+  display: grid;
+  gap: 0.5rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.story-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+}
+
+.story-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.75rem;
+  border-radius: 999px;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: #174473;
+  background: var(--learn);
+}
+
+.story-nav {
+  max-width: 24rem;
+}
+
+.story-chapter-title {
+  font-size: 1.375rem;
+  color: var(--ink);
+}
+
+.story-size-small .story-content {
+  font-size: 1rem;
+  line-height: 1.65;
+}
+
+.story-size-medium .story-content {
+  font-size: 1.1875rem;
+  line-height: 1.75;
+}
+
+.story-size-large .story-content {
+  font-size: 1.4375rem;
+  line-height: 1.8;
+}
+
+.story-content {
+  display: grid;
+  gap: 1rem;
+  max-width: 65ch;
+  overflow-wrap: break-word;
+}
+
+.story-content h1,
+.story-content h2,
+.story-content h3,
+.story-content h4 {
+  margin-top: 0.5rem;
+}
+
+.story-content ul,
+.story-content ol {
+  padding-left: 1.5rem;
+}
+
+.story-content ul {
+  list-style: disc;
+}
+
+.story-content ol {
+  list-style: decimal;
+}
+
+.story-content blockquote {
+  margin: 0;
+  padding: 0.5rem 1rem;
+  border-left: 4px solid var(--line);
+  color: var(--muted);
+}
+
+.story-content img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0.5rem auto;
+  border-radius: 12px;
+}
+
+.story-content table {
+  display: block;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+.story-content th,
+.story-content td {
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--line);
+}
+
+.story-pager {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--line);
+}
+
 /* --- Wind-down, sleep and pause ----------------------------------------------------------- */
 
 .toast-region {

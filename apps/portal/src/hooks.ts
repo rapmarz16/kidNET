@@ -211,6 +211,8 @@ interface LiveSessionOptions {
   enabled: boolean;
   /** Reported to the server so time counts in the right wing. */
   wing: Wing | null;
+  /** Reported alongside `wing` when an in-portal activity such as a story is open. */
+  itemId?: string | null;
   onSessionEnded: () => void;
   /** The child's status changed, so details such as the next opening time are out of date. */
   onStateChange: () => void;
@@ -222,11 +224,11 @@ export interface LiveSession extends SessionReadout {
 }
 
 export function useLiveSession(options: LiveSessionOptions): LiveSession {
-  const { epoch, enabled, wing } = options;
+  const { epoch, enabled, wing, itemId = null } = options;
   const [readout, setReadout] = useState(NO_SESSION);
   const [readoutEpoch, setReadoutEpoch] = useState(epoch);
   const clientRef = useRef<KidnetHostClient | null>(null);
-  const wingRef = useRef(wing);
+  const locationRef = useRef<{ wing: Wing | null; itemId: string | null }>({ wing, itemId });
   const optionsRef = useRef(options);
 
   // A new person's page must never show the previous person's time.
@@ -253,7 +255,7 @@ export function useLiveSession(options: LiveSessionOptions): LiveSession {
       },
     });
     clientRef.current = client;
-    client.setLocation(wingRef.current);
+    client.setLocation(locationRef.current.wing, locationRef.current.itemId);
     const update = (change: Partial<SessionReadout>) => {
       if (clientRef.current === client) setReadout((previous) => ({ ...previous, ...change }));
     };
@@ -264,7 +266,12 @@ export function useLiveSession(options: LiveSessionOptions): LiveSession {
     client.on('welcome', (message) => {
       setClock(message);
       // Heartbeats are 15 s apart, so say where the child is without waiting for the first one.
-      client.send({ type: 'heartbeat', wing: wingRef.current, itemId: null, active: true });
+      client.send({
+        type: 'heartbeat',
+        wing: locationRef.current.wing,
+        itemId: locationRef.current.itemId,
+        active: true,
+      });
     });
     client.on('clock_tick', setClock);
     client.on('quota_tick', ({ remainingTotal, wingRemaining }) => update({ remainingTotal, wingRemaining }));
@@ -292,17 +299,26 @@ export function useLiveSession(options: LiveSessionOptions): LiveSession {
       window.removeEventListener('wheel', reportActivity);
       if (clientRef.current === client) clientRef.current = null;
       // Browsers log a warning when a socket is closed while it is still opening.
-      if (client.connectionState !== 'connecting') client.close();
-      else client.onConnectionChange((state) => state === 'open' && client.close());
+      // Handle both 'open' and 'closed' so a failed handshake cannot schedule a leaked reconnect.
+      if (client.connectionState !== 'connecting') {
+        client.close();
+      } else {
+        const stop = client.onConnectionChange((state) => {
+          if (state === 'open' || state === 'closed') {
+            stop();
+            client.close();
+          }
+        });
+      }
     };
   }, [epoch, enabled]);
 
   useEffect(() => {
-    if (wingRef.current === wing) return;
-    wingRef.current = wing;
-    clientRef.current?.setLocation(wing);
-    clientRef.current?.send({ type: 'heartbeat', wing, itemId: null, active: true });
-  }, [wing]);
+    if (locationRef.current.wing === wing && locationRef.current.itemId === itemId) return;
+    locationRef.current = { wing, itemId };
+    clientRef.current?.setLocation(wing, itemId);
+    clientRef.current?.send({ type: 'heartbeat', wing, itemId, active: true });
+  }, [wing, itemId]);
 
   const reportLaunch = useCallback((itemWing: Wing, itemId: string) => {
     clientRef.current?.send({ type: 'heartbeat', wing: itemWing, itemId, active: true });

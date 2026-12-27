@@ -1,4 +1,4 @@
-import type { CatalogItem, CatalogQueryInput, CatalogResponse, Wing } from '@kidnet/shared';
+import { isSafeRelativePath, type CatalogItem, type CatalogQueryInput, type CatalogResponse, type Wing } from '@kidnet/shared';
 
 export const EMPTY_CATALOG: CatalogResponse = {
   items: [],
@@ -34,10 +34,25 @@ export function genreLabel(genre: string): string {
 }
 
 /** Where a tile opens. The server checks the child's rules again on these paths. */
-export function launchPath(item: Pick<CatalogItem, 'slug' | 'zimId' | 'entryPath'>): string {
-  if (item.zimId) return `/kiwix/${encodeURIComponent(item.zimId)}/`;
+export function launchPath(
+  item: Pick<CatalogItem, 'slug' | 'itemType' | 'zimId' | 'entryPath'>,
+): string {
+  if (item.itemType === 'story_book') return `/story/${encodeURIComponent(item.slug)}`;
+  if (item.zimId) return `/kiwix/content/${encodeURIComponent(item.zimId)}/`;
   if (item.entryPath?.startsWith('/') && !item.entryPath.startsWith('//')) return item.entryPath;
   return `/apps/${encodeURIComponent(item.slug)}/`;
+}
+
+/** Safe URL for a catalog tile's thumbnail, or `null` when missing or unsafe. */
+export function thumbnailUrl(item: Pick<CatalogItem, 'slug' | 'thumbnailPath'>): string | null {
+  const path = item.thumbnailPath;
+  if (!path) return null;
+  if (path.startsWith('/')) {
+    // eslint-disable-next-line no-control-regex
+    return !path.startsWith('//') && !/[\\\x00-\x1f\x7f]/.test(path) ? path : null;
+  }
+  if (!isSafeRelativePath(path)) return null;
+  return `/apps/${encodeURIComponent(item.slug)}/${path.split('/').map(encodeURIComponent).join('/')}`;
 }
 
 /** FNV-1a, which is plenty to shuffle a shelf. */

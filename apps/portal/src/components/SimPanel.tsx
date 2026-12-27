@@ -72,7 +72,18 @@ export function SimPanel({ liveClock, session, refreshKey, isSignedIn, onChange 
   // Reload on open and whenever the host page signals an external state change (e.g. Enter KidNet).
   useEffect(() => {
     if (!open) return;
-    simApi.state().then(setState, fail);
+    let cancelled = false;
+    simApi.state().then(
+      (next) => {
+        if (!cancelled) setState(next);
+      },
+      (reason: unknown) => {
+        if (!cancelled) fail(reason);
+      },
+    );
+    return () => {
+      cancelled = true;
+    };
   }, [open, refreshKey]);
 
   const submitOffset = (event: FormEvent<HTMLFormElement>) => {

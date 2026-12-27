@@ -6,6 +6,8 @@ import {
   INPUT_MODES,
   ITEM_TYPES,
   WINGS,
+  type OverrideDecision,
+  type Wing,
 } from './constants.js';
 import { slugSchema } from './manifest.js';
 import { idSchema } from './profiles.js';
@@ -138,3 +140,74 @@ export const adminContentBulkPatchSchema = z
     }
   });
 export type AdminContentBulkPatch = z.input<typeof adminContentBulkPatchSchema>;
+
+// --- Pure TS response contracts (zero runtime code for browser bundles) ----
+
+export type ContentPackSource = 'builtin' | 'usb' | 'maintenance';
+
+export interface AdminContentPack {
+  id: string;
+  slug: string;
+  title: string;
+  version: string;
+  source: ContentPackSource;
+  sizeBytes: number;
+  license: string;
+  attribution: string | null;
+  isEnabled: boolean;
+  installedAt: string;
+  itemCount: number;
+}
+
+export interface AdminContentOverride {
+  profileId: string;
+  decision: OverrideDecision;
+  note: string | null;
+}
+
+export interface AdminContentItem extends Omit<CatalogItem, 'isFavorite'> {
+  packSlug: string;
+  license: string;
+  attribution: string | null;
+  sourceUrl: string | null;
+  isEnabledGlobal: boolean;
+  overrides: AdminContentOverride[];
+}
+
+export interface AdminContentResponse {
+  /** Every pack, whatever the filters, so a filter menu can list them all. */
+  packs: AdminContentPack[];
+  items: AdminContentItem[];
+  total: number;
+}
+
+export interface AdminContentBulkResult {
+  updated: number;
+  items: AdminContentItem[];
+}
+
+export interface StoryChapter {
+  index: number;
+  title: string;
+  /** Sanitized on the server, so it is safe to insert into the page. */
+  html: string;
+}
+
+export interface StoryBookmark {
+  chapterIndex: number;
+  /** How far through the chapter, from 0 to 1. */
+  position: number;
+  updatedAt: string;
+}
+
+export interface Story {
+  id: string;
+  slug: string;
+  wing: Wing;
+  title: string;
+  author: string | null;
+  summary: string | null;
+  readingLevel: string;
+  chapters: StoryChapter[];
+  bookmark: StoryBookmark | null;
+}

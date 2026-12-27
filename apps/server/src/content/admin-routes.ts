@@ -1,12 +1,18 @@
 import {
-  ITEM_TYPES, WINGS, adminContentBulkPatchSchema, idSchema,
+  ITEM_TYPES,
+  WINGS,
+  adminContentBulkPatchSchema,
+  idSchema,
+  type AdminContentBulkResult,
+  type AdminContentItem,
+  type AdminContentResponse,
 } from '@kidnet/shared';
 import type { FastifyInstance, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import type { AppContext } from '../context.js';
 import type { AuditEvent } from '../db/audit.js';
 import { ApiError } from '../errors.js';
-import { matchesSearch, type ContentItem, type ContentOverride, type ContentPack } from './store.js';
+import { matchesSearch, type ContentItem } from './store.js';
 
 const optional = <T extends z.ZodType>(schema: T) =>
   z.preprocess((value) => (value === '' ? undefined : value), schema.optional());
@@ -21,16 +27,8 @@ const adminContentQuerySchema = z.object({
   q: optional(text),
 });
 
-export interface AdminContentItem extends ContentItem {
-  overrides: Array<Omit<ContentOverride, 'contentId'>>;
-}
-
-export interface AdminContentList {
-  /** Every pack, whatever the filters, so a filter menu can list them all. */
-  packs: Array<ContentPack & { itemCount: number }>;
-  items: AdminContentItem[];
-  total: number;
-}
+export type AdminContentList = AdminContentResponse;
+export type { AdminContentItem };
 
 /** `/api/admin/content`. The caller adds these inside the caregiver-only plugin. */
 export function registerContentAdminRoutes(
@@ -64,7 +62,7 @@ export function registerContentAdminRoutes(
     return { packs, items: withOverrides(items), total: items.length };
   });
 
-  admin.patch('/content/bulk', (request): { updated: number; items: AdminContentItem[] } => {
+  admin.patch('/content/bulk', (request): AdminContentBulkResult => {
     const { itemIds, ...changes } = adminContentBulkPatchSchema.parse(request.body);
     registry.curate(itemIds, changes, () =>
       record(request, { action: 'content_bulk_updated', detail: { itemIds, changes } }),
