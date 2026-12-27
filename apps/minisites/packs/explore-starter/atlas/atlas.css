@@ -1,0 +1,42 @@
+:root { --accent: #1b5f7d; --ground: #f3ead6; --line: #d5c39c; --art-ground: #e2f0f4; }
+.page { max-width: 1320px; }
+.toolbar { margin: 1rem 0; }
+.chip .key { width: 14px; height: 14px; border: 2px solid #ffffff; border-radius: 50%; }
+.atlas { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1rem; align-items: start; }
+.map-frame { position: relative; overflow: hidden; border: 5px solid #8a6a3a; border-radius: 16px; background: #a9d5e3; }
+#map svg { width: 100%; aspect-ratio: 1440 / 700; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+#map svg.is-dragging { cursor: grabbing; }
+.zoom { position: absolute; right: 0.6rem; bottom: 0.6rem; display: grid; gap: 0.35rem; }
+.zoom button { min-width: var(--target); min-height: var(--target); border: 1px solid #7b8f9a; border-radius: 12px; background: #ffffff; font-weight: 700; }
+.atlas-card { margin-top: 0; }
+
+.grid-line { fill: none; stroke: #7fb6c9; vector-effect: non-scaling-stroke; }
+.grid-line.is-equator { stroke: #b8430a; stroke-dasharray: 8 7; }
+.land { stroke: #5b4a2c; stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; fill: #e8d9ae; }
+.show-continents .land { fill: var(--fill); }
+.show-continents .continent { cursor: pointer; }
+.show-continents .continent:hover .land, .continent:focus-visible .land { filter: brightness(1.08); }
+.continent:focus-visible { outline: none; }
+.continent:focus-visible .land, .continent.is-chosen .land { stroke: #1d2b36; stroke-width: 3; }
+.biome-area { opacity: 0.78; }
+.pin { cursor: pointer; }
+.pin:focus-visible { outline: none; }
+.pin .hit { fill: transparent; }
+.pin .dot { stroke: #ffffff; stroke-width: 2.5; }
+.pin rect.dot { stroke: #1d2b36; }
+.pin:hover .dot, .pin:focus-visible .dot, .pin.is-chosen .dot { stroke: #1d2b36; stroke-width: 4; }
+.pin text, .continent-name {
+  fill: #1d2b36;
+  stroke: #ffffff;
+  stroke-width: 3.5;
+  paint-order: stroke;
+  stroke-linejoin: round;
+  text-anchor: middle;
+  font-weight: 700;
+  pointer-events: none;
+}
+.pin text { font-size: 13px; }
+.pin:not(.is-labelled, .is-chosen, :hover, :focus-visible) text { display: none; }
+.continent-name { font-size: 17px; }
+@media (max-width: 900px) { .atlas { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 620px) { #map svg { aspect-ratio: 1 / 1; } }

@@ -1,0 +1,35 @@
+:root { --accent: #7a4313; --ground: #f6ead2; --line: #dcc39a; --art-ground: #f6ead2; }
+.timeline { display: flex; gap: 4px; }
+.period-tab { min-width: 0; padding: 0.7rem 0.6rem; border: 0; border-radius: 10px; color: #ffffff; text-align: left; line-height: 1.3; }
+.period-tab strong { display: block; font-size: 1.1rem; }
+.period-tab[data-period='triassic'] { flex: 51; background: #8f3f24; }
+.period-tab[data-period='jurassic'] { flex: 56; background: #2f6b46; }
+.period-tab[data-period='cretaceous'] { flex: 79; background: #2d5f86; }
+.period-tab[aria-pressed='true'] { outline: 4px solid var(--ink); outline-offset: 2px; }
+.scene { margin-top: 1rem; border-radius: 14px; overflow: hidden; }
+.scene svg { width: 100%; }
+#period > p { max-width: 65ch; margin-top: 0.9rem; }
+.herd { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: 0.75rem; margin-top: 1rem; }
+.dino { padding: 0.6rem; border: 2px solid var(--line); border-radius: 16px; background: #ffffff; text-align: center; font-weight: 700; }
+.dino:hover { border-color: var(--accent); }
+.dino svg { width: 100%; height: 96px; }
+.bones { display: grid; grid-template-columns: minmax(0, 2fr) minmax(15rem, 1fr); gap: 1.25rem; align-items: center; }
+#skeleton { border-radius: 14px; background: #3a2a1c; }
+#skeleton svg { width: 100%; }
+.bones, .dig { margin-top: 1rem; }
+.hotspot { cursor: pointer; }
+.hotspot circle { fill: #ffd56b; stroke: #3a2a1c; stroke-width: 3; }
+.hotspot .hit { fill: transparent; stroke: none; }
+.hotspot:focus-visible { outline: none; }
+.hotspot:focus-visible .dot { stroke: #ffffff; stroke-width: 5; }
+.hotspot.is-chosen .dot { fill: #ff8b4a; }
+.bone-card h3 { margin-bottom: 0.4rem; }
+.dig { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1.5rem; align-items: start; }
+#pit { overflow: hidden; border-radius: 14px; }
+#pit svg { width: 100%; }
+.sand { transition: opacity 700ms ease-out; }
+.sand.is-brushed { opacity: 0; }
+@media (max-width: 760px) {
+  .bones, .dig { grid-template-columns: minmax(0, 1fr); }
+  .timeline { flex-direction: column; }
+}

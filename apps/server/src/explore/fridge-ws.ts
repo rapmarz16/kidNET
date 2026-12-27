@@ -1,0 +1,160 @@
+import {
+  fridgeClientMessageSchema,
+  type FridgeClientMessage,
+  type FridgeItem,
+  type FridgeServerMessage,
+} from '@kidnet/shared';
+import type { FastifyInstance } from 'fastify';
+import type { WebSocket } from 'ws';
+import type { AuthSession } from '../auth/sessions.js';
+import type { AppContext } from '../context.js';
+import { ApiError, errorBody } from '../errors.js';
+import { SESSION_ENDED_CODE } from '../ws/session.js';
+import { FRIDGE_ITEM_SLUG, requireExplore } from './access.js';
+import type { FridgeStore, FridgeView } from './fridge-store.js';
+
+/** Enough to drag with several fingers or tidy a full fridge, but not to wear out the SD card. */
+const RATE_WINDOW_MS = 10_000;
+const MAX_MESSAGES_PER_WINDOW = 400;
+
+export interface FridgeHub {
+  /** Tells every open fridge that these items are gone. */
+  broadcastDeleted(ids: readonly string[]): void;
+}
+
+/** The exact shared `FridgeItem`. Names travel in the payload, where the schema leaves room for them. */
+function toWire({ authorName, thumbnailUrl, ...item }: FridgeView): FridgeItem {
+  return {
+    ...item,
+    payload: { ...item.payload, authorName, ...(thumbnailUrl !== null && { thumbnailUrl }) },
+  };
+}
+
+/** `/ws/fridge`: one shared door, live on every device in the house. */
+export function registerFridgeSocket(app: FastifyInstance, ctx: AppContext, store: FridgeStore): FridgeHub {
+  const sockets = new Map<WebSocket, AuthSession>();
+  let closed = false;
+
+  const sendTo = (socket: WebSocket, message: FridgeServerMessage) => {
+    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
+  };
+  const broadcast = (message: FridgeServerMessage) => {
+    for (const socket of sockets.keys()) sendTo(socket, message);
+  };
+  const reject = (socket: WebSocket, reason: string) => {
+    sockets.delete(socket);
+    socket.close(SESSION_ENDED_CODE, reason);
+  };
+
+  /** Why this person may not use the fridge now, or `null`. */
+  const denial = (session: AuthSession): string | null => {
+    if (session.role === 'caregiver') {
+      return ctx.systemConfig.get('passcode_reset_required') ? 'session_ended' : null;
+    }
+    try {
+      requireExplore(ctx, session.profileId, FRIDGE_ITEM_SLUG);
+      return null;
+    } catch (error) {
+      if (error instanceof ApiError) return error.code;
+      throw error;
+    }
+  };
+
+  const unsubscribes = [
+    // Runs whenever a child's time or rules change, so the door closes even while nobody touches it.
+    ctx.tracker.subscribe({
+      onChildEvents(profileId) {
+        for (const [socket, session] of [...sockets]) {
+          if (session.role !== 'child' || session.profileId !== profileId) continue;
+          const reason = denial(session);
+          if (reason) reject(socket, reason);
+        }
+      },
+    }),
+    ctx.sessions.onRevoke((sessionId) => {
+      for (const [socket, session] of [...sockets]) if (session.id === sessionId) reject(socket, 'session_ended');
+    }),
+  ];
+
+  const cleanup = () => {
+    if (closed) return;
+    closed = true;
+    for (const unsubscribe of unsubscribes) unsubscribe();
+    for (const socket of sockets.keys()) socket.terminate();
+    sockets.clear();
+  };
+  app.addHook('preClose', async () => cleanup());
+  app.addHook('onClose', async () => cleanup());
+
+  const apply = (session: AuthSession, message: FridgeClientMessage): FridgeServerMessage => {
+    const actor = { profileId: session.role === 'child' ? session.profileId : null };
+    switch (message.type) {
+      case 'add':
+        return { type: 'upsert', item: toWire(store.add(actor, message)) };
+      case 'move':
+        return { type: 'upsert', item: toWire(store.move(message.id, message)) };
+      case 'edit':
+        return { type: 'upsert', item: toWire(store.edit(actor, message.id, message.payload)) };
+      case 'delete':
+        return { type: 'delete', id: store.remove(message.id).id };
+    }
+  };
+
+  app.get('/ws/fridge', { websocket: true }, (socket: WebSocket, request) => {
+    if (closed) {
+      socket.terminate();
+      return;
+    }
+    socket.on('error', (error) => request.log.warn(error, 'fridge socket error'));
+    const session = ctx.sessions.authenticate(request);
+    const reason = session ? denial(session) : 'unauthenticated';
+    if (!session || reason) {
+      reject(socket, reason ?? 'unauthenticated');
+      return;
+    }
+    sockets.set(socket, session);
+
+    let windowStart = ctx.clock.monotonicMs();
+    let received = 0;
+    const fail = (code: string, message: string) => sendTo(socket, { type: 'error', ...errorBody(code, message) });
+
+    socket.on('message', (data) => {
+      // A rejected socket may still deliver messages while it closes.
+      if (!sockets.has(socket)) return;
+      const now = ctx.clock.monotonicMs();
+      if (now - windowStart >= RATE_WINDOW_MS) {
+        windowStart = now;
+        received = 0;
+      }
+      if (++received > MAX_MESSAGES_PER_WINDOW) return fail('slow_down', 'The fridge needs a moment to catch up');
+
+      const denied = denial(session);
+      if (denied) return reject(socket, denied);
+
+      let json: unknown;
+      try {
+        json = JSON.parse(String(data));
+      } catch {
+        return fail('invalid_json', 'Message is not valid JSON');
+      }
+      const parsed = fridgeClientMessageSchema.safeParse(json);
+      if (!parsed.success) return fail('invalid_message', 'Unknown or malformed message');
+      try {
+        broadcast(apply(session, parsed.data));
+      } catch (error) {
+        if (error instanceof ApiError) return fail(error.code, error.message);
+        request.log.error(error, 'fridge message failed');
+        fail('internal_error', 'Something went wrong');
+      }
+    });
+    socket.on('close', () => sockets.delete(socket));
+
+    sendTo(socket, { type: 'snapshot', items: store.list().map(toWire) });
+  });
+
+  return {
+    broadcastDeleted(ids) {
+      for (const id of ids) broadcast({ type: 'delete', id });
+    },
+  };
+}

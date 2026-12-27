@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>The Family Fridge · KidNet</title>
+    <link rel="stylesheet" href="../shared/explore.css">
+    <link rel="stylesheet" href="fridge.css">
+    <script type="module" src="fridge.js"></script>
+  </head>
+  <body>
+    <main class="fridge-page">
+      <h1 class="visually-hidden">The Family Fridge</h1>
+      <div id="door-scroll" class="door-scroll">
+        <div id="door-size" class="door-size">
+          <div id="door" class="door" role="group" aria-label="Fridge door"></div>
+        </div>
+      </div>
+      <p id="empty" class="door-empty" hidden>The fridge is empty. Pick something from the drawer to stick on it!</p>
+      <div id="tools" class="tools" role="toolbar" aria-label="Change the chosen item" hidden></div>
+      <section class="drawer" aria-label="Things to stick on the fridge">
+        <div class="drawer-head">
+          <div id="tabs" class="chips"></div>
+          <button type="button" id="tidy" class="chip">Tidy up</button>
+          <p id="status" class="status" role="status">Opening the fridge…</p>
+        </div>
+        <div id="tray" class="tray"></div>
+      </section>
+    </main>
+  </body>
+</html>
