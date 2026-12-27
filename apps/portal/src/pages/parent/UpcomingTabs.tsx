@@ -1,21 +1,5 @@
 import { UsbBrowser } from '../../components/UsbBrowser.js';
 
-/** The studios that fill this gallery arrive with the Create Wing. */
-export function CreationsTab() {
-  return (
-    <>
-      <h2>Creations Gallery</h2>
-      <section className="empty">
-        <p className="lead">No creations yet.</p>
-        <p>
-          Drawings, flipbooks, comics, beats and stories will show up here once the Create Wing studios are
-          installed. You will be able to print them or save them to this device.
-        </p>
-      </section>
-    </>
-  );
-}
-
 export function UsbTab({ devSimEnabled }: { devSimEnabled: boolean }) {
   return (
     <>

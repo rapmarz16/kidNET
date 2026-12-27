@@ -3,7 +3,7 @@ import { connect } from 'node:net';
 import { join } from 'node:path';
 import type { CreateProfile } from '@kidnet/shared';
 import { describe, expect, it } from 'vitest';
-import { APP_CONTENT_SECURITY_POLICY } from '../src/proxy/apps.js';
+import { APP_CONTENT_SECURITY_POLICY, buildAppContentSecurityPolicy } from '../src/proxy/apps.js';
 import { ADA, MAC, household } from './family.js';
 import { tempDir, testApp } from './helpers.js';
 import { manifestItem, writePack } from './packs.js';
@@ -44,17 +44,22 @@ async function arcade({ xAccel = false, ada = {} as Partial<CreateProfile> } = {
 describe('/apps/:slug/*', () => {
   it('streams files from disk with the right headers', async () => {
     const { child } = await arcade();
+    const devCsp = buildAppContentSecurityPolicy(true);
     const page = await child.get('/apps/maze/maze/index.html');
     expect(page.body).toBe('<h1>Maze</h1>');
     expect(page.headers).toMatchObject({
       'content-type': 'text/html; charset=utf-8',
       'cache-control': 'private, max-age=86400',
       'x-content-type-options': 'nosniff',
-      'content-security-policy': APP_CONTENT_SECURITY_POLICY,
+      'content-security-policy': devCsp,
     });
     expect(page.headers).not.toHaveProperty('x-accel-redirect');
-    expect(APP_CONTENT_SECURITY_POLICY).toMatch(/^sandbox allow-scripts allow-same-origin allow-pointer-lock;/);
-    expect(APP_CONTENT_SECURITY_POLICY).toContain("connect-src 'self';");
+    expect(APP_CONTENT_SECURITY_POLICY).toMatch(
+      /^sandbox allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-downloads allow-modals;/,
+    );
+    expect(APP_CONTENT_SECURITY_POLICY).not.toMatch(/allow-popups|allow-top-navigation/);
+    expect(APP_CONTENT_SECURITY_POLICY).toContain("connect-src 'self' ws://kid.net;");
+    expect(devCsp).toContain("connect-src 'self' ws://127.0.0.1:* ws://localhost:*;");
     expect((await child.get('/apps/maze/maze/game.wasm')).headers['content-type']).toBe('application/wasm');
     expect((await child.get('/apps/maze/maze/a%20b%231.js')).body).toBe('let a;');
   });
@@ -68,7 +73,7 @@ describe('/apps/:slug/*', () => {
       'x-accel-redirect': '/_internal/packs/mixed/maze/a%20b%231.js',
       'content-type': 'text/javascript; charset=utf-8',
       'cache-control': 'private, max-age=86400',
-      'content-security-policy': APP_CONTENT_SECURITY_POLICY,
+      'content-security-policy': buildAppContentSecurityPolicy(true),
     });
     const denied = await child.get('/apps/teen/teen/index.html');
     expect(denied.statusCode).toBe(403);

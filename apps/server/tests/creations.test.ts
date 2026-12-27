@@ -7,7 +7,6 @@ import { STUDIO_KINDS } from '@kidnet/shared';
 import { describe, expect, it } from 'vitest';
 import { ContentRegistry } from '../src/content/registry.js';
 import type { AppContext } from '../src/context.js';
-import { registerCreationsModule } from '../src/creations/index.js';
 import { parseThumbnail } from '../src/creations/thumbnail.js';
 import { Browser, MAC, household } from './family.js';
 import { testApp } from './helpers.js';
@@ -46,9 +45,8 @@ const svg = (inner: string, attributes = '') => svgUrl(`<svg xmlns="${SVG_NS}"${
 async function studioHome() {
   let ctx!: AppContext;
   const app = await testApp({ KIDNET_DEV_SIM: '1' }, {
-    extraRoutes: (instance, context) => {
+    extraRoutes: (_instance, context) => {
       ctx = context;
-      registerCreationsModule(instance, context);
     },
   });
   const home = await household(app);
@@ -270,13 +268,17 @@ describe('The Family Fridge', () => {
     expect(pins()).toHaveLength(2);
     const [, pin] = pins();
     expect(pin).toMatchObject({ kind: 'creation_pin', author_profile_id: adaId, z_index: 2 });
-    expect(JSON.parse(String(pin!.payload_json))).toEqual({ creation_id: id, title: 'Sunset', studio_kind: 'paint' });
+    expect(pin!.pos_x).toBeGreaterThanOrEqual(250);
+    expect(pin!.pos_x).toBeLessThanOrEqual(750);
+    expect(pin!.pos_y).toBeGreaterThanOrEqual(160);
+    expect(pin!.pos_y).toBeLessThanOrEqual(480);
+    expect(JSON.parse(String(pin!.payload_json))).toEqual({ creationId: id, title: 'Sunset', studioKind: 'paint' });
     const renamed = await ada.request('PUT', `/api/creations/${id}`, { title: 'Dawn' });
     expect(renamed.json().isPinnedFridge).toBe(true);
     expect(JSON.parse(String(pins()[1]!.payload_json)).title).toBe('Dawn');
 
     expect((await ada.request('DELETE', `/api/creations/${id}/pin`)).json()).toMatchObject({ isPinnedFridge: false });
-    expect(pins().map(({ payload_json }) => JSON.parse(String(payload_json)).creation_id)).toEqual([other.id]);
+    expect(pins().map(({ payload_json }) => JSON.parse(String(payload_json)).creationId)).toEqual([other.id]);
   });
 
   it('loses the pins of a deleted creation, and nothing else', async () => {

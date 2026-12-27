@@ -41,6 +41,14 @@ const AUDIT_LABELS: Record<string, string> = {
   clock_sync: 'Set the clock',
   parent_login_lockout: 'Too many wrong passcodes',
   passcode_recovered: 'Chose a new passcode after a reset',
+  physical_passcode_reset: 'Cleared passcode with reset file',
+  creation_deleted: 'Deleted a creation',
+  fridge_item_removed: 'Removed an item from The Family Fridge',
+  fridge_item_deleted: 'Removed an item from The Family Fridge',
+  fridge_cleared: 'Cleared The Family Fridge',
+  gazette_approved: 'Approved a Daily Acorn story',
+  gazette_archived: 'Archived a Daily Acorn story',
+  gazette_deleted: 'Deleted a Daily Acorn story',
 };
 
 export function auditLabel(action: string): string {

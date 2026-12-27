@@ -58,7 +58,7 @@
       "accessLevelDefault": "standard",
       "storageTier": "starter",
       "licenseSpdx": "GPL-3.0",
-      "license": "GNU General Public License v3.0, with parts from Scratch under BSD-3-Clause",
+      "license": "GNU General Public License v3.0 (combined Larger Work; includes Scratch parts under BSD-3-Clause and TurboWarp/scratch-vm & TurboWarp/scaffolding under MPL-2.0)",
       "attribution": "TurboWarp contributors; Scratch Foundation",
       "sourceUrl": "https://github.com/TurboWarp/scratch-gui",
       "approxSizeMb": 60,
@@ -67,7 +67,7 @@
         "url": "https://github.com/TurboWarp/scratch-gui",
         "commit": "0c3d0c23fbfda3d69ee9301851c527ea52c9b436"
       },
-      "notes": "Runtime for play-starter/runtimes/scratch-player.html. Build it and copy the output, including embed.html, to runtimes/engines/turbowarp/. The dependencies TurboWarp/scratch-vm and TurboWarp/scaffolding are MPL-2.0, which is not on the allowlist, so get that reviewed before redistributing a build. Scratch projects carry their own CC-BY-SA licenses."
+      "notes": "Runtime for play-starter/runtimes/scratch-player.html. Build it and copy the output, including embed.html, to runtimes/engines/turbowarp/. TurboWarp/scratch-gui is GPL-3.0, while transitive dependencies TurboWarp/scratch-vm and TurboWarp/scaffolding are MPL-2.0 (not on KidNet's standalone SPDX allowlist, though MPL-2.0 §3.3 permits combination into a GPL-3.0 Larger Work with MPL-2.0 source disclosure). Verify combined license compliance and include corresponding source offers before redistributing a build. Scratch projects carry their own CC-BY-SA licenses."
     },
     {
       "slug": "tic80-player",

@@ -18,6 +18,7 @@ Environment=KIDNET_LEASE_FILE=/run/kidnet/dnsmasq.leases
 Environment=KIDNET_RESET_PIN_FILE=/var/lib/kidnet/reset-pin.trigger
 Environment=KIDNET_CLOCK_COMMAND=/opt/kidnet/system/pi-os/scripts/set-clock.sh
 Environment=KIDNET_PACKS_DIR=/srv/kidnet/packs
+Environment=KIDNET_CREATIONS_DIR=/srv/kidnet/creations
 Environment=KIDNET_KIWIX_URL=http://127.0.0.1:8081
 Environment=KIDNET_USE_X_ACCEL=1
 EnvironmentFile=-/etc/kidnet/server.env
@@ -33,7 +34,7 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-ReadWritePaths=/var/lib/kidnet /srv/kidnet
+ReadWritePaths=/var/lib/kidnet /srv/kidnet /srv/kidnet/creations
 ReadOnlyPaths=-/run/kidnet
 
 [Install]

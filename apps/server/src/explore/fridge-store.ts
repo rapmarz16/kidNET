@@ -60,6 +60,7 @@ interface FridgeRow {
   updated_at: string;
   author_name: string | null;
   creation_title: string | null;
+  creation_studio_kind: string | null;
 }
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -87,11 +88,30 @@ function cleanPayload(kind: FridgeItem['kind'], payload: Record<string, unknown>
 function toView(row: FridgeRow): FridgeView {
   const payload = JSON.parse(row.payload_json) as Record<string, unknown>;
   const isPin = row.kind === 'creation_pin';
+  const creationId =
+    typeof payload.creationId === 'string'
+      ? payload.creationId
+      : typeof payload.creation_id === 'string'
+        ? payload.creation_id
+        : '';
+  const studioKind =
+    row.creation_studio_kind ??
+    (typeof payload.studioKind === 'string'
+      ? payload.studioKind
+      : typeof payload.studio_kind === 'string'
+        ? payload.studio_kind
+        : undefined);
   return {
     id: row.id,
     authorProfileId: row.author_profile_id,
     kind: row.kind,
-    payload: isPin ? { ...payload, title: row.creation_title } : payload,
+    payload: isPin
+      ? {
+          creationId,
+          title: row.creation_title ?? (typeof payload.title === 'string' ? payload.title : null),
+          ...(studioKind !== undefined && { studioKind }),
+        }
+      : payload,
     posX: row.pos_x,
     posY: row.pos_y,
     rotationDeg: row.rotation_deg,
@@ -99,14 +119,15 @@ function toView(row: FridgeRow): FridgeView {
     updatedAt: row.updated_at,
     authorName: row.author_name,
     thumbnailUrl: isPin
-      ? `/api/creations/${encodeURIComponent(String(payload.creationId))}/thumbnail`
+      ? `/api/creations/${encodeURIComponent(creationId)}/thumbnail`
       : null,
   };
 }
 
-const CREATION_ID = "json_extract(f.payload_json, '$.creationId')";
+const CREATION_ID =
+  "CASE WHEN json_valid(f.payload_json) THEN COALESCE(json_extract(f.payload_json, '$.creationId'), json_extract(f.payload_json, '$.creation_id')) END";
 const SELECT = `
-  SELECT f.*, p.name AS author_name, c.title AS creation_title
+  SELECT f.*, p.name AS author_name, c.title AS creation_title, c.studio_kind AS creation_studio_kind
   FROM fridge_items f
   LEFT JOIN child_profiles p ON p.id = f.author_profile_id
   LEFT JOIN creations c ON f.kind = 'creation_pin' AND c.id = ${CREATION_ID}`;
@@ -120,7 +141,7 @@ export class FridgeStore {
     private readonly clock: Clock,
   ) {
     this.#statements = {
-      all: db.prepare<[], FridgeRow>(`${SELECT} ORDER BY f.z_index, f.updated_at, f.id`),
+      all: db.prepare<[], FridgeRow>(`${SELECT} ORDER BY f.z_index, f.updated_at, f.rowid`),
       one: db.prepare<[string], FridgeRow>(`${SELECT} WHERE f.id = ?`),
       count: db.prepare<[], number>('SELECT count(*) FROM fridge_items').pluck(),
       insert: db.prepare(
@@ -136,9 +157,12 @@ export class FridgeStore {
       /** A creation can be deleted in the Create Wing while it is still on the fridge. */
       purge: db.prepare(
         `DELETE FROM fridge_items AS f WHERE f.kind = 'creation_pin'
+         AND ${CREATION_ID} IS NOT NULL
          AND ${CREATION_ID} NOT IN (SELECT id FROM creations)`,
       ),
-      creationOwner: db.prepare<[string], string>('SELECT profile_id FROM creations WHERE id = ?').pluck(),
+      creationMeta: db.prepare<[string], { profile_id: string; title: string; studio_kind: string }>(
+        'SELECT profile_id, title, studio_kind FROM creations WHERE id = ?',
+      ),
       syncPinned: db.prepare(
         `UPDATE creations SET is_pinned_fridge = EXISTS (
            SELECT 1 FROM fridge_items f WHERE f.kind = 'creation_pin' AND ${CREATION_ID} = creations.id
@@ -152,8 +176,13 @@ export class FridgeStore {
     return this.#statements.all.all().map(toView);
   }
 
+  find(id: string): FridgeView | null {
+    const row = this.#statements.one.get(id);
+    return row ? toView(row) : null;
+  }
+
   add(actor: FridgeActor, item: NewFridgeItem): FridgeView {
-    const payload = cleanPayload(item.kind, item.payload);
+    let payload = cleanPayload(item.kind, item.payload);
     const position = clampPosition(item);
     const id = randomUUID();
     return this.db.transaction(() => {
@@ -161,7 +190,10 @@ export class FridgeStore {
       if ((this.#statements.count.get() as number) >= MAX_FRIDGE_ITEMS) {
         throw new ApiError(409, 'fridge_full', 'The fridge is full. Take something down first');
       }
-      if (item.kind === 'creation_pin') this.#requireOwnCreation(actor, String(payload.creationId));
+      if (item.kind === 'creation_pin') {
+        const meta = this.#requireOwnCreation(actor, String(payload.creationId));
+        payload = { creationId: String(payload.creationId), title: meta.title, studioKind: meta.studio_kind };
+      }
       this.#statements.insert.run(
         id, actor.profileId, item.kind, JSON.stringify(payload), position.posX, position.posY,
         position.rotationDeg, position.zIndex, this.#now(),
@@ -210,15 +242,20 @@ export class FridgeStore {
     return toView(row);
   }
 
-  #requireOwnCreation(actor: FridgeActor, creationId: string): void {
-    const owner = this.#statements.creationOwner.get(creationId) as string | undefined;
+  #requireOwnCreation(
+    actor: FridgeActor,
+    creationId: string,
+  ): { profile_id: string; title: string; studio_kind: string } {
+    const meta = this.#statements.creationMeta.get(creationId);
     // The same answer either way, so nobody learns which creations a sibling has.
-    if (owner === undefined || (actor.profileId !== null && owner !== actor.profileId)) {
+    if (meta === undefined || (actor.profileId !== null && meta.profile_id !== actor.profileId)) {
       throw new ApiError(404, 'creation_not_found', 'That masterpiece could not be found');
     }
+    return meta;
   }
 
-  #syncPinned({ creationId }: Record<string, unknown>): void {
+  #syncPinned(payload: Record<string, unknown>): void {
+    const creationId = payload.creationId ?? payload.creation_id;
     if (typeof creationId === 'string') this.#statements.syncPinned.run(creationId);
   }
 

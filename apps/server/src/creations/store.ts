@@ -92,12 +92,18 @@ function encodeProject(data: unknown): Buffer {
   return json;
 }
 
+/** Live broadcast hooks for the Family Fridge when pinned creations change. */
+export interface CreationFridgeSync {
+  broadcastUpserted(ids: readonly string[]): void;
+  broadcastDeleted(ids: readonly string[]): void;
+}
+
 /**
- * Pins of one creation. The fridge itself can add these rows too, so allow for its spelling of the
- * key, and for a payload that cannot be read.
+ * Pins of one creation. Keeps compatibility with both camelCase (`creationId`) and legacy
+ * snake_case (`creation_id`) payloads, and tolerates malformed JSON rows.
  */
 const PIN_OF_CREATION = `kind = 'creation_pin' AND CASE WHEN json_valid(payload_json) THEN
-  COALESCE(json_extract(payload_json, '$.creation_id'), json_extract(payload_json, '$.creationId')) END = ?`;
+  COALESCE(json_extract(payload_json, '$.creationId'), json_extract(payload_json, '$.creation_id')) END = ?`;
 
 /**
  * Saved studio projects: a row in `creations`, plus `<profileId>/<id>.json` and an optional
@@ -111,6 +117,7 @@ export class CreationStore {
     private readonly db: Database,
     private readonly clock: Clock,
     private readonly dir: string,
+    private readonly fridge?: CreationFridgeSync,
   ) {
     const household = `SELECT c.*, p.name AS child_name, p.avatar_key AS child_avatar, p.accent_color AS child_color
        FROM creations c JOIN child_profiles p ON p.id = c.profile_id AND p.is_archived = 0`;
@@ -135,14 +142,14 @@ export class CreationStore {
       ),
       remove: db.prepare('DELETE FROM creations WHERE id = ?'),
       setPinned: db.prepare('UPDATE creations SET is_pinned_fridge = ? WHERE id = ?'),
-      findPin: db.prepare<[string], { id: string }>(`SELECT id FROM fridge_items WHERE ${PIN_OF_CREATION}`),
+      findPins: db.prepare<[string], string>(`SELECT id FROM fridge_items WHERE ${PIN_OF_CREATION}`).pluck(),
       addPin: db.prepare(
         `INSERT INTO fridge_items (id, author_profile_id, kind, payload_json, pos_x, pos_y, rotation_deg,
            z_index, updated_at)
          VALUES (?, ?, 'creation_pin', ?, ?, ?, ?, (SELECT COALESCE(MAX(z_index), 0) + 1 FROM fridge_items), ?)`,
       ),
       renamePins: db.prepare(
-        `UPDATE fridge_items SET payload_json = json_set(payload_json, '$.title', ?) WHERE ${PIN_OF_CREATION}`,
+        `UPDATE fridge_items SET payload_json = json_set(payload_json, '$.title', ?), updated_at = ? WHERE ${PIN_OF_CREATION}`,
       ),
       removePins: db.prepare(`DELETE FROM fridge_items WHERE ${PIN_OF_CREATION}`),
     };
@@ -199,39 +206,57 @@ export class CreationStore {
     if (json) this.#write(row.data_path, json);
     if (changes.thumbnail) this.#write(thumbnailPath!, changes.thumbnail.bytes);
     const title = changes.title ?? row.title;
-    this.db.transaction(() => {
+    const now = this.#now();
+    const renamedPinIds = this.db.transaction(() => {
       const size = this.#size(row.data_path) + (thumbnailPath === null ? 0 : this.#size(thumbnailPath));
-      this.#statements.update.run(title, thumbnailPath, size, this.#now(), row.id);
-      if (title !== row.title) this.#statements.renamePins.run(title, row.id);
+      this.#statements.update.run(title, thumbnailPath, size, now, row.id);
+      if (title === row.title) return [] as string[];
+      const ids = this.#statements.findPins.all(row.id) as string[];
+      if (ids.length > 0) this.#statements.renamePins.run(title, now, row.id);
+      return ids;
     })();
     if (row.thumbnail_path !== thumbnailPath) this.#discard([row.thumbnail_path]);
+    if (renamedPinIds.length > 0) this.fridge?.broadcastUpserted(renamedPinIds);
     return this.read(this.find(row.id)!);
   }
 
   /** `afterwards` runs in the same transaction, so an audit entry can never disagree with the change. */
   remove(row: Pick<CreationRow, 'id' | 'data_path' | 'thumbnail_path'>, afterwards?: () => void): void {
-    this.db.transaction(() => {
-      this.#statements.removePins.run(row.id);
+    const removedPinIds = this.db.transaction(() => {
+      const ids = this.#statements.findPins.all(row.id) as string[];
+      if (ids.length > 0) this.#statements.removePins.run(row.id);
       this.#statements.remove.run(row.id);
       afterwards?.();
+      return ids;
     })();
     this.#discard([row.data_path, row.thumbnail_path]);
+    if (removedPinIds.length > 0) this.fridge?.broadcastDeleted(removedPinIds);
   }
 
   /** Pinning twice keeps the first pin where the family put it. */
   setPinned(row: CreationRow, isPinned: boolean): CreationSummary {
-    this.db.transaction(() => {
+    const { upserted, deleted } = this.db.transaction(() => {
       this.#statements.setPinned.run(Number(isPinned), row.id);
-      if (!isPinned) this.#statements.removePins.run(row.id);
-      else if (!this.#statements.findPin.get(row.id)) {
-        const payload = { creation_id: row.id, title: row.title, studio_kind: row.studio_kind };
-        const spread = (from: number, to: number) => Math.round(from + Math.random() * (to - from));
-        this.#statements.addPin.run(
-          randomUUID(), row.profile_id, JSON.stringify(payload),
-          spread(40, 360), spread(40, 240), spread(-6, 6), this.#now(),
-        );
+      if (!isPinned) {
+        const ids = this.#statements.findPins.all(row.id) as string[];
+        if (ids.length > 0) this.#statements.removePins.run(row.id);
+        return { upserted: [] as string[], deleted: ids };
       }
+      if (this.#statements.findPins.get(row.id) !== undefined) {
+        return { upserted: [] as string[], deleted: [] as string[] };
+      }
+      const pinId = randomUUID();
+      const payload = { creationId: row.id, title: row.title, studioKind: row.studio_kind };
+      const spread = (from: number, to: number) => Math.round(from + Math.random() * (to - from));
+      // Centered within FRIDGE_BOARD (1000 x 640), matching fridge.js defaults.
+      this.#statements.addPin.run(
+        pinId, row.profile_id, JSON.stringify(payload),
+        spread(250, 750), spread(160, 480), spread(-6, 6), this.#now(),
+      );
+      return { upserted: [pinId], deleted: [] as string[] };
     })();
+    if (upserted.length > 0) this.fridge?.broadcastUpserted(upserted);
+    if (deleted.length > 0) this.fridge?.broadcastDeleted(deleted);
     return toSummary(this.find(row.id)!);
   }
 

@@ -11,7 +11,6 @@ import { WebSocket } from 'ws';
 import type { AppContext } from '../src/context.js';
 import { MAX_FRIDGE_ITEMS } from '../src/explore/fridge-store.js';
 import { GazetteStore, MAX_PENDING_PER_CHILD } from '../src/explore/gazette-store.js';
-import { registerExploreModule } from '../src/explore/index.js';
 import { SEED_ARTICLES } from '../src/explore/seed-gazette.js';
 import { BEN, MAC, household } from './family.js';
 import { onCleanup, tempDir, testApp } from './helpers.js';
@@ -25,9 +24,8 @@ async function home(env: NodeJS.ProcessEnv = {}) {
   const app = await testApp(
     { KIDNET_DEV_SIM: '1', ...env },
     {
-      extraRoutes: (instance, context) => {
+      extraRoutes: (_instance, context) => {
         ctx = context;
-        registerExploreModule(instance, context);
       },
     },
   );
@@ -241,7 +239,7 @@ describe('pinned creations', () => {
     adaSocket.send(pin);
     const thumbnailUrl = '/api/creations/art%2F1/thumbnail';
     expect((await benSocket.next('upsert')).item.payload).toEqual({
-      creationId: 'art/1', title: 'My Whale', authorName: 'Ada', thumbnailUrl,
+      creationId: 'art/1', title: 'My Whale', studioKind: 'paint', authorName: 'Ada', thumbnailUrl,
     });
     expect(isPinned()).toBe(1);
 
@@ -504,7 +502,7 @@ describe('the explore-starter pack', () => {
 });
 
 it('runs without the simulator', async () => {
-  const app = await testApp({}, { extraRoutes: (instance, ctx) => registerExploreModule(instance, ctx) });
+  const app = await testApp({});
   const response = await app.inject('/api/gazette');
   expect(response.statusCode).toBe(401);
 });

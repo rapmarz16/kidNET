@@ -10,10 +10,11 @@ import { describeDrift } from '../../lib/time.js';
 import { linkTo } from '../../navigation.js';
 import { BoardTab } from './BoardTab.js';
 import { ContentTab } from './ContentTab.js';
+import { CreationsTab } from './CreationsTab.js';
 import { DevicesTab } from './DevicesTab.js';
 import { ProfilesTab } from './ProfilesTab.js';
 import { SystemTab } from './SystemTab.js';
-import { CreationsTab, UsbTab } from './UpcomingTabs.js';
+import { UsbTab } from './UpcomingTabs.js';
 
 interface ParentPageProps {
   tab: ParentTab;

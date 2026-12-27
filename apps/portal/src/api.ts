@@ -9,6 +9,7 @@ import type {
   CapportAck,
   CapportStatus,
   CaregiverSession,
+  CatalogItem,
   CatalogQueryInput,
   CatalogResponse,
   ChildProfile,
@@ -34,12 +35,60 @@ import type {
   SimState,
   Story,
   StoryBookmark,
+  StudioKind,
   UnknownDevicePolicy,
   UpdateDevice,
   UpdateProfile,
   UsbListing,
 } from '@kidnet/shared';
 import { catalogUrl } from './lib/catalog.js';
+
+export interface HouseholdCreation {
+  id: string;
+  studioKind: StudioKind;
+  title: string;
+  thumbnailUrl: string | null;
+  sizeBytes: number;
+  isPinnedFridge: boolean;
+  createdAt: string;
+  updatedAt: string;
+  child: { id: string; name: string; avatarKey: string; accentColor: string };
+}
+
+export interface CreationExport extends HouseholdCreation {
+  data: unknown;
+  export: { fileName: string; exportedAt: string; formatVersion: 1 };
+}
+
+export interface AdminFridgeItem {
+  id: string;
+  authorProfileId: string | null;
+  authorName: string | null;
+  kind: 'magnet_word' | 'sticker' | 'note' | 'creation_pin';
+  payload: Record<string, unknown>;
+  posX: number;
+  posY: number;
+  rotationDeg: number;
+  zIndex: number;
+  updatedAt: string;
+  thumbnailUrl: string | null;
+}
+
+export type GazetteStatus = 'pending' | 'published' | 'archived';
+
+export interface AdminGazetteArticle {
+  id: string;
+  issueDate: string;
+  category: 'fun_fact' | 'trivia' | 'riddle' | 'featured_article' | 'kid_submission';
+  title: string;
+  bodyMd: string;
+  answerMd: string | null;
+  minAge: number;
+  authorLabel: string;
+  authorProfileId: string | null;
+  status: GazetteStatus;
+  createdAt: string;
+}
 
 export class ApiFailure extends Error {
   constructor(
@@ -122,6 +171,7 @@ export const api = {
 
   catalog: (query: CatalogQueryInput, signal?: AbortSignal) =>
     request<CatalogResponse>(catalogUrl(query), { signal }),
+  surprise: (signal?: AbortSignal) => request<CatalogItem>('/api/catalog/surprise', { signal }),
   setFavorite: (contentId: string, isFavorite: boolean) =>
     request<FavoritesResponse>(`/api/favorites/${encodeURIComponent(contentId)}`, {
       method: isFavorite ? 'POST' : 'DELETE',
@@ -181,6 +231,34 @@ export const adminApi = {
   syncClock: (body: ClockSync) => post<ClockSyncResult>('/api/admin/system/clock', body),
   audit: (before?: number, signal?: AbortSignal) =>
     request<AuditPage>(`/api/admin/audit?limit=25${before === undefined ? '' : `&before=${before}`}`, { signal }),
+
+  creations: (query: { profileId?: string; studioKind?: StudioKind } = {}, signal?: AbortSignal) => {
+    const params = new URLSearchParams();
+    if (query.profileId) params.set('profileId', query.profileId);
+    if (query.studioKind) params.set('studioKind', query.studioKind);
+    const qs = params.toString();
+    return request<{ creations: HouseholdCreation[] }>(`/api/admin/creations${qs ? `?${qs}` : ''}`, { signal });
+  },
+  creationDetail: (id: string) => request<CreationExport>(`/api/admin/creations/${encodeURIComponent(id)}`),
+  deleteCreation: (id: string) =>
+    request<{ ok: true }>(`/api/admin/creations/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  fridge: (signal?: AbortSignal) => request<{ items: AdminFridgeItem[] }>('/api/admin/fridge', { signal }),
+  deleteFridgeItem: (id: string) =>
+    request<{ ok: true }>(`/api/admin/fridge/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+  clearFridge: () => post<{ removed: number }>('/api/admin/fridge/clear'),
+
+  gazette: (status?: GazetteStatus, signal?: AbortSignal) =>
+    request<{ articles: AdminGazetteArticle[] }>(
+      `/api/admin/gazette${status ? `?status=${encodeURIComponent(status)}` : ''}`,
+      { signal },
+    ),
+  approveGazette: (id: string) =>
+    post<{ article: AdminGazetteArticle }>(`/api/admin/gazette/${encodeURIComponent(id)}/approve`),
+  archiveGazette: (id: string) =>
+    post<{ article: AdminGazetteArticle }>(`/api/admin/gazette/${encodeURIComponent(id)}/archive`),
+  deleteGazette: (id: string) =>
+    request<{ ok: true }>(`/api/admin/gazette/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
 
 export const simApi = {

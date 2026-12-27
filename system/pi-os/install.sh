@@ -27,7 +27,7 @@ BASE_UNITS=(
 WIFI_UNITS=(
   hostapd.service
 )
-APP_SOURCES=(package.json package-lock.json tsconfig.base.json apps packages tools system)
+APP_SOURCES=(package.json package-lock.json tsconfig.base.json apps packages tools system scripts)
 
 HOSTAPD_CONF=/etc/hostapd/hostapd.conf
 HOSTAPD_DROPIN=/etc/systemd/system/hostapd.service.d/kidnet.conf
@@ -353,6 +353,7 @@ stage() {
     scripts/check-reset-pin.sh scripts/set-clock.sh; do
     install -m 0755 "$SCRIPT_DIR/$script" "$STAGE_DIR/opt/kidnet/system/pi-os/$script"
   done
+  deploy_builtin_packs "$REPO_DIR" "$STAGE_DIR/srv/kidnet/packs" 0
   validate_configs "$STAGE_DIR"
   log "Staged in $STAGE_DIR. Nothing else was changed."
   print_credentials
@@ -523,6 +524,33 @@ deploy_app() {
   rm -rf "$old"
 }
 
+# Syncs built-in Phase 5 packs into /srv/kidnet/packs without touching user-installed packs.
+deploy_builtin_packs() { # [source_repo] [packs_dir] [apply_ownership]
+  local src_root="${1:-/opt/kidnet}/apps/minisites/packs"
+  local dst_root="${2:-/srv/kidnet/packs}"
+  local apply_ownership="${3:-1}"
+  local pack slug target
+  [[ -d "$src_root" ]] || return 0
+  for pack in "$src_root"/*; do
+    [[ -f "$pack/manifest.json" ]] || continue
+    slug="$(basename "$pack")"
+    target="$dst_root/$slug"
+    if ((DRY_RUN)); then
+      echo "[dry-run] sync built-in pack $slug -> $target"
+      continue
+    fi
+    rm -rf "$target.new"
+    mkdir -p "$target.new"
+    cp -R "$pack/." "$target.new/"
+    if ((apply_ownership)); then
+      chown -R kidnet:www-data "$target.new"
+      chmod -R u=rwX,g=rX,o=rX "$target.new"
+    fi
+    rm -rf "$target"
+    mv "$target.new" "$target"
+  done
+}
+
 install_configs() {
   local entry dest mode
   if ((DRY_RUN)); then
@@ -606,6 +634,7 @@ main() {
   install_node
   create_user_and_directories
   deploy_app
+  deploy_builtin_packs
   install_configs
   # Shown before activation, so a failed service cannot hide the only copy of the password.
   print_credentials

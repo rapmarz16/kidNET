@@ -9,25 +9,33 @@ import { ApiError } from '../errors.js';
 import { requirePermitted, requireTime } from './gate.js';
 import { mimeType, resolvePackFile } from './pack-files.js';
 
+const APP_PROD_CONNECT_SRC = "'self' ws://kid.net";
+const APP_DEV_CONNECT_SRC = "'self' ws://127.0.0.1:* ws://localhost:*";
+
 /**
- * Third-party games run in a sandbox even when opened outside the portal's iframe (docs/03 §5.2).
- * Many need inline or generated code, but none can reach another host or navigate the portal away.
+ * Third-party games and built-in studios run in a sandbox even when opened outside the portal's
+ * iframe (docs/03 §5.2). `allow-forms`, `allow-downloads`, and `allow-modals` allow studio exports
+ * and `window.print()`, while `allow-popups` and `allow-top-navigation` stay off.
  */
-export const APP_CONTENT_SECURITY_POLICY = [
-  'sandbox allow-scripts allow-same-origin allow-pointer-lock',
-  "default-src 'self'",
-  "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
-  "style-src 'self' 'unsafe-inline'",
-  "connect-src 'self'",
-  "img-src 'self' data: blob:",
-  "media-src 'self' data: blob:",
-  "font-src 'self' data:",
-  "worker-src 'self' blob:",
-  "object-src 'none'",
-  "frame-ancestors 'self'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join('; ');
+export function buildAppContentSecurityPolicy(devSim: boolean): string {
+  return [
+    'sandbox allow-scripts allow-same-origin allow-pointer-lock allow-forms allow-downloads allow-modals',
+    "default-src 'self'",
+    "script-src 'self' 'unsafe-inline' 'unsafe-eval' blob:",
+    "style-src 'self' 'unsafe-inline'",
+    `connect-src ${devSim ? APP_DEV_CONNECT_SRC : APP_PROD_CONNECT_SRC}`,
+    "img-src 'self' data: blob:",
+    "media-src 'self' data: blob:",
+    "font-src 'self' data:",
+    "worker-src 'self' blob:",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+export const APP_CONTENT_SECURITY_POLICY = buildAppContentSecurityPolicy(false);
 
 /** Matches the internal location in system/pi-os/templates/nginx/kidnet.conf. */
 const INTERNAL_PREFIX = '/_internal/packs/';
@@ -39,6 +47,7 @@ const encodePath = (path: string) => path.split('/').map(encodeURIComponent).joi
 /** `/apps/:slug/<path inside the pack>`: files of installed games and apps, for children allowed to open them. */
 export function registerAppsRoutes(app: FastifyInstance, ctx: AppContext): void {
   const { content, config } = ctx;
+  const appCsp = buildAppContentSecurityPolicy(config.devSim);
 
   const serve = async (request: FastifyRequest, reply: FastifyReply) => {
     const child = requireChild(ctx, request);
@@ -73,7 +82,7 @@ export function registerAppsRoutes(app: FastifyInstance, ctx: AppContext): void 
     reply
       .header('cache-control', 'private, max-age=86400')
       .header('x-content-type-options', 'nosniff')
-      .header('content-security-policy', APP_CONTENT_SECURITY_POLICY)
+      .header('content-security-policy', appCsp)
       .type(mimeType(file.path));
     if (config.useXAccel) {
       // eslint-disable-next-line no-control-regex

@@ -72,13 +72,16 @@ describe('system/pi-os files', () => {
   it('excludes dev artifacts, pins arm64 and x64 Node SHA-256s, and supports multi-hardware preflight', () => {
     const install = read('install.sh');
     expect(install).toMatch(/VERSION_CODENAME=.*tr -d/);
-    expect(install).toMatch(/^APP_SOURCES=\(.* apps packages tools system\)$/m);
+    expect(install).toMatch(/^APP_SOURCES=\(.* apps packages tools system scripts\)$/m);
     expect(install).toContain('-name .dev-data -o -name coverage');
     expect(install).toContain('--exclude=.dev-data --exclude=coverage');
     expect(install).toContain('NODE_SHA256_ARM64=c43161714546e5d65752727747aa2cec49248b03429bc26d406a8c1b097cee85');
     expect(install).toContain('NODE_SHA256_X64=041b90ba23e6cdf953295aa9eb437e4eba1e161eb492d52b63c1860ae428a463');
     expect(install).not.toContain('This is not a Raspberry Pi');
     expect(install).toContain('1536000');
+    expect(install).toContain('install -d -m 0750 -o kidnet -g kidnet /var/lib/kidnet /srv/kidnet/zims /srv/kidnet/creations');
+    expect(install).toContain('chown -R kidnet:www-data "$target.new"');
+    expect(install).toContain('chmod -R u=rwX,g=rX,o=rX "$target.new"');
   });
 });
 
@@ -202,9 +205,11 @@ describe('nginx', () => {
     expect(conf).toContain(`location = ${path} { proxy_pass http://${SERVER}; }`);
   });
 
-  it('proxies the API and WebSockets with the real client address', () => {
+  it('proxies the API and WebSockets with the real client address, and raises the body limit for /api/creations only', () => {
     expect(conf).toEqual(
       expect.arrayContaining([
+        'location /api/creations {',
+        'client_max_body_size 4m;',
         'location /api/ {',
         'location /ws/ {',
         'proxy_read_timeout 3600s;',
@@ -214,6 +219,8 @@ describe('nginx', () => {
         'proxy_set_header Connection $kidnet_connection;',
       ]),
     );
+    expect(text).toMatch(/location \/api\/creations \{\s+client_max_body_size 4m;\s+proxy_pass http:\/\/127\.0\.0\.1:3000;\s+\}/);
+    expect(conf.filter((line) => line.startsWith('client_max_body_size'))).toEqual(['client_max_body_size 4m;']);
   });
 
   it('sends games and articles through kidnet-server, never straight from disk', () => {
@@ -292,7 +299,7 @@ describe('systemd', () => {
         'NoNewPrivileges=yes',
         'ProtectSystem=strict',
         'PrivateTmp=yes',
-        'ReadWritePaths=/var/lib/kidnet /srv/kidnet',
+        'ReadWritePaths=/var/lib/kidnet /srv/kidnet /srv/kidnet/creations',
         'ReadOnlyPaths=-/run/kidnet',
       ]),
     );
@@ -317,6 +324,7 @@ describe('systemd', () => {
       KIDNET_RESET_PIN_FILE: '/var/lib/kidnet/reset-pin.trigger',
       KIDNET_CLOCK_COMMAND: '/opt/kidnet/system/pi-os/scripts/set-clock.sh',
       KIDNET_PACKS_DIR: '/srv/kidnet/packs',
+      KIDNET_CREATIONS_DIR: '/srv/kidnet/creations',
       KIDNET_KIWIX_URL: `http://127.0.0.1:${PORTS.kiwix}`,
       KIDNET_USE_X_ACCEL: '1',
     });
@@ -326,6 +334,7 @@ describe('systemd', () => {
       port: PORTS.server,
       clockCommand: '/opt/kidnet/system/pi-os/scripts/set-clock.sh',
       packsDir: resolve('/srv/kidnet/packs'),
+      creationsDir: resolve('/srv/kidnet/creations'),
       kiwixUrl: `http://127.0.0.1:${PORTS.kiwix}`,
       useXAccel: true,
     });
@@ -437,6 +446,10 @@ describe.skipIf(!existsSync(BASH))('install.sh --stage-dir', { timeout: 60_000 }
     );
     expect(existsSync(join(dir, 'opt/kidnet/system/pi-os/scripts/check-reset-pin.sh'))).toBe(true);
     expect(existsSync(join(dir, 'opt/kidnet/system/pi-os/scripts/set-clock.sh'))).toBe(true);
+    expect(existsSync(join(dir, 'srv/kidnet/creations'))).toBe(true);
+    for (const slug of ['create-studios', 'play-arcade', 'play-starter', 'explore-starter']) {
+      expect(existsSync(join(dir, 'srv/kidnet/packs', slug, 'manifest.json')), slug).toBe(true);
+    }
     const leftovers = readdirSync(dir, { recursive: true, encoding: 'utf8' })
       .filter((name) => statSync(join(dir, name)).isFile() && !name.endsWith('.sh'))
       .filter((name) => /@KIDNET_/.test(readFileSync(join(dir, name), 'utf8')));

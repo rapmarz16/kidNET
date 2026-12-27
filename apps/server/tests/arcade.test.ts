@@ -12,8 +12,8 @@ import { TRIVIA, WORDS } from '../src/arcade/banks.js';
 import {
   DrawGuess, FamilyTrivia, FourInARow, chooseBotColumn, emptyBoard, landingRow, winningCells,
 } from '../src/arcade/games.js';
-import { registerArcadeModule } from '../src/arcade/index.js';
 import { RoomManager } from '../src/arcade/rooms.js';
+import type { AppContext } from '../src/context.js';
 import { addContent } from './content.js';
 import { ADA, BEN, MAC, household, type Browser } from './family.js';
 import { onCleanup, testApp } from './helpers.js';
@@ -21,17 +21,14 @@ import { onCleanup, testApp } from './helpers.js';
 const PACKS_DIR = fileURLToPath(new URL('../../minisites/packs', import.meta.url));
 const PLAY_SOURCES = fileURLToPath(new URL('../../../tools/pack-builder/play-sources.lock.json', import.meta.url));
 
-type Ctx = Parameters<typeof registerArcadeModule>[1];
-
 /** Ada (tier 2) and Ben (tier 3), each signed in on their own device. */
 async function arcade(env: NodeJS.ProcessEnv = {}, profiles = [ADA, BEN]) {
-  let ctx!: Ctx;
+  let ctx!: AppContext;
   const app = await testApp(
     { KIDNET_DEV_SIM: '1', ...env },
     {
-      extraRoutes: (instance, context) => {
+      extraRoutes: (_instance, context) => {
         ctx = context;
-        registerArcadeModule(instance, context);
       },
     },
   );

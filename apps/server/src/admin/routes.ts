@@ -209,6 +209,7 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void
         target: ['content', contentId],
         detail: { profileId, decision },
       });
+      tracker.change(profileId, () => {});
       return { profileId, contentId, decision, note };
     });
 
@@ -224,6 +225,7 @@ export function registerAdminRoutes(app: FastifyInstance, ctx: AppContext): void
         target: ['content', contentId],
         detail: { profileId },
       });
+      tracker.change(profileId, () => {});
       return { ok: true };
     });
 

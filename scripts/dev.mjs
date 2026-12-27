@@ -2,6 +2,7 @@
 import { spawn, spawnSync } from 'node:child_process';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { defaultPacksDir, stageBuiltinPacks } from './stage-builtin-packs.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 
@@ -24,6 +25,11 @@ if (names.length === 0 || names.some((name) => !Object.hasOwn(targets, name))) {
 
 // On by default for local development; set KIDNET_DEV_SIM=0 to run without the simulator.
 const env = { KIDNET_DEV_SIM: '1', ...process.env };
+if (names.includes('server')) {
+  const packsDir = defaultPacksDir(env);
+  const staged = stageBuiltinPacks(packsDir);
+  if (staged.length > 0) console.log(`Staged built-in packs into ${packsDir}: ${staged.join(', ')}`);
+}
 const children = names.map((name) =>
   spawn(process.execPath, targets[name].args, {
     cwd: join(root, targets[name].cwd),

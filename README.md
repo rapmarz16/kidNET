@@ -6,7 +6,7 @@
 
 The Raspberry Pi broadcasts its own air-gapped Wi-Fi network (`kid.net`, zero open-internet routing) where existing family tablets, phones, and laptops connect in a normal web browser with no app install. Children explore four curated wings (**Explore**, **Learn**, **Play**, **Create**) gated by age tiers, access levels, daily/wing quotas, bedtime schedules, and gentle wind-downs. Parents manage everything locally from `http://kid.net/parent`.
 
-> **Current Phase:** **Phases 0–4 complete** — TypeScript monorepo (`packages/shared`, `packages/content-sdk`, `apps/server`, `apps/portal`, `tools/pack-builder`), Desktop Dev Network Simulator, multi-hardware Debian/Pi OS air-gap provisioning in [system/pi-os](system/pi-os/README.md) (**Radxa ROCK Pi 4B+**, **Raspberry Pi 3B/4/5**, and **Debian VM**) with `dnsmasq.leases` MAC resolution, Phase 2 Identity/Policy/Quota/Schedule/Wind-Down/Admin/Clock Sync core, Phase 3 Kid Home Portal, Setup Wizard & Parent Dashboard UI (with distraction-free Story Reader and headless Edge E2E across 3 viewports), and Phase 4 Content Registry, License-Audited `pack-builder`, Policy-Gated `/apps/*` & `/kiwix/*` proxies, Story Reader API, and Credits/Admin Curation APIs. Phases 5–6 (Create/Explore studios & USB/Ethernet Maintenance workflows) are next; physical hardware QA runs on target boards.
+> **Current Phase:** **Phases 0–5 complete** — TypeScript monorepo (`packages/shared`, `packages/content-sdk`, `apps/server`, `apps/portal`, `tools/pack-builder`), Desktop Dev Network Simulator, multi-hardware Debian/Pi OS air-gap provisioning in [system/pi-os](system/pi-os/README.md) (**Radxa ROCK Pi 4B+**, **Raspberry Pi 3B/4/5**, and **Debian VM**) with `dnsmasq.leases` MAC resolution, Phase 2 Identity/Policy/Quota/Schedule/Wind-Down/Admin/Clock Sync core, Phase 3 Kid Home Portal, Setup Wizard & Parent Dashboard UI (with distraction-free Story Reader, Creations Gallery, Family Fridge & Daily Acorn moderation, and headless Edge E2E), Phase 4 Content Registry, License-Audited `pack-builder`, Policy-Gated `/apps/*` & `/kiwix/*` proxies, Story Reader API, and Credits/Admin Curation APIs, and Phase 5 **Create Wing** (5 offline studios + `/api/creations` + `grace_2m` auto-save), **Play Wing & LAN Arcade** (12 starter games, 4 runtime shells, household leaderboards/Cozy Mode, and 3 LAN multiplayer games over `/ws/arcade/:roomId`), and **Explore Wing** (*The Family Fridge* over `/ws/fridge`, *The Daily Acorn*, 3 Pocket Museums, Offline World Atlas, and *Surprise Me!*). Phase 6 (USB `.kidpack`/`.zim`/BYO importer, Ethernet Maintenance Mode, backup/restore, SD/eMMC wear audit) is next; physical hardware QA runs on target boards.
 
 ## Local Development
 
@@ -14,16 +14,19 @@ The Raspberry Pi broadcasts its own air-gapped Wi-Fi network (`kid.net`, zero op
 
 ```bash
 npm install
-npm run dev          # Starts server (127.0.0.1:3000) + portal (5173) with KIDNET_DEV_SIM=1
+npm run dev          # Stages built-in packs and starts server (127.0.0.1:3000) + portal (5173) with KIDNET_DEV_SIM=1
 ```
 
 Useful workspace commands:
 
 ```bash
-npm test             # Run all Vitest suites across packages and apps
-npm run typecheck    # TypeScript check across all workspaces
-npm run lint         # ESLint across the repository
-npm run build        # Build shared, content-sdk, server, and portal bundles
+npm test                                    # Run all Vitest suites across packages and apps
+npm run typecheck                           # TypeScript check across all workspaces
+npm run lint                                # ESLint across the repository
+npm run build                               # Build shared, content-sdk, server, and portal bundles
+node scripts/stage-builtin-packs.mjs [dir]  # Idempotently sync built-in Phase 5 packs into KIDNET_PACKS_DIR without touching user packs
+npm run e2e -w @kidnet/portal               # Headless Edge smoke E2E across 3 viewports
+npm run e2e:phase5 -w @kidnet/portal        # Headless Edge Phase 5 E2E (Create, LAN Arcade, Explore & Moderation)
 ```
 
 **Simulator toggle (`KIDNET_DEV_SIM`):**
@@ -44,6 +47,7 @@ npm run build        # Build shared, content-sdk, server, and portal bundles
 | `KIDNET_RESET_PIN_FILE` | `/boot/firmware/KIDNET_RESET_PIN` *(Linux appliance; `/var/lib/kidnet/reset-pin.trigger` in systemd unit)* | Trigger file checked on startup for physical caregiver passcode reset |
 | `KIDNET_CLOCK_COMMAND` | unset (`/opt/kidnet/system/pi-os/scripts/set-clock.sh` in systemd unit) | Executable invoked without a shell with a UTC ISO-8601 timestamp to set system & RTC time |
 | `KIDNET_PACKS_DIR` | `.dev-data/packs` (`/srv/kidnet/packs` on Linux appliance) | Installed content pack folders (`<slug>/manifest.json`) |
+| `KIDNET_CREATIONS_DIR` | `.dev-data/creations` (`/srv/kidnet/creations` on Linux appliance) | Saved Create Wing studio projects and preview thumbnails |
 | `KIDNET_KIWIX_URL` | `http://127.0.0.1:8081` | Internal `kiwix-serve` upstream URL proxied behind `/kiwix/*` |
 | `KIDNET_USE_X_ACCEL` | `0` (`1` behind Nginx appliance) | Serve pack assets via Nginx `X-Accel-Redirect` instead of streaming from Node |
 | `KIDNET_MOCK_USB_DIR` | `.dev-data/mock-usb` | Mock USB folder when `KIDNET_DEV_SIM=1` |

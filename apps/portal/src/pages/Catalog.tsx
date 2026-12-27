@@ -100,6 +100,43 @@ function useShelves(items: readonly CatalogItem[], { me, session, timezone }: Ki
   }, [items, actions, date, profileId]);
 }
 
+function SurpriseButton({ onLaunch }: { onLaunch: (item: CatalogItem) => void }) {
+  const [busy, setBusy] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  const pick = async () => {
+    setBusy(true);
+    setNotice(null);
+    try {
+      const item = await api.surprise();
+      onLaunch(item);
+    } catch (reason) {
+      setNotice(isMissing(reason) ? 'No surprises are ready yet — check back soon!' : messageOf(reason));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="surprise-bar">
+      <button
+        type="button"
+        className="primary surprise-btn"
+        aria-label="Surprise Me!"
+        disabled={busy}
+        onClick={() => void pick()}
+      >
+        <span aria-hidden="true">✨</span> Surprise Me!
+      </button>
+      {notice && (
+        <p className="hint" role="status">
+          {notice}
+        </p>
+      )}
+    </div>
+  );
+}
+
 export function KidHome(props: KidPageProps) {
   const { me } = props;
   const catalog = useCatalog({});
@@ -108,7 +145,10 @@ export function KidHome(props: KidPageProps) {
 
   return (
     <main className="page">
-      <h1>Hi, {me.profile.name}! Where to?</h1>
+      <div className="section-head">
+        <h1>Hi, {me.profile.name}! Where to?</h1>
+        {me.profile.enabledWings.length > 0 && <SurpriseButton onLaunch={actions.onLaunch} />}
+      </div>
       <ul className="doors">
         {me.profile.enabledWings.map((wing) => (
           <li key={wing}>
@@ -171,6 +211,7 @@ export function WingPage({ wing, ...props }: KidPageProps & { wing: Wing }) {
         </div>
         <WingArt wing={wing} />
       </header>
+      {wing === 'explore' && <SurpriseButton onLaunch={actions.onLaunch} />}
       <ErrorText>{error ?? all.error ?? results.error}</ErrorText>
 
       {isEmptyWing && (

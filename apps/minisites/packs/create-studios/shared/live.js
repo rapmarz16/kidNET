@@ -50,6 +50,7 @@ export async function connectLive(slug, handlers) {
       beat();
     } else if (message.type === 'wind_down') handlers.onWindDown(message.level, clockOffsetMs);
     else if (message.type === 'state_change') handlers.onStatus(message.status);
+    else if (message.type === 'quota_tick') handlers.onQuotaTick?.(message);
   };
 
   const connect = () => {

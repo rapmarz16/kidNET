@@ -34,9 +34,9 @@ const PAGE_HELPERS = `window.e2e = {
     const scope = within ? [...document.querySelectorAll('[aria-label]')].find((el) => el.getAttribute('aria-label') === within) : document;
     for (const el of scope?.querySelectorAll('label') ?? []) {
       const name = el.querySelector('.field-label') ?? el;
-      if (this.visible(el) && name.innerText.trim() === label) return el.querySelector('input, select');
+      if (this.visible(el) && name.innerText.trim() === label) return el.querySelector('input, select, textarea');
     }
-    return [...(scope?.querySelectorAll('input, select') ?? [])].find((el) => el.getAttribute('aria-label') === label);
+    return [...(scope?.querySelectorAll('input, select, textarea') ?? [])].find((el) => el.getAttribute('aria-label') === label);
   },
   has: (text) => document.body.innerText.replace(/\\s+/g, ' ').includes(text),
 };`;
@@ -160,7 +160,8 @@ class Page {
       const status = /status of (\d+)/.exec(text)?.[1];
       // Browsers log every 4xx answer. Only the ones a step provokes on purpose are allowed.
       const isExpected =
-        source === 'network' && status && this.isExpectedFailure(Number(status), new URL(url).pathname);
+        (source === 'network' && status && this.isExpectedFailure(Number(status), new URL(url).pathname)) ||
+        Boolean(this.isExpectedLog?.(params.entry));
       if (!isExpected) this.problems.push(`${source} ${params.entry.level}: ${text} ${url}`);
     }
   }

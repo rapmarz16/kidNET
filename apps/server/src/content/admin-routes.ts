@@ -33,7 +33,7 @@ export type { AdminContentItem };
 /** `/api/admin/content`. The caller adds these inside the caregiver-only plugin. */
 export function registerContentAdminRoutes(
   admin: FastifyInstance,
-  { content, registry }: AppContext,
+  { content, registry, tracker }: AppContext,
   record: (request: FastifyRequest, event: Omit<AuditEvent, 'caregiverId'>) => void,
 ): void {
   const withOverrides = (items: readonly ContentItem[]): AdminContentItem[] => {
@@ -67,6 +67,7 @@ export function registerContentAdminRoutes(
     registry.curate(itemIds, changes, () =>
       record(request, { action: 'content_bulk_updated', detail: { itemIds, changes } }),
     );
+    tracker.tickAll(true);
     return { updated: itemIds.length, items: withOverrides(itemIds.map((id) => content.find(id)!)) };
   });
 
@@ -81,6 +82,7 @@ export function registerContentAdminRoutes(
     registry.curate(itemIds, changes, () =>
       record(request, { action: 'content_updated', target: ['content', id], detail: { ...changes } }),
     );
+    tracker.tickAll(true);
     return withOverrides([content.find(id)!])[0]!;
   });
 }

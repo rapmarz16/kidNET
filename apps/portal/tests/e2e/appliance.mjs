@@ -33,6 +33,7 @@ export async function startAppliance(dataDir, { packsDir = join(dataDir, 'packs'
         KIDNET_PORT: '0',
         KIDNET_DB_PATH: join(dataDir, 'kidnet.db'),
         KIDNET_PACKS_DIR: packsDir,
+        KIDNET_CREATIONS_DIR: join(dataDir, 'creations'),
         KIDNET_MOCK_USB_DIR: join(dataDir, 'usb'),
         KIDNET_MOCK_LEASE_FILE: join(dataDir, 'leases'),
         KIDNET_RESET_PIN_FILE: resetFile,

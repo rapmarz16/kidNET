@@ -16,8 +16,12 @@ import type { FridgeStore, FridgeView } from './fridge-store.js';
 /** Enough to drag with several fingers or tidy a full fridge, but not to wear out the SD card. */
 const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 400;
+const MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
+const HEARTBEAT_THROTTLE_MS = 5_000;
 
 export interface FridgeHub {
+  /** Tells every open fridge about items added or changed outside `/ws/fridge`. */
+  broadcastUpserted(ids: readonly string[]): void;
   /** Tells every open fridge that these items are gone. */
   broadcastDeleted(ids: readonly string[]): void;
 }
@@ -36,7 +40,9 @@ export function registerFridgeSocket(app: FastifyInstance, ctx: AppContext, stor
   let closed = false;
 
   const sendTo = (socket: WebSocket, message: FridgeServerMessage) => {
-    if (socket.readyState === socket.OPEN) socket.send(JSON.stringify(message));
+    if (socket.readyState !== socket.OPEN) return;
+    if (socket.bufferedAmount > MAX_BUFFERED_BYTES) socket.terminate();
+    else socket.send(JSON.stringify(message));
   };
   const broadcast = (message: FridgeServerMessage) => {
     for (const socket of sockets.keys()) sendTo(socket, message);
@@ -116,6 +122,15 @@ export function registerFridgeSocket(app: FastifyInstance, ctx: AppContext, stor
 
     let windowStart = ctx.clock.monotonicMs();
     let received = 0;
+    let beatAt = -Infinity;
+    const beat = () => {
+      if (session.role !== 'child') return;
+      const now = ctx.clock.monotonicMs();
+      if (now - beatAt < HEARTBEAT_THROTTLE_MS) return;
+      beatAt = now;
+      const itemId = ctx.content.findBySlug(FRIDGE_ITEM_SLUG)?.id ?? null;
+      ctx.tracker.heartbeat(session.id, { wing: 'explore', itemId, active: true });
+    };
     const fail = (code: string, message: string) => sendTo(socket, { type: 'error', ...errorBody(code, message) });
 
     socket.on('message', (data) => {
@@ -128,6 +143,8 @@ export function registerFridgeSocket(app: FastifyInstance, ctx: AppContext, stor
       }
       if (++received > MAX_MESSAGES_PER_WINDOW) return fail('slow_down', 'The fridge needs a moment to catch up');
 
+      beat();
+      if (!sockets.has(socket)) return;
       const denied = denial(session);
       if (denied) return reject(socket, denied);
 
@@ -149,10 +166,18 @@ export function registerFridgeSocket(app: FastifyInstance, ctx: AppContext, stor
     });
     socket.on('close', () => sockets.delete(socket));
 
+    beat();
+    if (!sockets.has(socket)) return;
     sendTo(socket, { type: 'snapshot', items: store.list().map(toWire) });
   });
 
   return {
+    broadcastUpserted(ids) {
+      for (const id of ids) {
+        const view = store.find(id);
+        if (view) broadcast({ type: 'upsert', item: toWire(view) });
+      }
+    },
     broadcastDeleted(ids) {
       for (const id of ids) broadcast({ type: 'delete', id });
     },

@@ -8,8 +8,8 @@ const GRACE_AUTOSAVE_MS = 600;
 const RETRY_MS = 5_000;
 const SAVE_TIMEOUT_MS = 20_000;
 const GRACE_MS = 120_000;
-/** The appliance's web server refuses requests over 1 MB. */
-const MAX_REQUEST_BYTES = 950_000;
+/** Comfortably below nginx's 4 MB `/api/creations` cap and the server's 2 MiB + 1 MiB body limit. */
+const MAX_REQUEST_BYTES = 3_000_000;
 const MAX_PICTURE_LENGTH = 400_000;
 
 const WARNINGS = {
@@ -537,6 +537,9 @@ export function startStudio(studio) {
         raise();
         if (isDirty()) void save();
       }
+    },
+    onQuotaTick({ remainingTotal, wingRemaining }) {
+      if (isGrace && remainingTotal !== 0 && wingRemaining?.create !== 0) endGrace();
     },
     onSignedOut: signedOut,
   };
