@@ -1,0 +1,5 @@
+.stage svg { touch-action: none; user-select: none; -webkit-user-select: none; }
+.stage [data-item] { cursor: grab; }
+.tones button { width: var(--target); padding: 0; }
+.stickers { max-width: 48rem; }
+.panel-text { flex: 1 1 14rem; max-width: 28rem; }
