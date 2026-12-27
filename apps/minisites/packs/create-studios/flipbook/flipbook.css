@@ -1,0 +1,15 @@
+.stage .onion { opacity: 0.28; pointer-events: none; }
+
+.strip {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 0.5rem 0.75rem;
+  overflow-x: auto;
+}
+
+.strip button { position: relative; flex: 0 0 auto; width: 104px; height: 80px; padding: 3px; }
+.strip canvas { width: 100%; height: 100%; background: #fff; border-radius: 8px; }
+.strip button[aria-current='true'] { outline: 4px solid var(--chosen); outline-offset: -2px; }
+.strip .number { position: absolute; inset: auto 6px 5px auto; padding: 0 0.35rem; border-radius: 8px; font-size: 0.8rem; color: #fff; background: var(--ink); }

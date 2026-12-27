@@ -1,0 +1,7 @@
+.grids { display: grid; gap: 1rem; width: min(100% - 1rem, 64rem); margin: 0.5rem auto; overflow-x: auto; }
+.grid { display: grid; grid-template-columns: 6.5rem repeat(16, minmax(30px, 1fr)); gap: 4px; min-width: 44rem; }
+.grid .name { position: sticky; left: 0; z-index: 1; display: flex; align-items: center; padding-right: 0.5rem; font-weight: 600; background: var(--ground); }
+.grid button { min-height: 40px; padding: 0; border-radius: 8px; background: #fff; }
+.grid button.beat { background: #e3ebee; }
+.grid button[aria-pressed='true'] { background: var(--note); border-color: var(--ink); }
+.grid button.now { outline: 3px solid var(--ink); outline-offset: -1px; }

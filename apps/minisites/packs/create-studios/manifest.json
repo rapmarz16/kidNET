@@ -1,0 +1,174 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "slug": "create-studios",
+    "title": "Create Wing Studios",
+    "version": "1.0.0",
+    "license": "MIT",
+    "attribution": "KidNet-Pi contributors"
+  },
+  "items": [
+    {
+      "slug": "studio-paint",
+      "title": "Paint & Pixel Studio",
+      "summary": "Paint with brushes and stamps, or build pictures one pixel at a time.",
+      "wing": "create",
+      "type": "studio_app",
+      "genre": "art",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "drawing",
+        "painting",
+        "pixel art"
+      ],
+      "entryPath": "paint/index.html",
+      "thumbnail": "paint/thumbnail.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi contributors (original code and artwork)"
+    },
+    {
+      "slug": "studio-flipbook",
+      "title": "Flipbook Animator",
+      "summary": "Draw one frame after another, then watch your pictures move.",
+      "wing": "create",
+      "type": "studio_app",
+      "genre": "animation",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "drawing",
+        "animation"
+      ],
+      "entryPath": "flipbook/index.html",
+      "thumbnail": "flipbook/thumbnail.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi contributors (original code and artwork)"
+    },
+    {
+      "slug": "studio-comic",
+      "title": "Comic Maker",
+      "summary": "Tell a story in panels with characters, speech bubbles and captions.",
+      "wing": "create",
+      "type": "studio_app",
+      "genre": "comics",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "comics",
+        "storytelling"
+      ],
+      "entryPath": "comic/index.html",
+      "thumbnail": "comic/thumbnail.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi contributors (original code and artwork)"
+    },
+    {
+      "slug": "studio-beat-lab",
+      "title": "Sound & Beat Lab",
+      "summary": "Tap out drum beats and melodies, and hear them loop.",
+      "wing": "create",
+      "type": "studio_app",
+      "genre": "music",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "music",
+        "rhythm"
+      ],
+      "entryPath": "beat-lab/index.html",
+      "thumbnail": "beat-lab/thumbnail.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi contributors (original code and artwork)"
+    },
+    {
+      "slug": "studio-story-book",
+      "title": "Story Book Studio",
+      "summary": "Write a book page by page, and fill it with your own drawings.",
+      "wing": "create",
+      "type": "studio_app",
+      "genre": "writing",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "writing",
+        "storytelling",
+        "books"
+      ],
+      "entryPath": "story-book/index.html",
+      "thumbnail": "story-book/thumbnail.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi contributors (original code and artwork)"
+    }
+  ]
+}
