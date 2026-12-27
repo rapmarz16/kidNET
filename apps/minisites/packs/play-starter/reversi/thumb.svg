@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Reversi">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#14532d"/>
+  <rect x="4" y="4" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="43.2" y="4" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="82.4" y="4" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="121.6" y="4" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="160.8" y="4" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="200" y="4" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="239.2" y="4" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="278.4" y="4" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="4" y="43" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="43.2" y="43" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="82.4" y="43" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="121.6" y="43" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="160.8" y="43" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="200" y="43" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="239.2" y="43" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="278.4" y="43" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="4" y="82" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="43.2" y="82" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="82.4" y="82" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="121.6" y="82" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="160.8" y="82" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="200" y="82" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="239.2" y="82" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="278.4" y="82" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="4" y="121" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="43.2" y="121" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="82.4" y="121" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="121.6" y="121" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="160.8" y="121" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="200" y="121" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="239.2" y="121" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="278.4" y="121" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="4" y="160" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="43.2" y="160" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="82.4" y="160" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="121.6" y="160" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="160.8" y="160" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="200" y="160" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="239.2" y="160" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <rect x="278.4" y="160" width="37" height="37" rx="3" fill="#1f7a43"/>
+  <circle cx="140.1" cy="63" r="15" fill="#0d3b20"/>
+  <circle cx="140.1" cy="61" r="15" fill="#f4f7fb"/>
+  <circle cx="179.3" cy="63" r="15" fill="#0d3b20"/>
+  <circle cx="179.3" cy="61" r="15" fill="#ff8552"/>
+  <circle cx="140.1" cy="102" r="15" fill="#0d3b20"/>
+  <circle cx="140.1" cy="100" r="15" fill="#ff8552"/>
+  <circle cx="179.3" cy="102" r="15" fill="#0d3b20"/>
+  <circle cx="179.3" cy="100" r="15" fill="#ff8552"/>
+  <circle cx="218.5" cy="102" r="15" fill="#0d3b20"/>
+  <circle cx="218.5" cy="100" r="15" fill="#ff8552"/>
+  <circle cx="100.9" cy="102" r="15" fill="#0d3b20"/>
+  <circle cx="100.9" cy="100" r="15" fill="#f4f7fb"/>
+  <circle cx="140.1" cy="141" r="15" fill="#0d3b20"/>
+  <circle cx="140.1" cy="139" r="15" fill="#f4f7fb"/>
+  <circle cx="179.3" cy="141" r="15" fill="#0d3b20"/>
+  <circle cx="179.3" cy="139" r="15" fill="#f4f7fb"/>
+  <circle cx="218.5" cy="141" r="15" fill="#0d3b20"/>
+  <circle cx="218.5" cy="139" r="15" fill="#ff8552"/>
+  <circle cx="100.9" cy="139" r="5" fill="#ffd23f"/>
+</svg>

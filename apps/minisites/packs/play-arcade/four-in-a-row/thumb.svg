@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Four in a Row">
+  <rect width="320" height="200" fill="#fbdcc4"/>
+  <rect x="54" y="16" width="212" height="160" rx="18" fill="#1f5fa8"/>
+  <path d="M40 188h240" stroke="#0f3c70" stroke-width="12" stroke-linecap="round"/>
+  <g fill="#0f3c70">
+    <circle cx="85" cy="42" r="15"/><circle cx="122" cy="42" r="15"/><circle cx="160" cy="42" r="15"/><circle cx="197" cy="42" r="15"/><circle cx="235" cy="42" r="15"/>
+    <circle cx="85" cy="78" r="15"/><circle cx="122" cy="78" r="15"/><circle cx="235" cy="78" r="15"/><circle cx="85" cy="114" r="15"/>
+  </g>
+  <g fill="#ff6b5e">
+    <circle cx="160" cy="78" r="15"/><circle cx="235" cy="114" r="15"/><circle cx="122" cy="150" r="15"/><circle cx="197" cy="150" r="15"/>
+  </g>
+  <g fill="#ffd23f">
+    <circle cx="197" cy="78" r="15"/><circle cx="122" cy="114" r="15"/><circle cx="160" cy="114" r="15"/><circle cx="197" cy="114" r="15"/>
+    <circle cx="85" cy="150" r="15"/><circle cx="160" cy="150" r="15"/><circle cx="235" cy="150" r="15"/>
+  </g>
+</svg>

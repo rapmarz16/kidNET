@@ -1,0 +1,34 @@
+.player {
+  position: relative;
+  display: grid;
+  flex: 1;
+  min-height: 20rem;
+  place-items: center;
+  padding: 0;
+  background: #1d2b36;
+}
+
+.player > .kn-card {
+  width: min(28rem, calc(100% - 2rem));
+}
+
+.player .picture {
+  font-size: 3.5rem;
+  line-height: 1;
+}
+
+.player .big {
+  min-height: 72px;
+  padding: 0 2.5rem;
+  font-size: 1.5rem;
+}
+
+/* The engine fills the space under the top bar. */
+.player > .engine {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}

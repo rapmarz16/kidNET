@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Maze Runner">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#dff2d8"/>
+  <path d="M40 100h40v-40h60v80h-60M140 100h60v-60h40v100h40" fill="none" stroke="#bfe0b0" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20 20h280v160H20zM60 20v60H20M60 120H20M100 80v40H60v60M100 80h20M60 40h100v40M160 120v60M120 160v-40M160 120h20v-60M220 20v0M220 60v60h-40M260 120v20h-80M260 20v100h20" fill="none" stroke="#2f6b3a" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="40" cy="100" r="11" fill="#8d99a6"/>
+  <circle cx="33" cy="91" r="5" fill="#8d99a6"/>
+  <circle cx="47" cy="91" r="5" fill="#8d99a6"/>
+  <circle cx="44" cy="99" r="1.8" fill="#1d2b36"/>
+  <path d="M282 158v-26" fill="none" stroke="#1d2b36" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M282 132h-16v12h16z" fill="#d7263d"/>
+  <circle cx="130" cy="60" r="6" fill="#d7263d"/>
+  <circle cx="210" cy="140" r="6" fill="#d7263d"/>
+</svg>

@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Draw and Guess">
+  <rect width="320" height="200" fill="#9ad1d4"/>
+  <rect x="36" y="22" width="184" height="152" rx="10" fill="#fff" stroke="#1d2b36" stroke-width="4"/>
+  <path d="M84 150V98l42-34 42 34v52z" fill="none" stroke="#d7263d" stroke-width="8" stroke-linejoin="round"/>
+  <path d="M116 150v-28h20v28" fill="none" stroke="#2478cc" stroke-width="7" stroke-linejoin="round"/>
+  <circle cx="190" cy="52" r="13" fill="#ffd23f"/>
+  <path d="M190 30v-4M190 78v-4M168 52h-4M216 52h-4" stroke="#ffd23f" stroke-width="5" stroke-linecap="round"/>
+  <path d="M52 152c20-8 24 6 44-1" fill="none" stroke="#2a9d4a" stroke-width="6" stroke-linecap="round"/>
+  <g transform="rotate(38 212 128)"><rect x="202" y="62" width="22" height="82" fill="#f58a07"/><rect x="202" y="50" width="22" height="14" fill="#f29ac0"/><path d="M202 144h22l-11 24z" fill="#f4d9b0"/><path d="M209 159h8l-4 9z" fill="#1d2b36"/></g>
+  <path d="M246 28h42a12 12 0 0 1 12 12v24a12 12 0 0 1-12 12h-18l-12 13V76h-12a12 12 0 0 1-12-12V40a12 12 0 0 1 12-12z" fill="#1d2b36"/>
+  <path d="M260 46c0-10 16-10 16 0 0 6-8 6-8 11" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round"/><circle cx="268" cy="65" r="2.800" fill="#fff"/>
+</svg>

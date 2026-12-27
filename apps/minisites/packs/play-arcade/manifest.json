@@ -1,0 +1,125 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "slug": "play-arcade",
+    "title": "Couch Multiplayer",
+    "version": "1.0.0",
+    "license": "MIT License",
+    "attribution": "KidNet-Pi Originals"
+  },
+  "items": [
+    {
+      "slug": "draw-guess",
+      "title": "Draw & Guess",
+      "summary": "Take turns drawing a secret word while everyone at home guesses from their own screen.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "lan_multiplayer",
+      "executionModel": "ws_multiplayer",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 5,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "multiplayer",
+        "drawing",
+        "party",
+        "words",
+        "2-8 players"
+      ],
+      "entryPath": "draw-guess/index.html",
+      "zimId": null,
+      "thumbnail": "draw-guess/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "family-trivia",
+      "title": "Family Trivia",
+      "summary": "Eight friendly quiz questions about animals, space, science, places, books and fun facts.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "lan_multiplayer",
+      "executionModel": "ws_multiplayer",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "multiplayer",
+        "quiz",
+        "party",
+        "facts",
+        "1-8 players"
+      ],
+      "entryPath": "family-trivia/index.html",
+      "zimId": null,
+      "thumbnail": "family-trivia/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "four-in-a-row",
+      "title": "Four in a Row",
+      "summary": "Drop discs and line up four before the other player does, or challenge Robo.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "lan_multiplayer",
+      "executionModel": "ws_multiplayer",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "multiplayer",
+        "board game",
+        "strategy",
+        "robot",
+        "2 players"
+      ],
+      "entryPath": "four-in-a-row/index.html",
+      "zimId": null,
+      "thumbnail": "four-in-a-row/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    }
+  ]
+}

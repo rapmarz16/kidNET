@@ -1,0 +1,183 @@
+/* Shared look of KidNet's own games. Kept identical in play-arcade and play-starter. */
+:root {
+  color-scheme: light;
+  --ink: #1d2b36;
+  --muted: #4d606e;
+  --ground: #fdf3ea;
+  --surface: #ffffff;
+  --line: #d9c3b1;
+  --accent: #b8430a;
+  --good: #1d7a45;
+  --bad: #b3261e;
+  font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.45;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+:root.kn-dyslexia {
+  font-family: OpenDyslexic, 'Atkinson Hyperlegible', 'Comic Sans MS', Verdana, sans-serif;
+  letter-spacing: 0.03em;
+  word-spacing: 0.1em;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  margin: 0;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+button,
+.kn-button,
+input {
+  min-height: 48px;
+  padding: 0.4rem 1.1rem;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+}
+
+button,
+.kn-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.primary,
+.kn-button {
+  border-color: var(--accent);
+  color: #fff;
+  background: var(--accent);
+}
+
+:focus-visible {
+  outline: 3px solid #17568f;
+  outline-offset: 2px;
+}
+
+.kn-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.75rem;
+  padding: 0.35rem 0.75rem;
+  border-bottom: 2px solid var(--line);
+  background: var(--surface);
+}
+
+.kn-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 0.5rem;
+  gap: 0.35rem;
+  color: #17568f;
+  font-weight: 650;
+  text-decoration: none;
+}
+
+.kn-title {
+  margin-left: auto;
+  font-size: 1.2rem;
+}
+
+.kn-banner:not(:empty) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.35rem 1rem;
+  font-weight: 650;
+  background: #ffe3a8;
+}
+
+.kn-rest,
+.kn-overlay {
+  position: fixed;
+  z-index: 20;
+  inset: 0;
+  display: grid;
+  padding: 1rem;
+  overflow: auto;
+  background: rgb(29 43 54 / 55%);
+}
+
+.kn-rest {
+  z-index: 30;
+  background: #22304a;
+}
+
+.kn-card {
+  display: grid;
+  gap: 0.8rem;
+  width: min(28rem, 100%);
+  margin: auto;
+  padding: 1.4rem;
+  border-radius: 22px;
+  text-align: center;
+  background: var(--surface);
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}

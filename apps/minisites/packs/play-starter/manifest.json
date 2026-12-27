@@ -1,0 +1,424 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "slug": "play-starter",
+    "title": "Starter Games",
+    "version": "1.0.0",
+    "license": "MIT License",
+    "attribution": "KidNet-Pi Originals"
+  },
+  "items": [
+    {
+      "slug": "tiles-2048",
+      "title": "2048 Tiles",
+      "summary": "Slide matching tiles together and grow them all the way to 2048.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "numbers",
+        "thinking"
+      ],
+      "entryPath": "tiles-2048/index.html",
+      "zimId": null,
+      "thumbnail": "tiles-2048/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "brick-bounce",
+      "title": "Brick Bounce",
+      "summary": "Keep the ball in the air and clear every colourful brick.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "ball",
+        "reflexes"
+      ],
+      "entryPath": "brick-bounce/index.html",
+      "zimId": null,
+      "thumbnail": "brick-bounce/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "star-dodger",
+      "title": "Star Dodger",
+      "summary": "Fly through space, collect stars and steer around the rocks.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "space",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "space",
+        "reflexes"
+      ],
+      "entryPath": "star-dodger/index.html",
+      "zimId": null,
+      "thumbnail": "star-dodger/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "memory-match",
+      "title": "Memory Match",
+      "summary": "Turn over two cards at a time and find all the pairs.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "memory",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 4,
+      "maxAge": 12,
+      "ageTiers": [
+        1,
+        2,
+        3
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "cards",
+        "animals",
+        "calm"
+      ],
+      "entryPath": "memory-match/index.html",
+      "zimId": null,
+      "thumbnail": "memory-match/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "maze-runner",
+      "title": "Maze Runner",
+      "summary": "Find the way out of garden mazes that grow bigger each time.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "maze",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 14,
+      "ageTiers": [
+        1,
+        2,
+        3
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "maze",
+        "exploring"
+      ],
+      "entryPath": "maze-runner/index.html",
+      "zimId": null,
+      "thumbnail": "maze-runner/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "block-stacker",
+      "title": "Block Stacker",
+      "summary": "Drop each sliding block at the right moment and build a tall tower.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "one button",
+        "timing"
+      ],
+      "entryPath": "block-stacker/index.html",
+      "zimId": null,
+      "thumbnail": "block-stacker/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "reversi",
+      "title": "Reversi",
+      "summary": "Trap and flip discs in the classic board game against a friendly robot.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "strategy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "board game",
+        "thinking"
+      ],
+      "entryPath": "reversi/index.html",
+      "zimId": null,
+      "thumbnail": "reversi/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "sliding-15",
+      "title": "Sliding 15",
+      "summary": "Slide the numbered tiles back into order.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "numbers",
+        "calm",
+        "thinking"
+      ],
+      "entryPath": "sliding-15/index.html",
+      "zimId": null,
+      "thumbnail": "sliding-15/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "snake-garden",
+      "title": "Snake Garden",
+      "summary": "Guide a hungry garden snake to the fruit without bumping into anything.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "animals",
+        "reflexes"
+      ],
+      "entryPath": "snake-garden/index.html",
+      "zimId": null,
+      "thumbnail": "snake-garden/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "bubble-pop",
+      "title": "Bubble Pop",
+      "summary": "Pop as many drifting bubbles as you can in one minute.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 3,
+      "maxAge": 9,
+      "ageTiers": [
+        1,
+        2
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "calm",
+        "first games"
+      ],
+      "entryPath": "bubble-pop/index.html",
+      "zimId": null,
+      "thumbnail": "bubble-pop/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "word-builder",
+      "title": "Word Builder",
+      "summary": "Put the jumbled letters in order to spell the picture.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "literacy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 11,
+      "ageTiers": [
+        1,
+        2,
+        3
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "spelling",
+        "reading"
+      ],
+      "entryPath": "word-builder/index.html",
+      "zimId": null,
+      "thumbnail": "word-builder/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "math-blaster",
+      "title": "Math Blaster",
+      "summary": "Pop the balloon with the right answer before it floats away.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "math",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 13,
+      "ageTiers": [
+        1,
+        2,
+        3
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "sums",
+        "times tables"
+      ],
+      "entryPath": "math-blaster/index.html",
+      "zimId": null,
+      "thumbnail": "math-blaster/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    }
+  ]
+}

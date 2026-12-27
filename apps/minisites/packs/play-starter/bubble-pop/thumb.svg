@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Bubble Pop">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#8fd0f0"/>
+  <path d="M0 150q80-24 160 0t160 0v50H0z" fill="#4aa8e0"/>
+  <circle cx="70" cy="70" r="40" fill="#ff8fa3" fill-opacity="0.85" stroke="#fff" stroke-width="3"/>
+  <ellipse cx="54" cy="52" rx="8.8" ry="5.2" fill="#fff" transform="rotate(-40 54 52)"/>
+  <circle cx="160" cy="116" r="48" fill="#ffe066" fill-opacity="0.85" stroke="#fff" stroke-width="3"/>
+  <ellipse cx="140.8" cy="94.4" rx="10.6" ry="6.2" fill="#fff" transform="rotate(-40 140.8 94.4)"/>
+  <circle cx="250" cy="62" r="42" fill="#c9a7ff" fill-opacity="0.85" stroke="#fff" stroke-width="3"/>
+  <ellipse cx="233.2" cy="43.1" rx="9.2" ry="5.5" fill="#fff" transform="rotate(-40 233.2 43.1)"/>
+  <circle cx="262" cy="150" r="28" fill="#95e0a4" fill-opacity="0.85" stroke="#fff" stroke-width="3"/>
+  <ellipse cx="250.8" cy="137.4" rx="6.2" ry="3.6" fill="#fff" transform="rotate(-40 250.8 137.4)"/>
+  <circle cx="60" cy="158" r="24" fill="#ffc27a" fill-opacity="0.85" stroke="#fff" stroke-width="3"/>
+  <ellipse cx="50.4" cy="147.2" rx="5.3" ry="3.1" fill="#fff" transform="rotate(-40 50.4 147.2)"/>
+  <circle cx="152" cy="32" r="20" fill="#fff" fill-opacity="0.85" stroke="#fff" stroke-width="3"/>
+  <ellipse cx="144" cy="23" rx="4.4" ry="2.6" fill="#fff" transform="rotate(-40 144 23)"/>
+  <path d="M160.0 96.0L165.9 109.9L180.9 111.2L169.5 121.1L172.9 135.8L160.0 128.0L147.1 135.8L150.5 121.1L139.1 111.2L154.1 109.9z" fill="#f58a07"/>
+</svg>
