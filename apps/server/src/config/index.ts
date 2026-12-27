@@ -25,6 +25,8 @@ export interface ServerConfig {
   clockCommand: string | null;
   /** Installed content packs, one folder per pack slug. */
   packsDir: string;
+  /** Saved Create Wing project payloads and thumbnails. */
+  creationsDir: string;
   /** Where kiwix-serve listens. Only kidnet-server may talk to it. */
   kiwixUrl: string;
   /** Let nginx send pack files (`X-Accel-Redirect`) instead of streaming them from Node. */
@@ -34,6 +36,7 @@ export interface ServerConfig {
 const PI_LEASE_FILE = '/run/kidnet/dnsmasq.leases';
 const PI_RESET_PIN_FILE = '/boot/firmware/KIDNET_RESET_PIN';
 const PI_PACKS_DIR = '/srv/kidnet/packs';
+const PI_CREATIONS_DIR = '/srv/kidnet/creations';
 
 const envSchema = z.object({
   KIDNET_HOST: z.string().min(1).default('127.0.0.1'),
@@ -47,6 +50,7 @@ const envSchema = z.object({
   KIDNET_RESET_PIN_FILE: z.string().min(1).optional(),
   KIDNET_CLOCK_COMMAND: z.string().min(1).optional(),
   KIDNET_PACKS_DIR: z.string().min(1).optional(),
+  KIDNET_CREATIONS_DIR: z.string().min(1).optional(),
   KIDNET_KIWIX_URL: z.url({ protocol: /^http$/ }).default(`http://127.0.0.1:${PORTS.kiwix}`),
   KIDNET_USE_X_ACCEL: z.string().default('0'),
 });
@@ -83,6 +87,10 @@ export function loadConfig(
     packsDir: resolve(
       REPO_ROOT,
       parsed.KIDNET_PACKS_DIR ?? (isAppliance ? PI_PACKS_DIR : '.dev-data/packs'),
+    ),
+    creationsDir: resolve(
+      REPO_ROOT,
+      parsed.KIDNET_CREATIONS_DIR ?? (isAppliance ? PI_CREATIONS_DIR : '.dev-data/creations'),
     ),
     kiwixUrl: parsed.KIDNET_KIWIX_URL.replace(/\/+$/, ''),
     useXAccel: parsed.KIDNET_USE_X_ACCEL === '1',

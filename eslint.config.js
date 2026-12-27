@@ -8,5 +8,6 @@ export default tseslint.config(
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { files: ['**/*.{js,mjs}'], languageOptions: { globals: globals.node } },
+  { files: ['apps/minisites/**/*.js'], languageOptions: { globals: globals.browser } },
   { files: ['apps/portal/src/**/*.{ts,tsx}'], ...reactHooks.configs.flat.recommended },
 );

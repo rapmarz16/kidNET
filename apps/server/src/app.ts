@@ -63,6 +63,8 @@ const TRACKER_TICK_MS = 1_000;
 export interface BuildAppOptions extends Pick<FastifyServerOptions, 'logger'> {
   /** Replaces how the wall clock is set. By default this follows the configuration. */
   clockSync?: ClockSyncAdapter;
+  /** Optional extension hook for registering extra routes or WebSockets. */
+  extraRoutes?: (app: FastifyInstance, ctx: AppContext) => void;
 }
 
 /** Everything that stores or enforces identity and rules. */
@@ -87,7 +89,7 @@ function createServices(db: Database, clock: Clock, config: ServerConfig) {
 
 export async function buildApp(
   config: ServerConfig,
-  { clockSync, ...options }: BuildAppOptions = {},
+  { clockSync, extraRoutes, ...options }: BuildAppOptions = {},
 ): Promise<FastifyInstance> {
   const app = Fastify({
     ...options,
@@ -187,6 +189,7 @@ export async function buildApp(
     registerAppsRoutes(app, ctx);
     registerKiwixRoutes(app, ctx);
     registerSessionSocket(app, ctx);
+    extraRoutes?.(app, ctx);
     if (simulator) registerSimRoutes(app, simulator, ctx.acks, config.mockUsbDir, tick);
     return app;
   } catch (error) {

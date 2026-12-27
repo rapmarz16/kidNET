@@ -3,7 +3,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { FastifyInstance } from 'fastify';
 import { afterEach } from 'vitest';
-import { buildApp } from '../src/app.js';
+import { buildApp, type BuildAppOptions } from '../src/app.js';
 import { loadConfig } from '../src/config/index.js';
 
 const cleanups: Array<() => unknown> = [];
@@ -23,7 +23,10 @@ export function tempDir(): string {
   return dir;
 }
 
-export async function testApp(env: NodeJS.ProcessEnv = {}): Promise<FastifyInstance> {
+export async function testApp(
+  env: NodeJS.ProcessEnv = {},
+  options?: BuildAppOptions,
+): Promise<FastifyInstance> {
   const dir = tempDir();
   const app = await buildApp(
     loadConfig({
@@ -31,8 +34,10 @@ export async function testApp(env: NodeJS.ProcessEnv = {}): Promise<FastifyInsta
       KIDNET_MOCK_USB_DIR: join(dir, 'usb'),
       KIDNET_MOCK_LEASE_FILE: join(dir, 'dnsmasq.leases'),
       KIDNET_PACKS_DIR: join(dir, 'packs'),
+      KIDNET_CREATIONS_DIR: join(dir, 'creations'),
       ...env,
     }),
+    options,
   );
   onCleanup(() => app.close());
   return app;
