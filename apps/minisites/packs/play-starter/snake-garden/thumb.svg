@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Snake Garden">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#cdebb8"/>
+  <rect x="40" y="0" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="120" y="0" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="200" y="0" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="280" y="0" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="0" y="40" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="80" y="40" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="160" y="40" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="240" y="40" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="40" y="80" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="120" y="80" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="200" y="80" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="280" y="80" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="0" y="120" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="80" y="120" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="160" y="120" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="240" y="120" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="40" y="160" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="120" y="160" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="200" y="160" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <rect x="280" y="160" width="40" height="40" rx="0" fill="#bfe3a8"/>
+  <path d="M40 160h80v-80h80" fill="none" stroke="#7a4fc0" stroke-width="30" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="206" cy="80" r="19" fill="#6a3fb0"/>
+  <circle cx="212" cy="72" r="5" fill="#fff"/>
+  <circle cx="212" cy="88" r="5" fill="#fff"/>
+  <circle cx="214" cy="72" r="2.5" fill="#1d2b36"/>
+  <circle cx="214" cy="88" r="2.5" fill="#1d2b36"/>
+  <path d="M225 80h12l6-5M237 80l6 5" fill="none" stroke="#d7263d" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="276" cy="82" r="14" fill="#d7263d"/>
+  <path d="M276 68q2-10 9-11" fill="none" stroke="#5a3a1a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M280 64q10-8 16 0-8 7-16 0z" fill="#2a9d4a"/>
+</svg>

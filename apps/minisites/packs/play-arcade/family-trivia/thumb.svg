@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Family Trivia">
+  <rect width="320" height="200" fill="#6c4bb6"/>
+  <circle cx="40" cy="36" r="60" fill="#7d5cc6"/><circle cx="290" cy="180" r="76" fill="#7d5cc6"/>
+  <path d="M70 24h180a18 18 0 0 1 18 18v52a18 18 0 0 1-18 18h-70l-20 20-20-20H70a18 18 0 0 1-18-18V42a18 18 0 0 1 18-18z" fill="#fff"/>
+  <path d="M143 56c0-22 36-22 36 0 0 14-18 14-18 28" fill="none" stroke="#b8430a" stroke-width="9" stroke-linecap="round"/>
+  <circle cx="161" cy="99" r="5.500" fill="#b8430a"/>
+  <g stroke="#fff" stroke-width="4">
+    <rect x="28" y="142" width="58" height="40" rx="10" fill="#d1495b"/><rect x="97" y="142" width="58" height="40" rx="10" fill="#2478cc"/>
+    <rect x="166" y="142" width="58" height="40" rx="10" fill="#e09f1f"/><rect x="235" y="142" width="58" height="40" rx="10" fill="#2a9d4a"/>
+  </g>
+  <g fill="#fff"><path d="M57 151l12 20H45z"/><path d="M126 150l12 12-12 12-12-12z"/><circle cx="195" cy="162" r="10"/><rect x="254" y="152" width="20" height="20"/></g>
+</svg>

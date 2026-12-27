@@ -1,0 +1,137 @@
+.play {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.6rem;
+  width: min(60rem, 100%);
+  margin: 0 auto;
+  padding: 0.6rem 1rem 1rem;
+}
+
+.hud {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  width: min(36rem, 100%);
+  font-size: 1.15rem;
+}
+
+.hud button {
+  min-width: 48px;
+  padding: 0;
+}
+
+.hud-info {
+  flex: 1;
+  text-align: center;
+  font-weight: 650;
+}
+
+.stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+}
+
+.live {
+  min-height: 1.5em;
+  font-weight: 650;
+  text-align: center;
+}
+
+.live.only-read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+canvas {
+  display: block;
+  width: 100%;
+  width: min(100%, calc((100dvh - 13rem) * var(--ratio, 1)));
+  border-radius: 16px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.big {
+  min-height: 60px;
+  font-size: 1.25rem;
+}
+
+.final {
+  font-size: 2.8rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.final small {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.level[aria-pressed='true'],
+.cozy[aria-pressed='true'] {
+  border-color: var(--ink);
+  background: #ffe3a8;
+}
+
+.board {
+  display: grid;
+  gap: 0.6rem;
+}
+
+.board ol {
+  display: grid;
+  gap: 0.3rem;
+}
+
+.board li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.25rem 0.8rem;
+  border-left: 6px solid transparent;
+  border-radius: 8px;
+  background: var(--ground);
+}
+
+.cozy {
+  font-size: 0.95rem;
+}
+
+/* Games made of buttons. */
+.grid {
+  --columns: 4;
+  --rows: var(--columns);
+  display: grid;
+  gap: 8px;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  width: 100%;
+  width: min(100%, calc((100dvh - 14rem) * var(--columns) / var(--rows)), 44rem);
+  padding: 8px;
+  border-radius: 18px;
+  background: #cbb5a3;
+  touch-action: none;
+}
+
+.grid > * {
+  display: grid;
+  width: 100%;
+  min-width: 0;
+  min-height: 0;
+  aspect-ratio: 1;
+  padding: 0;
+  place-items: center;
+  border: 0;
+  border-radius: 12px;
+  font-size: clamp(1.2rem, 7vmin, 3.2rem);
+  font-weight: 800;
+  line-height: 1;
+}

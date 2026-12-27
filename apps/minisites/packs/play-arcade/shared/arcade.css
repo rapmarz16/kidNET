@@ -1,0 +1,381 @@
+.arcade {
+  display: grid;
+  flex: 1;
+  gap: 1rem;
+  align-content: start;
+  width: min(60rem, 100%);
+  margin: 0 auto;
+  padding: 1rem;
+}
+
+.picker,
+.lobby {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  width: min(34rem, 100%);
+  margin: 0 auto;
+  padding: 1.25rem;
+  border-radius: 22px;
+  text-align: center;
+  background: var(--surface);
+}
+
+/* After a match, "play again" comes before the final board. */
+.lobby {
+  order: -1;
+}
+
+.big {
+  min-height: 60px;
+  font-size: 1.2rem;
+}
+
+.rooms,
+.players {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.rooms li,
+.players li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 56px;
+  padding: 0.4rem 0.9rem;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  text-align: left;
+}
+
+.picker input {
+  width: 8.5rem;
+  text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+}
+
+.code {
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: 0.2em;
+  line-height: 1.1;
+}
+
+.stage {
+  display: grid;
+  gap: 0.8rem;
+}
+
+.toast {
+  position: fixed;
+  z-index: 25;
+  bottom: 1rem;
+  left: 50%;
+  max-width: calc(100% - 2rem);
+  padding: 0.7rem 1.2rem;
+  border-radius: 14px;
+  color: #fff;
+  background: #1d2b36;
+  transform: translateX(-50%);
+}
+
+.scores {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.scores li {
+  display: flex;
+  gap: 0.6rem;
+  padding: 0.3rem 0.8rem;
+  border: 3px solid var(--line);
+  border-radius: 999px;
+  background: var(--surface);
+}
+
+.scores .away {
+  opacity: 0.6;
+}
+
+.countdown {
+  height: 10px;
+  overflow: hidden;
+  border-radius: 5px;
+  background: var(--line);
+}
+
+.countdown-bar {
+  height: 100%;
+  background: var(--accent);
+}
+
+.status {
+  font-size: 1.15rem;
+  font-weight: 650;
+  text-align: center;
+}
+
+/* --- Draw & Guess --------------------------------------------------------------- */
+
+.draw {
+  display: grid;
+  gap: 0.75rem;
+  grid-template-columns: minmax(0, 1fr) minmax(14rem, 18rem);
+  align-items: start;
+}
+
+.paper {
+  display: block;
+  /* Leaves room for the bar, the word and the points. */
+  width: 100%;
+  width: min(100%, calc(100dvh - 18rem));
+  min-width: min(100%, 16rem);
+  aspect-ratio: 1;
+  margin: 0 auto;
+  border: 3px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.paper.can-draw {
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.word {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: clamp(1.3rem, 5vw, 2rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-align: center;
+  white-space: pre-wrap;
+}
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+}
+
+.swatch {
+  width: 48px;
+  padding: 0;
+  border-width: 3px;
+}
+
+.swatch[aria-pressed='true'],
+.brush[aria-pressed='true'] {
+  outline: 4px solid var(--ink);
+  outline-offset: 1px;
+}
+
+.brush {
+  width: 56px;
+  padding: 0;
+}
+
+.brush span {
+  display: block;
+  border-radius: 50%;
+  background: var(--ink);
+}
+
+.guesses {
+  display: grid;
+  gap: 0.35rem;
+  max-height: 40vh;
+  overflow-y: auto;
+}
+
+.guesses li {
+  padding: 0.25rem 0.7rem;
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+}
+
+.guesses .correct {
+  font-weight: 700;
+  color: #fff;
+  background: var(--good);
+}
+
+.guess-box {
+  display: flex;
+  gap: 0.4rem;
+}
+
+.guess-box input {
+  flex: 1;
+  min-width: 0;
+}
+
+.side {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+}
+
+@media (max-width: 720px) {
+  .draw {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .paper {
+    width: min(100%, calc(100dvh - 22rem));
+  }
+
+  .guesses {
+    max-height: 9rem;
+  }
+}
+
+/* --- Family Trivia -------------------------------------------------------------- */
+
+.question {
+  padding: 1rem;
+  border-radius: 18px;
+  font-size: clamp(1.25rem, 4vw, 1.8rem);
+  text-align: center;
+  text-wrap: balance;
+  background: var(--surface);
+}
+
+.choices {
+  display: grid;
+  gap: 0.7rem;
+  grid-template-columns: 1fr 1fr;
+}
+
+@media (max-width: 560px) {
+  .choices {
+    grid-template-columns: 1fr;
+  }
+}
+
+.choice {
+  justify-content: flex-start;
+  min-height: 72px;
+  border-width: 3px;
+  font-size: 1.15rem;
+  text-align: left;
+}
+
+.choice:disabled {
+  opacity: 1;
+}
+
+.choice .shape {
+  flex: none;
+  width: 2rem;
+  font-size: 1.4rem;
+  text-align: center;
+}
+
+.choice .pickers {
+  margin-left: auto;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.choice.picked {
+  border-color: var(--ink);
+  background: #fff3c9;
+}
+
+.choice.right {
+  border-color: var(--good);
+  color: #fff;
+  background: var(--good);
+}
+
+.choice.wrong {
+  opacity: 0.6;
+}
+
+/* --- Four in a Row -------------------------------------------------------------- */
+
+.four {
+  display: grid;
+  gap: 1.2%;
+  grid-template-columns: repeat(7, 1fr);
+  width: 100%;
+  width: min(100%, calc((100dvh - 13rem) * 7 / 6));
+  min-width: min(100%, 17rem);
+  margin: 0 auto;
+  padding: 2%;
+  border-radius: 20px;
+  background: #1f5fa8;
+}
+
+.four .column {
+  display: grid;
+  align-content: stretch;
+  justify-content: stretch;
+  gap: 4px;
+  min-height: 0;
+  padding: 2px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+}
+
+.four .column:disabled {
+  opacity: 1;
+}
+
+.four .column:not(:disabled):hover,
+.four .column:focus-visible {
+  background: rgb(255 255 255 / 25%);
+}
+
+.cell {
+  display: grid;
+  width: 100%;
+  aspect-ratio: 1;
+  place-items: center;
+  border-radius: 50%;
+  font-size: clamp(0.9rem, 4vw, 2rem);
+  line-height: 1;
+  color: rgb(0 0 0 / 55%);
+  background: #0f3c70;
+}
+
+.cell.d1 {
+  background: #ffd23f;
+}
+
+.cell.d2 {
+  background: #ff6b5e;
+}
+
+.cell.last {
+  animation: drop 0.35s ease-in;
+}
+
+.cell.win {
+  box-shadow: 0 0 0 5px #fff;
+}
+
+@keyframes drop {
+  from {
+    transform: translateY(-250%);
+  }
+}
+
+.turn-chip {
+  display: inline-block;
+  width: 1.4rem;
+  height: 1.4rem;
+  margin-right: 0.4rem;
+  border: 2px solid var(--ink);
+  border-radius: 50%;
+  vertical-align: -0.25rem;
+}

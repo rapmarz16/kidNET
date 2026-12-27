@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 200" role="img" aria-label="Math Blaster">
+  <rect x="0" y="0" width="320" height="200" rx="0" fill="#cfe9fb"/>
+  <rect x="0" y="0" width="320" height="46" rx="0" fill="#1d2b36"/>
+  <text x="160" y="34" font-family="system-ui, sans-serif" font-weight="800" font-size="30" text-anchor="middle" fill="#fff">3 + 4 = ?</text>
+  <path d="M50 146q8 18 0 42" fill="none" stroke="#4d606e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="50" cy="112" rx="31" ry="35" fill="#ff8fa3"/>
+  <text x="50" y="123" font-family="system-ui, sans-serif" font-weight="800" font-size="30" text-anchor="middle" fill="#1d2b36">6</text>
+  <path d="M124 138q8 18 0 42" fill="none" stroke="#4d606e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="124" cy="104" rx="31" ry="35" fill="#ffc27a"/>
+  <text x="124" y="115" font-family="system-ui, sans-serif" font-weight="800" font-size="30" text-anchor="middle" fill="#1d2b36">9</text>
+  <path d="M198 146q8 18 0 42" fill="none" stroke="#4d606e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="198" cy="112" rx="31" ry="35" fill="#95e0a4"/>
+  <text x="198" y="123" font-family="system-ui, sans-serif" font-weight="800" font-size="30" text-anchor="middle" fill="#1d2b36">7</text>
+  <path d="M272 138q8 18 0 42" fill="none" stroke="#4d606e" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <ellipse cx="272" cy="104" rx="31" ry="35" fill="#8fd0ff"/>
+  <text x="272" y="115" font-family="system-ui, sans-serif" font-weight="800" font-size="30" text-anchor="middle" fill="#1d2b36">5</text>
+  <path d="M230.0 66.0L232.9 74.0L241.4 74.3L234.8 79.5L237.1 87.7L230.0 83.0L222.9 87.7L225.2 79.5L218.6 74.3L227.1 74.0z" fill="#ffd23f"/>
+</svg>

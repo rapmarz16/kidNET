@@ -1,0 +1,528 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "slug": "ruffle-player",
+      "title": "Flash Player (Ruffle)",
+      "summary": "Plays classic Flash games safely inside the browser.",
+      "wing": "play",
+      "type": "ruffle_swf",
+      "genre": "retro_flash",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License or Apache License 2.0, at your option",
+      "attribution": "Ruffle LLC and Ruffle contributors",
+      "sourceUrl": "https://github.com/ruffle-rs/ruffle",
+      "approxSizeMb": 30,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/ruffle-rs/ruffle",
+        "commit": "fab4d943f96f5354a5c891f5957d590b0e62d012"
+      },
+      "notes": "Runtime for play-starter/runtimes/ruffle-player.html. Build web/packages/selfhosted and copy ruffle.js and its .wasm files to runtimes/engines/ruffle/. The shell was tried with the published @ruffle-rs/ruffle 0.8.0 package. Never bundle copyrighted .swf files: families bring their own by USB (Track B)."
+    },
+    {
+      "slug": "turbowarp-player",
+      "title": "Scratch Player (TurboWarp)",
+      "summary": "Runs Scratch projects quickly, without the internet.",
+      "wing": "play",
+      "type": "scratch_sb3",
+      "genre": "coding",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "GPL-3.0",
+      "license": "GNU General Public License v3.0, with parts from Scratch under BSD-3-Clause",
+      "attribution": "TurboWarp contributors; Scratch Foundation",
+      "sourceUrl": "https://github.com/TurboWarp/scratch-gui",
+      "approxSizeMb": 60,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/TurboWarp/scratch-gui",
+        "commit": "0c3d0c23fbfda3d69ee9301851c527ea52c9b436"
+      },
+      "notes": "Runtime for play-starter/runtimes/scratch-player.html. Build it and copy the output, including embed.html, to runtimes/engines/turbowarp/. The dependencies TurboWarp/scratch-vm and TurboWarp/scaffolding are MPL-2.0, which is not on the allowlist, so get that reviewed before redistributing a build. Scratch projects carry their own CC-BY-SA licenses."
+    },
+    {
+      "slug": "tic80-player",
+      "title": "TIC-80 Fantasy Console",
+      "summary": "A tiny make-believe console full of tiny games.",
+      "wing": "play",
+      "type": "tic80_cart",
+      "genre": "retro",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Vadim Grigoruk and TIC-80 contributors",
+      "sourceUrl": "https://github.com/nesbox/TIC-80",
+      "approxSizeMb": 10,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/nesbox/TIC-80",
+        "commit": "3f80fb39cdb07e1d4d71ec631edae0b6dc94dd21"
+      },
+      "notes": "Runtime for play-starter/runtimes/tic80-player.html. Build with Emscripten and copy tic80.js and tic80.wasm to runtimes/engines/tic80/. Cartridges have their own authors and licenses: audit every one, and never download from the online gallery at runtime."
+    },
+    {
+      "slug": "wasm4-player",
+      "title": "WASM-4 Fantasy Console",
+      "summary": "Four colours, one little screen and lots of small games.",
+      "wing": "play",
+      "type": "wasm4_cart",
+      "genre": "retro",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "ISC",
+      "license": "ISC License",
+      "attribution": "Bruno Garcia and WASM-4 contributors",
+      "sourceUrl": "https://github.com/aduros/wasm4",
+      "approxSizeMb": 2,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/aduros/wasm4",
+        "commit": "912008e790966f6302c95e352f465b602c5c6fd5"
+      },
+      "notes": "Runtime for play-starter/runtimes/wasm4-player.html. Build runtimes/web and copy the slim wasm4.js and wasm4.css to runtimes/engines/wasm4/. The shell was tried with the published wasm4 2.7.1 package. Online netplay cannot work here. Audit the license of every cartridge."
+    },
+    {
+      "slug": "classic-2048",
+      "title": "2048",
+      "summary": "The original number-joining puzzle.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Gabriele Cirulli",
+      "sourceUrl": "https://github.com/gabrielecirulli/2048",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/gabrielecirulli/2048",
+        "commit": "478b6ec346e3787f589e4af751378d06ded4cbbc"
+      },
+      "notes": "Plain HTML and JavaScript without a build. Remove the links and sharing buttons that lead to other sites. The bundled Clear Sans font has its own license."
+    },
+    {
+      "slug": "hextris",
+      "title": "Hextris",
+      "summary": "Turn the hexagon and match falling colours.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "GPL-3.0",
+      "license": "GNU General Public License v3.0",
+      "attribution": "Logan Engstrom, Garrett Finucane, Noah Moroze and Michael Yang",
+      "sourceUrl": "https://github.com/Hextris/hextris",
+      "approxSizeMb": 2,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/Hextris/hextris",
+        "commit": "3f4847dc8fd7dab3d1c87e6324b9159d92fbd396"
+      },
+      "notes": "GPL-3.0 or later: publish the changed source with the pack. Remove analytics, app store links, sharing buttons and the web font link."
+    },
+    {
+      "slug": "hexgl",
+      "title": "HexGL",
+      "summary": "Fast hover racing in 3D.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "racing",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "keyboard"
+      ],
+      "minAge": 10,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "standard",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Thibaut Despoulain (BKcore)",
+      "sourceUrl": "https://github.com/BKcore/HexGL",
+      "approxSizeMb": 30,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/BKcore/HexGL",
+        "commit": "6addc95a2fce3bf05f4d751823cc054c61a16d68"
+      },
+      "notes": "The README puts code and resources under MIT unless a file says otherwise, so check each asset. Needs a tablet or laptop with good WebGL."
+    },
+    {
+      "slug": "js13k-black-hole-square",
+      "title": "Black Hole Square",
+      "summary": "Tap the squares in the right order to clear the universe.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Quinten Clause",
+      "sourceUrl": "https://github.com/Quinten/black-hole-square",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/Quinten/black-hole-square",
+        "commit": "4a760a0f3d182c833e345937a0fe4b7704afd737"
+      },
+      "notes": "js13kGames 2021. Remove the web monetization check, which only unlocks bonus levels."
+    },
+    {
+      "slug": "js13k-offline-paradise",
+      "title": "Offline Paradise",
+      "summary": "A jumping adventure made in 13 kilobytes.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "platformer",
+      "executionModel": "client_static",
+      "inputModes": [
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Pim Schreurs",
+      "sourceUrl": "https://github.com/sirxemic/js13k-game",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/sirxemic/js13k-game",
+        "commit": "23d65ab6978d671919400079e94395c090f5806e"
+      },
+      "notes": "js13kGames 2018, theme \"Offline\". Build with npm before packing."
+    },
+    {
+      "slug": "js13k-onoff",
+      "title": "ONOFF",
+      "summary": "Switch between two worlds to jump past the spikes.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "platformer",
+      "executionModel": "client_static",
+      "inputModes": [
+        "keyboard"
+      ],
+      "minAge": 9,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Daniel Marino and Brad Dunbar",
+      "sourceUrl": "https://github.com/starzonmyarmz/js13k-2018",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/starzonmyarmz/js13k-2018",
+        "commit": "cb1e2e4615af6195aeb0dade06c08738511dd3b6"
+      },
+      "notes": "js13kGames 2018. Leave out the level editor."
+    },
+    {
+      "slug": "js13k-lost-robot",
+      "title": "Lost Robot",
+      "summary": "Steer a robot that has forgotten the way home.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Dennis Meckel",
+      "sourceUrl": "https://github.com/Rayne/js13k-lost-robot",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/Rayne/js13k-lost-robot",
+        "commit": "01b6e75c9bef6afc9e78236c8ccd66eff9225ba9"
+      },
+      "notes": "js13kGames 2019. Build from the main version, which adds touch controls."
+    },
+    {
+      "slug": "js13k-captain-callisto",
+      "title": "Captain Callisto",
+      "summary": "A small 3D space adventure with a jetpack.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "space",
+      "executionModel": "client_static",
+      "inputModes": [
+        "keyboard"
+      ],
+      "minAge": 9,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Cody Ebberson",
+      "sourceUrl": "https://github.com/codyebberson/js13k-callisto",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/codyebberson/js13k-callisto",
+        "commit": "43651f9a6b273b60f3cb382b93334fb8e7cbc348"
+      },
+      "notes": "js13kGames 2021. Needs WebGL 2. Build with npm before packing."
+    },
+    {
+      "slug": "js13k-elematter",
+      "title": "Elematter",
+      "summary": "Place towers and defend the path.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "strategy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "mouse"
+      ],
+      "minAge": 9,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Jack Rugile",
+      "sourceUrl": "https://github.com/jackrugile/elematter-js13k",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/jackrugile/elematter-js13k",
+        "commit": "b7c4c0a9e06446a9afacbd605ea1efb0ae3433ae"
+      },
+      "notes": "js13kGames 2014. Try it with touch before adding that input mode."
+    },
+    {
+      "slug": "js13k-radius-raid",
+      "title": "Radius Raid",
+      "summary": "A bright arcade space shooter.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "space",
+      "executionModel": "client_static",
+      "inputModes": [
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 10,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Jack Rugile",
+      "sourceUrl": "https://github.com/jackrugile/radius-raid-js13k",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/jackrugile/radius-raid-js13k",
+        "commit": "361ab5166570cfc8a29a4fc15c9afba566117b66"
+      },
+      "notes": "js13kGames 2013. Abstract shooting without people. Remove the links to other sites."
+    },
+    {
+      "slug": "flash-fruit-madness",
+      "title": "Fruit Madness",
+      "summary": "A panda in a flying saucer dodges waves of angry fruit.",
+      "wing": "play",
+      "type": "ruffle_swf",
+      "genre": "retro_flash",
+      "executionModel": "client_static",
+      "inputModes": [
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "standard",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Vladimir \"Leinstay\" Belyaev",
+      "sourceUrl": "https://github.com/leinstay/fruitmadness",
+      "approxSizeMb": 3,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/leinstay/fruitmadness",
+        "commit": "6efc34bf77af8d461eab3262d01a468f0be7f5cb"
+      },
+      "notes": "Track A: the author publishes FruitMadness.swf and its source under MIT. Its title screen was seen to load in Ruffle 0.8.0. Ask where the music came from, and play it through, before bundling."
+    },
+    {
+      "slug": "flash-minesweeper",
+      "title": "Flash Minesweeper",
+      "summary": "The careful clicking classic, made in ActionScript 3.",
+      "wing": "play",
+      "type": "ruffle_swf",
+      "genre": "retro_flash",
+      "executionModel": "client_static",
+      "inputModes": [
+        "mouse"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "standard",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Joe Esposito",
+      "sourceUrl": "https://github.com/joeyespo/minesweeper",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/joeyespo/minesweeper",
+        "commit": "81ba08b1488b43edffeb584d4c94acf28761a6e7"
+      },
+      "notes": "Track A: source and artwork under MIT. The repository has no built game .swf, so compile Minesweeper.as3proj first, then test it in Ruffle."
+    }
+  ]
+}
