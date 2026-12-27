@@ -1,0 +1,316 @@
+:root {
+  color-scheme: light;
+  --ink: #1d2b36;
+  --muted: #4d606e;
+  --ground: #eef4f5;
+  --surface: #ffffff;
+  --line: #c3d1d6;
+  --accent: #b8430a;
+  font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+  color: var(--ink);
+  background: var(--ground);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+}
+
+h1,
+h2,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 2rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1.25rem;
+  line-height: 1.3;
+}
+
+button,
+input,
+select {
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  font: inherit;
+  color: inherit;
+  background: var(--surface);
+}
+
+button {
+  cursor: pointer;
+}
+
+button:hover {
+  border-color: var(--ink);
+}
+
+button[aria-pressed='true'] {
+  color: #ffffff;
+  background: var(--ink);
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+:focus-visible {
+  outline: 3px solid #1f6fd1;
+  outline-offset: 2px;
+}
+
+[role='alert'] {
+  color: #a31919;
+}
+
+.primary {
+  min-height: 64px;
+  padding: 0 2.5rem;
+  border-color: var(--accent);
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #ffffff;
+  background: var(--accent);
+}
+
+.page {
+  display: grid;
+  gap: 1.5rem;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: 1.5rem 1rem;
+}
+
+.card {
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+  padding: 1.25rem;
+  border-radius: 16px;
+  background: var(--surface);
+}
+
+.home-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.home-header button {
+  margin-left: auto;
+}
+
+.banner {
+  display: grid;
+  gap: 0.25rem;
+  padding: 1rem 1.25rem;
+  border-left: 5px solid var(--accent);
+  border-radius: 14px;
+  background: var(--surface);
+}
+
+.banner-warn {
+  border-left-color: #c26d08;
+  background: #fff6e5;
+}
+
+.banner-grace {
+  border-left-color: #8c2d6e;
+  background: #f9eaf3;
+}
+
+.banner-locked {
+  border-left-color: #2f4b7c;
+  background: #e9eff8;
+}
+
+.wings {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.wing {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  min-height: 9rem;
+  padding: 1.25rem;
+  border-radius: 20px;
+}
+
+.wing h2 {
+  font-size: 1.5rem;
+}
+
+.wing-status {
+  align-self: end;
+  font-size: 0.9375rem;
+  color: var(--muted);
+}
+
+.wing-explore {
+  background: #cfe8d5;
+}
+
+.wing-learn {
+  background: #cfe1f5;
+}
+
+.wing-play {
+  background: #fbdcc4;
+}
+
+.wing-create {
+  background: #f3d3e2;
+}
+
+dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 1.25rem;
+  margin: 0;
+}
+
+dt {
+  color: var(--muted);
+}
+
+dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.welcome {
+  display: grid;
+  gap: 1rem;
+  justify-items: center;
+  padding-top: 2rem;
+  text-align: center;
+}
+
+.welcome .card {
+  width: 100%;
+  max-width: 32rem;
+  margin-top: 1.5rem;
+  text-align: left;
+}
+
+.lead {
+  font-size: 1.1875rem;
+  color: var(--muted);
+}
+
+pre {
+  width: 100%;
+  margin: 0;
+  padding: 0.75rem;
+  border-radius: 8px;
+  overflow-x: auto;
+  font-size: 0.875rem;
+  background: var(--ground);
+}
+
+.mono {
+  font-family: ui-monospace, Consolas, monospace;
+  font-size: 0.9375rem;
+  overflow-wrap: anywhere;
+}
+
+.sim {
+  max-width: 60rem;
+  margin: 0 auto 2rem;
+  padding: 0 1rem;
+}
+
+.sim summary {
+  display: flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 1rem;
+  border: 1px dashed var(--muted);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.sim summary::before {
+  content: '+';
+  width: 1.5rem;
+}
+
+.sim[open] summary::before {
+  content: '−';
+}
+
+.sim-body {
+  display: grid;
+  gap: 1rem;
+  padding-top: 1rem;
+}
+
+fieldset {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+legend {
+  padding: 0 0.5rem;
+  font-weight: 600;
+}
+
+label {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+label > input,
+label > select {
+  width: 100%;
+}
+
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem;
+}
+
+.usb {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.usb li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+}
+
+.usb-path {
+  align-self: center;
+}

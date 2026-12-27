@@ -1,0 +1,36 @@
+[Unit]
+Description=KidNet API and captive portal server
+After=network.target systemd-tmpfiles-setup.service
+Wants=dnsmasq.service
+
+[Service]
+User=kidnet
+Group=kidnet
+WorkingDirectory=/opt/kidnet/apps/server
+Environment=PATH=/usr/local/bin:/usr/bin:/bin
+Environment=NODE_ENV=production
+Environment=KIDNET_DEV_SIM=0
+Environment=KIDNET_HOST=127.0.0.1
+Environment=KIDNET_PORT=3000
+Environment=KIDNET_DB_PATH=/var/lib/kidnet/kidnet.db
+Environment=KIDNET_LEASE_FILE=/run/kidnet/dnsmasq.leases
+Environment=KIDNET_RESET_PIN_FILE=/var/lib/kidnet/reset-pin.trigger
+Environment=KIDNET_CLOCK_COMMAND=/opt/kidnet/system/pi-os/scripts/set-clock.sh
+EnvironmentFile=-/etc/kidnet/server.env
+ExecStartPre=+/opt/kidnet/system/pi-os/scripts/check-reset-pin.sh
+ExecStart=/usr/bin/env node dist/index.js
+Restart=on-failure
+RestartSec=3
+UMask=0027
+
+AmbientCapabilities=CAP_SYS_TIME
+CapabilityBoundingSet=CAP_SYS_TIME
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadWritePaths=/var/lib/kidnet /srv/kidnet
+ReadOnlyPaths=-/run/kidnet
+
+[Install]
+WantedBy=multi-user.target

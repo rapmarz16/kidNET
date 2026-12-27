@@ -1,0 +1,30 @@
+#!/usr/sbin/nft -f
+# KidNet air-gap firewall. Rendered by system/pi-os/install.sh; local edits are overwritten.
+flush ruleset
+
+table inet kidnet_filter {
+  chain forward {
+    # Nothing ever crosses between wlan0 and eth0.
+    type filter hook forward priority 0; policy drop;
+  }
+
+  chain input {
+    type filter hook input priority 0; policy drop;
+
+    iifname "lo" accept
+    ct state established,related accept
+    ct state invalid drop
+
+    # Kids' Wi-Fi: DNS, DHCP and the portal only. Phase 2 may add TCP 443 for optional local HTTPS.
+    iifname "wlan0" udp dport { 53, 67, 68 } accept
+    iifname "wlan0" tcp dport { 53, 80 } accept
+    iifname "wlan0" icmp type echo-request limit rate 5/second burst 10 packets accept
+
+    # Unsolicited eth0 traffic falls through to the drop policy.
+@KIDNET_ETH_SSH_RULE@
+  }
+
+  chain output {
+    type filter hook output priority 0; policy accept;
+  }
+}

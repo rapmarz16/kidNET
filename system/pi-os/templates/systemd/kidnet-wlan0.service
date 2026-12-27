@@ -1,0 +1,18 @@
+[Unit]
+Description=KidNet static address for the Wi-Fi access point
+# NetworkManager leaves wlan0 unmanaged, so nothing else assigns its address.
+Wants=sys-subsystem-net-devices-wlan0.device
+After=sys-subsystem-net-devices-wlan0.device systemd-rfkill.service NetworkManager.service
+Before=hostapd.service dnsmasq.service nginx.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/bin/env rfkill unblock wifi
+# Clears an address left over from when wlan0 was a client of a home network.
+ExecStart=/usr/bin/env ip -4 address flush dev wlan0
+ExecStart=/usr/bin/env ip link set wlan0 up
+ExecStart=/usr/bin/env ip address replace 10.42.0.1/24 dev wlan0
+
+[Install]
+WantedBy=multi-user.target

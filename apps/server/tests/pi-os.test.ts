@@ -1,0 +1,507 @@
+import { spawnSync } from 'node:child_process';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { NETWORK, PORTS, PORTAL_URL, WELCOME_URL } from '@kidnet/shared';
+import { describe, expect, it } from 'vitest';
+import { CONTENT_SECURITY_POLICY } from '../src/app.js';
+import { loadConfig } from '../src/config/index.js';
+import { tempDir } from './helpers.js';
+
+const PI_OS = fileURLToPath(new URL('../../../system/pi-os/', import.meta.url));
+const FILES = readdirSync(PI_OS, { recursive: true, encoding: 'utf8' })
+  .filter((name) => statSync(join(PI_OS, name)).isFile())
+  .map((name) => name.replaceAll('\\', '/'));
+const SCRIPTS = FILES.filter((name) => name.endsWith('.sh'));
+
+const read = (name: string) => readFileSync(join(PI_OS, name), 'utf8');
+/** Config lines without comments, indentation or blank lines. */
+const directives = (text: string) =>
+  text
+    .split('\n')
+    .map((line) => line.trim().replace(/\s+/g, ' '))
+    .filter((line) => line !== '' && !line.startsWith('#'));
+const template = (name: string) => directives(read(`templates/${name}`));
+
+const { gatewayIp, domain } = NETWORK;
+const SERVER = `127.0.0.1:${PORTS.server}`;
+
+describe('system/pi-os files', () => {
+  it('has the expected scripts', () => {
+    expect(SCRIPTS.sort()).toEqual([
+      'install.sh',
+      'scripts/check-reset-pin.sh',
+      'scripts/set-clock.sh',
+      'scripts/start-kiwix.sh',
+      'verify-airgap.sh',
+    ]);
+  });
+
+  it.each(FILES)('%s has LF line endings', (name) => {
+    expect(readFileSync(join(PI_OS, name)).includes('\r')).toBe(false);
+  });
+
+  it.each(SCRIPTS)('%s is a strict bash script', (name) => {
+    const text = read(name);
+    expect(text.startsWith('#!/usr/bin/env bash\n')).toBe(true);
+    expect(text).toMatch(/^set -euo pipefail$/m);
+  });
+
+  it('installs every template, and every template exists', () => {
+    const manifest = [...read('install.sh').matchAll(/^ {2}"([^|"]+)\|\/[^|"]+\|\d{4}"$/gm)];
+    const installed = manifest.map((match) => `templates/${match[1]}`);
+    expect(installed.sort()).toEqual(FILES.filter((name) => name.startsWith('templates/')).sort());
+  });
+
+  it('never runs hostapd -t, which starts the access point instead of testing its config', () => {
+    expect(directives(read('install.sh')).filter((line) => /\bhostapd -t/.test(line))).toEqual([]);
+  });
+
+  it('uses numeric nft output and verifies key air-gap invariants in verify-airgap.sh', () => {
+    const verify = read('verify-airgap.sh');
+    expect(verify).toContain('nft -n list chain inet kidnet_filter forward');
+    expect(verify).toContain('nft -n list chain inet kidnet_filter input');
+    expect(verify).not.toMatch(/\bnft list chain\b/);
+    expect(verify).toContain('ct state invalid drop');
+    expect(verify).toContain('net.ipv4.ip_nonlocal_bind=1');
+    expect(verify).toContain('clients3.google.com /gen_204 204');
+    expect(verify).toContain('DNSMASQ_EXCEPT="lo"');
+    expect(verify).toContain('IGNORE_RESOLVCONF=yes');
+  });
+
+  it('excludes dev artifacts in install.sh deploy and strips quotes from VERSION_CODENAME', () => {
+    const install = read('install.sh');
+    expect(install).toMatch(/VERSION_CODENAME=.*tr -d/);
+    expect(install).toContain('-name .dev-data -o -name coverage');
+    expect(install).toContain('--exclude=.dev-data --exclude=coverage');
+  });
+});
+
+describe('air gap', () => {
+  it('leaves only wlan0 unmanaged by NetworkManager', () => {
+    expect(template('NetworkManager/kidnet-unmanaged.conf')).toEqual([
+      '[keyfile]',
+      'unmanaged-devices=interface-name:wlan0',
+    ]);
+  });
+
+  it('disables forwarding and allows nonlocal bind in the kernel', () => {
+    expect(template('sysctl/99-kidnet-airgap.conf')).toEqual([
+      'net.ipv4.ip_forward = 0',
+      'net.ipv6.conf.all.forwarding = 0',
+      'net.ipv6.conf.default.forwarding = 0',
+      'net.ipv6.conf.wlan0.disable_ipv6 = 1',
+      'net.ipv4.conf.all.send_redirects = 0',
+      'net.ipv4.conf.wlan0.send_redirects = 0',
+      'net.ipv4.ip_nonlocal_bind = 1',
+    ]);
+  });
+
+  it('has exactly the intended firewall rules', () => {
+    expect(template('nftables/kidnet.nft.tmpl')).toEqual([
+      'flush ruleset',
+      'table inet kidnet_filter {',
+      'chain forward {',
+      'type filter hook forward priority 0; policy drop;',
+      '}',
+      'chain input {',
+      'type filter hook input priority 0; policy drop;',
+      'iifname "lo" accept',
+      'ct state established,related accept',
+      'ct state invalid drop',
+      'iifname "wlan0" udp dport { 53, 67, 68 } accept',
+      `iifname "wlan0" tcp dport { 53, ${PORTS.nginx} } accept`,
+      'iifname "wlan0" icmp type echo-request limit rate 5/second burst 10 packets accept',
+      '@KIDNET_ETH_SSH_RULE@',
+      '}',
+      'chain output {',
+      'type filter hook output priority 0; policy accept;',
+      '}',
+      '}',
+    ]);
+  });
+});
+
+describe('Wi-Fi services', () => {
+  it('configures hostapd for WPA2 with client isolation', () => {
+    expect(template('hostapd/hostapd.conf.tmpl')).toEqual(
+      expect.arrayContaining([
+        'interface=wlan0',
+        'driver=nl80211',
+        'country_code=@KIDNET_WIFI_COUNTRY@',
+        'ieee80211d=1',
+        'ssid=@KIDNET_SSID@',
+        'ignore_broadcast_ssid=0',
+        'wmm_enabled=1',
+        'auth_algs=1',
+        'wpa=2',
+        'wpa_key_mgmt=WPA-PSK',
+        'rsn_pairwise=CCMP',
+        'wpa_passphrase=@KIDNET_PSK@',
+        'ap_isolate=1',
+      ]),
+    );
+  });
+
+  it('configures dnsmasq from the shared network constants', () => {
+    const conf = template('dnsmasq/kidnet.conf');
+    expect(conf).toEqual(
+      expect.arrayContaining([
+        'interface=wlan0',
+        'bind-interfaces',
+        'no-resolv',
+        'no-poll',
+        `listen-address=${gatewayIp}`,
+        `dhcp-range=${NETWORK.dhcpPoolStart},${NETWORK.dhcpPoolEnd},255.255.255.0,12h`,
+        `dhcp-option=option:router,${gatewayIp}`,
+        `dhcp-option=option:dns-server,${gatewayIp}`,
+        `dhcp-option=114,${PORTAL_URL}/api/capport`,
+        'dhcp-leasefile=/run/kidnet/dnsmasq.leases',
+        `address=/#/${gatewayIp}`,
+      ]),
+    );
+    expect(conf).not.toContain('domain-needed');
+    expect(conf.filter((line) => line.startsWith('server='))).toEqual([]);
+  });
+
+  it('keeps dnsmasq off loopback and resolvconf in /etc/default/dnsmasq', () => {
+    expect(template('dnsmasq/default')).toEqual([
+      'ENABLED=1',
+      'CONFIG_DIR=/etc/dnsmasq.d,.dpkg-dist,.dpkg-old,.dpkg-new',
+      'DNSMASQ_EXCEPT="lo"',
+      'IGNORE_RESOLVCONF=yes',
+    ]);
+  });
+});
+
+describe('nginx', () => {
+  const text = read('templates/nginx/kidnet.conf');
+  const conf = template('nginx/kidnet.conf');
+
+  it('listens on the Wi-Fi address only and proxies only to kidnet-server', () => {
+    expect(conf.filter((line) => line.startsWith('listen '))).toEqual([
+      `listen ${gatewayIp}:${PORTS.nginx} default_server;`,
+    ]);
+    const targets = [...conf.join('\n').matchAll(/proxy_pass ([^;]+);/g)].map((match) => match[1]);
+    expect(new Set(targets)).toEqual(new Set([`http://${SERVER}`]));
+  });
+
+  it.each([
+    '/hotspot-detect.html',
+    '/generate_204',
+    '/gen_204',
+    '/connecttest.txt',
+    '/ncsi.txt',
+    '/canonical.html',
+  ])('proxies the %s probe for any host', (path) => {
+    expect(conf).toContain(`location = ${path} { proxy_pass http://${SERVER}; }`);
+  });
+
+  it('proxies the API and WebSockets with the real client address', () => {
+    expect(conf).toEqual(
+      expect.arrayContaining([
+        'location /api/ {',
+        'location /ws/ {',
+        'proxy_read_timeout 3600s;',
+        'proxy_set_header X-Real-IP $remote_addr;',
+        'proxy_set_header X-Forwarded-For $remote_addr;',
+        'proxy_set_header Upgrade $http_upgrade;',
+        'proxy_set_header Connection $kidnet_connection;',
+      ]),
+    );
+  });
+
+  it('serves the portal with the same security headers as kidnet-server', () => {
+    expect(conf).toEqual(
+      expect.arrayContaining([
+        'root /opt/kidnet/apps/portal/dist;',
+        `add_header Content-Security-Policy "${CONTENT_SECURITY_POLICY}" always;`,
+        'add_header Referrer-Policy "no-referrer" always;',
+        'add_header X-Content-Type-Options "nosniff" always;',
+      ]),
+    );
+  });
+
+  it('redirects foreign hosts and keeps packs internal and hardened', () => {
+    expect(conf).toEqual(
+      expect.arrayContaining(['default 1;', `.${domain} 0;`, `${gatewayIp} 0;`, `return 302 ${WELCOME_URL};`]),
+    );
+    expect(text).toMatch(
+      /location \/_internal\/packs\/ \{\s+internal;\s+alias \/srv\/kidnet\/packs\/;\s+autoindex off;\s+sendfile on;\s+tcp_nopush on;\s+add_header X-Content-Type-Options "nosniff" always;\s+\}/,
+    );
+  });
+});
+
+describe('systemd', () => {
+  it('assigns the gateway address before the services that need it', () => {
+    expect(template('systemd/kidnet-wlan0.service')).toEqual(
+      expect.arrayContaining([
+        'Type=oneshot',
+        'RemainAfterExit=yes',
+        'Before=hostapd.service dnsmasq.service nginx.service',
+        expect.stringMatching(/^After=sys-subsystem-net-devices-wlan0\.device\b/),
+        'ExecStart=/usr/bin/env rfkill unblock wifi',
+        `ExecStart=/usr/bin/env ip address replace ${NETWORK.subnetCidr} dev wlan0`,
+      ]),
+    );
+  });
+
+  it('orders hostapd, dnsmasq, and nginx after kidnet-wlan0 via systemd drop-ins', () => {
+    expect(template('systemd/hostapd-kidnet.conf')).toEqual([
+      '[Unit]',
+      'Requires=kidnet-wlan0.service',
+      'After=kidnet-wlan0.service',
+    ]);
+    expect(template('systemd/dnsmasq-kidnet.conf')).toEqual([
+      '[Unit]',
+      'Requires=kidnet-wlan0.service',
+      'After=kidnet-wlan0.service systemd-tmpfiles-setup.service',
+    ]);
+    expect(template('systemd/nginx-kidnet.conf')).toEqual([
+      '[Unit]',
+      'Requires=kidnet-wlan0.service',
+      'After=kidnet-wlan0.service',
+    ]);
+  });
+
+  it('runs kidnet-server hardened, on loopback, without the simulator', () => {
+    const unit = template('systemd/kidnet-server.service');
+    expect(unit).toEqual(
+      expect.arrayContaining([
+        'After=network.target systemd-tmpfiles-setup.service',
+        'Wants=dnsmasq.service',
+        'User=kidnet',
+        'EnvironmentFile=-/etc/kidnet/server.env',
+        'ExecStartPre=+/opt/kidnet/system/pi-os/scripts/check-reset-pin.sh',
+        'AmbientCapabilities=CAP_SYS_TIME',
+        'CapabilityBoundingSet=CAP_SYS_TIME',
+        'NoNewPrivileges=yes',
+        'ProtectSystem=strict',
+        'PrivateTmp=yes',
+        'ReadWritePaths=/var/lib/kidnet /srv/kidnet',
+        'ReadOnlyPaths=-/run/kidnet',
+      ]),
+    );
+    const env = Object.fromEntries(
+      unit
+        .filter((line) => line.startsWith('Environment='))
+        .map((line) => line.slice('Environment='.length).split('=') as [string, string]),
+    );
+    expect(env).toEqual({
+      PATH: '/usr/local/bin:/usr/bin:/bin',
+      NODE_ENV: 'production',
+      KIDNET_DEV_SIM: '0',
+      KIDNET_HOST: '127.0.0.1',
+      KIDNET_PORT: String(PORTS.server),
+      KIDNET_DB_PATH: '/var/lib/kidnet/kidnet.db',
+      KIDNET_LEASE_FILE: '/run/kidnet/dnsmasq.leases',
+      KIDNET_RESET_PIN_FILE: '/var/lib/kidnet/reset-pin.trigger',
+      KIDNET_CLOCK_COMMAND: '/opt/kidnet/system/pi-os/scripts/set-clock.sh',
+    });
+    expect(loadConfig(env)).toMatchObject({
+      devSim: false,
+      host: '127.0.0.1',
+      port: PORTS.server,
+      clockCommand: '/opt/kidnet/system/pi-os/scripts/set-clock.sh',
+    });
+  });
+
+  it('hands off /boot/firmware/KIDNET_RESET_PIN safely in check-reset-pin.sh', () => {
+    const script = read('scripts/check-reset-pin.sh');
+    expect(script).toContain('/boot/firmware/KIDNET_RESET_PIN');
+    expect(script).toContain('reset-pin.trigger');
+    expect(script).toContain('chown kidnet:kidnet');
+    expect(script).toContain('chmod 0600');
+    expect(script).toContain('rm -- "$BOOT_FLAG"');
+    expect(script).toContain('mv -f "$tmp" "$TRIGGER_FILE"');
+  });
+
+  it('validates UTC ISO-8601 and updates RTCs in set-clock.sh', () => {
+    const script = read('scripts/set-clock.sh');
+    expect(script).toContain(
+      "ISO_REGEX='^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(\\.[0-9]{1,3})?Z$'",
+    );
+    expect(script).toContain('date -u -s "$1"');
+    expect(script).toContain('hwclock -w');
+    expect(script).toContain('fake-hwclock save');
+  });
+
+  it('runs kiwix-serve on loopback and treats an empty library as success', () => {
+    const script = read('scripts/start-kiwix.sh');
+    expect(script).toContain(`--address=127.0.0.1 --port=${PORTS.kiwix}`);
+    expect(script).toMatch(/== 0\)\); then\n[^\n]+\n {2}exit 0/);
+    expect(template('systemd/kiwix-serve.service')).toEqual(
+      expect.arrayContaining(['User=kidnet', 'Restart=on-failure']),
+    );
+  });
+
+  it('shares the lease directory and caps the journal', () => {
+    expect(template('systemd/tmpfiles-kidnet.conf')).toEqual(['d /run/kidnet 2750 dnsmasq kidnet -']);
+    expect(template('systemd/journald-kidnet.conf')).toEqual([
+      '[Journal]',
+      'SystemMaxUse=64M',
+      'RuntimeMaxUse=32M',
+    ]);
+  });
+});
+
+// Git's bash on Windows, because plain `bash` there may be WSL.
+const BASH = process.platform === 'win32' ? 'C:/Program Files/Git/bin/bash.exe' : '/bin/bash';
+
+describe.skipIf(!existsSync(BASH))('install.sh --stage-dir', { timeout: 60_000 }, () => {
+  function stage(dir: string, env: Record<string, string> = {}, ...args: string[]) {
+    const inherited = Object.fromEntries(
+      Object.entries(process.env).filter(([name]) => !name.startsWith('KIDNET_')),
+    );
+    const result = spawnSync(BASH, [join(PI_OS, 'install.sh'), '--stage-dir', dir, ...args], {
+      env: { ...inherited, ...env },
+      encoding: 'utf8',
+    });
+    return { status: result.status, output: result.stdout + result.stderr };
+  }
+  const staged = (dir: string, path: string) => directives(readFileSync(join(dir, path), 'utf8'));
+  const hostapd = (dir: string) => staged(dir, 'etc/hostapd/hostapd.conf');
+  const SSH_RULE = 'iifname "eth0" tcp dport 22 accept';
+
+  it('renders defaults, then keeps the credentials until --reset-wifi', () => {
+    const dir = tempDir();
+    const first = stage(dir);
+    expect(first.output).toContain('Password:');
+    expect(first.status).toBe(0);
+    const before = hostapd(dir);
+    expect(before).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^ssid=KidNet-Setup-[0-9A-F]{4}$/),
+        expect.stringMatching(/^wpa_passphrase=[A-Za-z2-9]{16}$/),
+        'country_code=US',
+        'hw_mode=g',
+        'channel=6',
+      ]),
+    );
+    expect(staged(dir, 'etc/nftables.conf')).not.toContain(SSH_RULE);
+    expect(staged(dir, 'etc/kidnet/install.env')).toEqual(['KIDNET_ALLOW_ETH_SSH=0']);
+    expect(staged(dir, 'etc/default/dnsmasq')).toEqual(
+      expect.arrayContaining(['DNSMASQ_EXCEPT="lo"', 'IGNORE_RESOLVCONF=yes']),
+    );
+    expect(staged(dir, 'etc/systemd/system/hostapd.service.d/kidnet.conf')).toEqual(
+      expect.arrayContaining(['Requires=kidnet-wlan0.service', 'After=kidnet-wlan0.service']),
+    );
+    expect(staged(dir, 'etc/systemd/system/dnsmasq.service.d/kidnet.conf')).toEqual(
+      expect.arrayContaining([
+        'Requires=kidnet-wlan0.service',
+        'After=kidnet-wlan0.service systemd-tmpfiles-setup.service',
+      ]),
+    );
+    expect(staged(dir, 'etc/systemd/system/nginx.service.d/kidnet.conf')).toEqual(
+      expect.arrayContaining(['Requires=kidnet-wlan0.service', 'After=kidnet-wlan0.service']),
+    );
+    expect(existsSync(join(dir, 'opt/kidnet/system/pi-os/scripts/check-reset-pin.sh'))).toBe(true);
+    expect(existsSync(join(dir, 'opt/kidnet/system/pi-os/scripts/set-clock.sh'))).toBe(true);
+    const leftovers = readdirSync(dir, { recursive: true, encoding: 'utf8' })
+      .filter((name) => statSync(join(dir, name)).isFile() && !name.endsWith('.sh'))
+      .filter((name) => /@KIDNET_/.test(readFileSync(join(dir, name), 'utf8')));
+    expect(leftovers).toEqual([]);
+
+    const second = stage(dir);
+    expect(second.output).not.toContain('Password:');
+    expect(hostapd(dir)).toEqual(before);
+
+    expect(stage(dir, {}, '--reset-wifi').status).toBe(0);
+    expect(hostapd(dir)).not.toEqual(before);
+  });
+
+  it('persists KIDNET_ALLOW_ETH_SSH=1 across re-runs until explicitly disabled', () => {
+    const dir = tempDir();
+
+    const first = stage(dir, { KIDNET_ALLOW_ETH_SSH: '1' });
+    expect(first.status).toBe(0);
+    expect(staged(dir, 'etc/nftables.conf')).toContain(SSH_RULE);
+    expect(staged(dir, 'etc/kidnet/install.env')).toEqual(['KIDNET_ALLOW_ETH_SSH=1']);
+
+    // Re-running without KIDNET_ALLOW_ETH_SSH preserves SSH access and logs the saved choice.
+    const rerun = stage(dir);
+    expect(rerun.status).toBe(0);
+    expect(rerun.output).toContain('Keeping saved KIDNET_ALLOW_ETH_SSH=1');
+    expect(staged(dir, 'etc/nftables.conf')).toContain(SSH_RULE);
+    expect(staged(dir, 'etc/kidnet/install.env')).toEqual(['KIDNET_ALLOW_ETH_SSH=1']);
+
+    // Explicitly passing KIDNET_ALLOW_ETH_SSH=0 turns it back off and saves the override.
+    const disabled = stage(dir, { KIDNET_ALLOW_ETH_SSH: '0' });
+    expect(disabled.status).toBe(0);
+    expect(staged(dir, 'etc/nftables.conf')).not.toContain(SSH_RULE);
+    expect(staged(dir, 'etc/kidnet/install.env')).toEqual(['KIDNET_ALLOW_ETH_SSH=0']);
+
+    const afterDisable = stage(dir);
+    expect(afterDisable.status).toBe(0);
+    expect(staged(dir, 'etc/nftables.conf')).not.toContain(SSH_RULE);
+  });
+
+  it('copies special characters literally and applies the options', () => {
+    const dir = tempDir();
+    const ssid = 'A&/\\$|@KIDNET_PSK@';
+    const psk = 'p&a\\1/$HOME "x@KIDNET_SSID@';
+    const result = stage(dir, {
+      KIDNET_SETUP_SSID: ssid,
+      KIDNET_SETUP_PSK: psk,
+      KIDNET_WIFI_COUNTRY: 'DE',
+      KIDNET_WIFI_BAND: '5',
+      KIDNET_ALLOW_ETH_SSH: '1',
+    });
+    expect(result.status).toBe(0);
+    expect(hostapd(dir)).toEqual(
+      expect.arrayContaining([
+        `ssid=${ssid}`,
+        `wpa_passphrase=${psk}`,
+        'country_code=DE',
+        'hw_mode=a',
+        'channel=36',
+        'ieee80211ac=1',
+      ]),
+    );
+    expect(staged(dir, 'etc/nftables.conf')).toContain(SSH_RULE);
+  });
+
+  it.each<Record<string, string>>([
+    { KIDNET_SETUP_PSK: 'short' },
+    { KIDNET_SETUP_PSK: 'line one\nwpa=0' },
+    { KIDNET_SETUP_SSID: 'a\nap_isolate=0' },
+    { KIDNET_WIFI_COUNTRY: 'us' },
+    { KIDNET_WIFI_BAND: '6' },
+    { KIDNET_ALLOW_ETH_SSH: 'yes' },
+  ])('rejects %j', (env) => {
+    const dir = tempDir();
+    expect(stage(dir, env).status).toBe(1);
+    expect(readdirSync(dir)).toEqual([]);
+  });
+
+  it('writes nothing under --dry-run', () => {
+    const dir = tempDir();
+    expect(stage(dir, {}, '--dry-run').status).toBe(0);
+    expect(readdirSync(dir)).toEqual([]);
+  });
+});
+
+describe.skipIf(!existsSync(BASH))('pi-os bash scripts', () => {
+  it.each(SCRIPTS)('passes bash -n syntax check for %s', (name) => {
+    const result = spawnSync(BASH, ['-n', join(PI_OS, name)], { encoding: 'utf8' });
+    expect(result.status, result.stderr).toBe(0);
+  });
+
+  it.each<string[]>([
+    [],
+    ['2026-07-15T12:00:00Z', 'extra'],
+    ['2026-07-15'],
+    ['2026-07-15T12:00:00+02:00'],
+    ['2026-07-15T12:00:00.1234Z'],
+    ['--set=2026-07-15T12:00:00Z'],
+    ['2026-07-15T12:00:00Z; id'],
+    ['$(whoami)'],
+    ['2026-07-15T12:00:00Z\n$(id)'],
+  ])('set-clock.sh rejects invalid args %j', (...args) => {
+    const result = spawnSync(BASH, [join(PI_OS, 'scripts/set-clock.sh'), ...args], {
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('UTC ISO-8601');
+  });
+});

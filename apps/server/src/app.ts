@@ -1,0 +1,181 @@
+import websocket from '@fastify/websocket';
+import type { Database } from 'better-sqlite3';
+import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify';
+import { commandClockSync, virtualClockSync, type ClockSyncAdapter } from './admin/clock-sync.js';
+import { registerAdminRoutes } from './admin/routes.js';
+import { CaregiverStore } from './auth/caregivers.js';
+import { applyPhysicalReset } from './auth/physical-reset.js';
+import { loadSecretKey } from './auth/secret-key.js';
+import { SessionStore } from './auth/sessions.js';
+import { AckStore } from './capport/ack-store.js';
+import { identifyByConnection, type IdentifyClient } from './capport/client-identity.js';
+import { createDnsmasqIdentity } from './capport/dnsmasq-leases.js';
+import { registerCapportRoutes } from './capport/routes.js';
+import { systemClock, type Clock } from './clock.js';
+import type { ServerConfig } from './config/index.js';
+import type { AppContext } from './context.js';
+import { AuditLog } from './db/audit.js';
+import { DeviceStore } from './db/devices.js';
+import { openDatabase } from './db/index.js';
+import { ProfileStore } from './db/profiles.js';
+import { SystemConfig } from './db/system-config.js';
+import { registerErrorHandling } from './errors.js';
+import { PolicyService } from './policy/service.js';
+import { QuotaTracker } from './quota/tracker.js';
+import { registerAuthRoutes } from './routes/auth.js';
+import { registerBootstrapRoutes } from './routes/bootstrap.js';
+import { registerHealthRoute } from './routes/health.js';
+import { createSimIdentity } from './sim/identity.js';
+import { LeaseRegistry } from './sim/lease-registry.js';
+import { ensureMockUsbDir } from './sim/mock-usb.js';
+import { QuotaSimulator } from './sim/quota-sim.js';
+import { registerSimRoutes, type Simulator } from './sim/routes.js';
+import { VirtualClock } from './sim/virtual-clock.js';
+import { registerSessionSocket } from './ws/session.js';
+
+const PROD_CONNECT_SRC = "'self' ws://kid.net";
+const DEV_CONNECT_SRC =
+  "'self' ws://127.0.0.1:3000 ws://127.0.0.1:5173 ws://localhost:3000 ws://localhost:5173";
+
+export function buildContentSecurityPolicy(devSim: boolean): string {
+  return [
+    "default-src 'self'",
+    `connect-src ${devSim ? DEV_CONNECT_SRC : PROD_CONNECT_SRC}`,
+    "img-src 'self' data: blob:",
+    "media-src 'self' blob:",
+    "object-src 'none'",
+    "frame-ancestors 'self'",
+    "base-uri 'self'",
+    "form-action 'self'",
+  ].join('; ');
+}
+
+export const CONTENT_SECURITY_POLICY = buildContentSecurityPolicy(false);
+
+const MAX_WS_MESSAGE_BYTES = 64 * 1024;
+const TRACKER_TICK_MS = 1_000;
+
+export interface BuildAppOptions extends Pick<FastifyServerOptions, 'logger'> {
+  /** Replaces how the wall clock is set. By default this follows the configuration. */
+  clockSync?: ClockSyncAdapter;
+}
+
+/** Everything that stores or enforces identity and rules. */
+function createServices(db: Database, clock: Clock, secretKeyPath: string) {
+  const systemConfig = new SystemConfig(db, clock);
+  const profiles = new ProfileStore(db, clock);
+  const tracker = new QuotaTracker(db, clock, profiles, systemConfig);
+  return {
+    systemConfig,
+    profiles,
+    tracker,
+    audit: new AuditLog(db, clock),
+    devices: new DeviceStore(db, clock, systemConfig),
+    caregivers: new CaregiverStore(db, clock),
+    sessions: new SessionStore(db, clock, loadSecretKey(secretKeyPath), tracker),
+    policy: new PolicyService(db, clock, profiles, systemConfig),
+  };
+}
+
+export async function buildApp(
+  config: ServerConfig,
+  { clockSync, ...options }: BuildAppOptions = {},
+): Promise<FastifyInstance> {
+  const app = Fastify({
+    ...options,
+    // nginx on the same host supplies the client address; nobody else may.
+    trustProxy: 'loopback',
+  });
+  const { db, schemaVersion } = openDatabase(config.dbPath);
+  let tracker: QuotaTracker | undefined;
+  // Runs after open sockets are closed, so nothing can still be using the database.
+  app.addHook('onClose', () => {
+    try {
+      tracker?.close();
+    } finally {
+      db.close();
+    }
+  });
+
+  try {
+    let simulator: Simulator | null = null;
+    if (config.devSim) {
+      ensureMockUsbDir(config.mockUsbDir);
+      const clock = new VirtualClock();
+      simulator = {
+        clock,
+        leases: new LeaseRegistry(config.mockLeaseFile, clock),
+        quota: new QuotaSimulator(clock),
+      };
+    }
+    const clock = simulator?.clock ?? systemClock;
+    let identify: IdentifyClient = identifyByConnection;
+    if (simulator) identify = createSimIdentity(simulator.leases);
+    else if (config.leaseFile) identify = createDnsmasqIdentity(config.leaseFile, clock);
+    const services = createServices(db, clock, config.secretKeyPath);
+    const ctx: AppContext = {
+      ...services,
+      config,
+      db,
+      schemaVersion,
+      clock,
+      clockSync:
+        clockSync ??
+        (simulator
+          ? virtualClockSync(simulator.clock)
+          : config.clockCommand
+            ? commandClockSync(config.clockCommand)
+            : null),
+      acks: new AckStore(clock),
+      identify,
+      ...(simulator && { quotaSim: simulator.quota }),
+    };
+
+    try {
+      if (applyPhysicalReset(config.resetPinFile, ctx)) {
+        app.log.warn('Parent passcode cleared by the reset file on the boot partition');
+      }
+    } catch (error) {
+      app.log.error(error, `Passcode reset skipped: ${config.resetPinFile} could not be deleted`);
+    }
+    ctx.sessions.revokeExpired();
+    ctx.tracker.restore();
+    tracker = ctx.tracker;
+
+    const tick = (announce?: boolean) => {
+      ctx.tracker.tickAll(announce);
+      ctx.sessions.revokeExpired();
+    };
+    const ticker = setInterval(() => {
+      try {
+        tick();
+      } catch (error) {
+        app.log.error(error, 'quota tick failed');
+      }
+    }, TRACKER_TICK_MS);
+    ticker.unref();
+    app.addHook('preClose', async () => clearInterval(ticker));
+
+    const csp = buildContentSecurityPolicy(config.devSim);
+    app.addHook('onRequest', async (request, reply) => {
+      if (request.url.startsWith('/api/')) reply.header('cache-control', 'no-store');
+      reply.header('content-security-policy', csp);
+      reply.header('referrer-policy', 'no-referrer');
+      reply.header('x-content-type-options', 'nosniff');
+    });
+    registerErrorHandling(app);
+    await app.register(websocket, { options: { maxPayload: MAX_WS_MESSAGE_BYTES } });
+
+    registerHealthRoute(app, ctx);
+    registerCapportRoutes(app, ctx);
+    registerBootstrapRoutes(app, ctx);
+    registerAuthRoutes(app, ctx);
+    registerAdminRoutes(app, ctx);
+    registerSessionSocket(app, ctx);
+    if (simulator) registerSimRoutes(app, simulator, ctx.acks, config.mockUsbDir, tick);
+    return app;
+  } catch (error) {
+    await app.close();
+    throw error;
+  }
+}

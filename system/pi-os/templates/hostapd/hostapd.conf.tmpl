@@ -1,0 +1,19 @@
+# KidNet Wi-Fi access point. install.sh keeps this file on re-runs unless --reset-wifi is given.
+interface=wlan0
+driver=nl80211
+country_code=@KIDNET_WIFI_COUNTRY@
+ieee80211d=1
+ssid=@KIDNET_SSID@
+ignore_broadcast_ssid=0
+
+@KIDNET_BAND_BLOCK@
+wmm_enabled=1
+
+auth_algs=1
+wpa=2
+wpa_key_mgmt=WPA-PSK
+rsn_pairwise=CCMP
+wpa_passphrase=@KIDNET_PSK@
+
+# Devices on the Wi-Fi cannot reach each other directly.
+ap_isolate=1

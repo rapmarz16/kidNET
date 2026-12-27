@@ -1,0 +1,22 @@
+[Unit]
+Description=KidNet offline ZIM library (loopback only)
+After=network.target
+StartLimitIntervalSec=300
+StartLimitBurst=5
+
+[Service]
+User=kidnet
+Group=kidnet
+# Exits successfully when there are no ZIM files, which on-failure does not restart.
+ExecStart=/opt/kidnet/system/pi-os/scripts/start-kiwix.sh
+Restart=on-failure
+RestartSec=10
+
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+ReadOnlyPaths=/srv/kidnet/zims
+
+[Install]
+WantedBy=multi-user.target
