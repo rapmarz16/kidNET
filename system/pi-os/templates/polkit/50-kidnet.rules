@@ -1,0 +1,19 @@
+// kidnet-server has no root rights and cannot gain any (NoNewPrivileges). These are the only
+// system units it may control, through the scripts in /opt/kidnet/system/pi-os/scripts.
+polkit.addRule(function (action, subject) {
+  if (action.id !== 'org.freedesktop.systemd1.manage-units' || subject.user !== 'kidnet') {
+    return polkit.Result.NOT_HANDLED;
+  }
+  var unit = String(action.lookup('unit'));
+  var verb = String(action.lookup('verb'));
+  if (unit === 'kiwix-serve.service' && (verb === 'restart' || verb === 'reset-failed')) {
+    return polkit.Result.YES;
+  }
+  if (/^kidnet-usb-mount@sd[a-z]{1,2}[0-9]{0,3}\.service$/.test(unit) && verb === 'stop') {
+    return polkit.Result.YES;
+  }
+  if (/^kidnet-maintenance@(?:open-15|open-30|open-60|close)\.service$/.test(unit) && verb === 'start') {
+    return polkit.Result.YES;
+  }
+  return polkit.Result.NOT_HANDLED;
+});

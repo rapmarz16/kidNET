@@ -31,8 +31,12 @@ describe('system/pi-os files', () => {
     expect(SCRIPTS.sort()).toEqual([
       'install.sh',
       'scripts/check-reset-pin.sh',
+      'scripts/eject-usb.sh',
+      'scripts/maintenance-mode.sh',
+      'scripts/reload-kiwix.sh',
       'scripts/set-clock.sh',
       'scripts/start-kiwix.sh',
+      'scripts/usb-watcher.sh',
       'verify-airgap.sh',
     ]);
   });
@@ -205,7 +209,7 @@ describe('nginx', () => {
     expect(conf).toContain(`location = ${path} { proxy_pass http://${SERVER}; }`);
   });
 
-  it('proxies the API and WebSockets with the real client address, and raises the body limit for /api/creations only', () => {
+  it('proxies the API and WebSockets with the real client address, and raises the body limit only for creations and backups', () => {
     expect(conf).toEqual(
       expect.arrayContaining([
         'location /api/creations {',
@@ -220,7 +224,11 @@ describe('nginx', () => {
       ]),
     );
     expect(text).toMatch(/location \/api\/creations \{\s+client_max_body_size 4m;\s+proxy_pass http:\/\/127\.0\.0\.1:3000;\s+\}/);
-    expect(conf.filter((line) => line.startsWith('client_max_body_size'))).toEqual(['client_max_body_size 4m;']);
+    expect(conf.filter((line) => line.startsWith('client_max_body_size'))).toEqual([
+      'client_max_body_size 4m;',
+      'client_max_body_size 32m;',
+    ]);
+    expect(text).toMatch(/location \/api\/admin\/backup\/ \{\s+client_max_body_size 32m;/);
   });
 
   it('sends games and articles through kidnet-server, never straight from disk', () => {
@@ -299,7 +307,8 @@ describe('systemd', () => {
         'NoNewPrivileges=yes',
         'ProtectSystem=strict',
         'PrivateTmp=yes',
-        'ReadWritePaths=/var/lib/kidnet /srv/kidnet /srv/kidnet/creations',
+        'EnvironmentFile=-/etc/kidnet/install.env',
+        'ReadWritePaths=/srv/kidnet/packs /srv/kidnet/zims /srv/kidnet/creations /var/lib/kidnet',
         'ReadOnlyPaths=-/run/kidnet',
       ]),
     );
@@ -327,6 +336,11 @@ describe('systemd', () => {
       KIDNET_CREATIONS_DIR: '/srv/kidnet/creations',
       KIDNET_KIWIX_URL: `http://127.0.0.1:${PORTS.kiwix}`,
       KIDNET_USE_X_ACCEL: '1',
+      KIDNET_USB_ROOT: '/run/kidnet/usb',
+      KIDNET_ZIMS_DIR: '/srv/kidnet/zims',
+      KIDNET_USB_EJECT_COMMAND: '/opt/kidnet/system/pi-os/scripts/eject-usb.sh',
+      KIDNET_KIWIX_RELOAD_COMMAND: '/opt/kidnet/system/pi-os/scripts/reload-kiwix.sh',
+      KIDNET_MAINTENANCE_COMMAND: '/opt/kidnet/system/pi-os/scripts/maintenance-mode.sh',
     });
     expect(loadConfig(env)).toMatchObject({
       devSim: false,
@@ -335,6 +349,9 @@ describe('systemd', () => {
       clockCommand: '/opt/kidnet/system/pi-os/scripts/set-clock.sh',
       packsDir: resolve('/srv/kidnet/packs'),
       creationsDir: resolve('/srv/kidnet/creations'),
+      usbRoot: resolve('/run/kidnet/usb'),
+      zimsDir: resolve('/srv/kidnet/zims'),
+      ethInterface: 'eth0',
       kiwixUrl: `http://127.0.0.1:${PORTS.kiwix}`,
       useXAccel: true,
     });
@@ -377,6 +394,107 @@ describe('systemd', () => {
       'SystemMaxUse=64M',
       'RuntimeMaxUse=32M',
     ]);
+  });
+});
+
+describe('USB, maintenance and wear', () => {
+  it('hands only USB file systems to a unit that stops when the drive is gone', () => {
+    const [rule, ...rest] = template('udev/99-kidnet-usb.rules');
+    expect(rest).toEqual([]);
+    for (const part of [
+      'SUBSYSTEM=="block"',
+      'ENV{ID_BUS}=="usb"',
+      'ENV{ID_FS_TYPE}=="vfat|exfat|ext4"',
+      'TAG+="systemd"',
+      'ENV{SYSTEMD_WANTS}+="kidnet-usb-mount@%k.service"',
+    ]) {
+      expect(rule).toContain(part);
+    }
+    // udev kills long-running programs and mounts made by them stay invisible to services.
+    expect(rule).not.toContain('RUN');
+    const unit = template('systemd/kidnet-usb-mount@.service');
+    expect(unit).toEqual(
+      expect.arrayContaining([
+        'BindsTo=dev-%i.device',
+        'RemainAfterExit=yes',
+        'ExecStart=/opt/kidnet/system/pi-os/scripts/usb-watcher.sh mount %i',
+        'ExecStop=/opt/kidnet/system/pi-os/scripts/usb-watcher.sh unmount %i',
+      ]),
+    );
+    expect(unit.join('\n')).not.toMatch(/Protect|PrivateTmp|ReadOnlyPaths/);
+  });
+
+  it('mounts drives read-only without programs, setuid or devices', () => {
+    const script = read('scripts/usb-watcher.sh');
+    expect(script).toMatch(/^MOUNT_OPTIONS=ro,noexec,nosuid,nodev$/m);
+    expect(script).toContain('USB_ROOT=$RUN_DIR/usb');
+    expect(script).toContain('mount -t "$fstype" -o "$options" -- "$DEVICE" "$TARGET"');
+    expect(script).toContain('noload');
+    expect(script).not.toMatch(/\brw\b|remount/);
+  });
+
+  it('lets kidnet-server control only its own units', () => {
+    type Result = 'yes' | 'pass';
+    let rule: ((action: object, subject: object) => Result) | undefined;
+    const polkit = {
+      Result: { YES: 'yes', NOT_HANDLED: 'pass' },
+      addRule: (added: typeof rule) => (rule = added),
+    };
+    new Function('polkit', read('templates/polkit/50-kidnet.rules'))(polkit);
+    const ask = (unit: string, verb: string, user = 'kidnet', id = 'org.freedesktop.systemd1.manage-units') =>
+      rule!({ id, lookup: (key: string) => ({ unit, verb })[key] }, { user });
+
+    expect(ask('kiwix-serve.service', 'restart')).toBe('yes');
+    expect(ask('kidnet-usb-mount@sda1.service', 'stop')).toBe('yes');
+    expect(ask('kidnet-maintenance@open-30.service', 'start')).toBe('yes');
+    expect(ask('kidnet-maintenance@close.service', 'start')).toBe('yes');
+    for (const [unit, verb] of [
+      ['kiwix-serve.service', 'stop'],
+      ['nftables.service', 'stop'],
+      ['kidnet-usb-mount@sda1.service', 'start'],
+      ['kidnet-usb-mount@sda1.service.evil.service', 'stop'],
+      ['kidnet-maintenance@open-600.service', 'start'],
+      ['ssh.service', 'start'],
+    ] as const) {
+      expect(ask(unit, verb), `${verb} ${unit}`).toBe('pass');
+    }
+    expect(ask('kiwix-serve.service', 'restart', 'www-data')).toBe('pass');
+    expect(ask('kiwix-serve.service', 'restart', 'kidnet', 'org.freedesktop.login1.reboot')).toBe('pass');
+  });
+
+  it('opens only outgoing traffic of the appliance itself, for a time the kernel enforces', () => {
+    const script = read('scripts/maintenance-mode.sh');
+    expect(script).toContain('type filter hook output');
+    expect(script).not.toMatch(/hook (?:forward|input)|masquerade|ip_forward/);
+    expect(script).toContain('timeout ${MINUTES}m');
+    expect(script).toMatch(/oifname @open_uplink accept\n {4}drop\n/);
+    expect(script).toContain('open-15 | open-30 | open-60)');
+    expect(template('systemd/kidnet-maintenance@.service')).toEqual(
+      expect.arrayContaining([
+        'ExecStart=/opt/kidnet/system/pi-os/scripts/maintenance-mode.sh %i',
+        'CapabilityBoundingSet=CAP_NET_ADMIN',
+      ]),
+    );
+  });
+
+  it('checks wear, USB and maintenance in verify-airgap.sh', () => {
+    const verify = read('verify-airgap.sh');
+    for (const part of [
+      'journald_setting SystemMaxUse',
+      'findmnt -n -o FSTYPE --target /run/kidnet',
+      'access_log off;',
+      'MOUNT_OPTIONS=ro,noexec,nosuid,nodev',
+      'nft -n list table inet kidnet_maintenance',
+    ]) {
+      expect(verify).toContain(part);
+    }
+  });
+
+  it('installs polkit and reopens the uplink for its own downloads', () => {
+    const install = read('install.sh');
+    expect(install).toMatch(/^ {2}nginx .*\bpolkitd$/m);
+    expect(install).toMatch(/\n {2}open_uplink\n {2}install_packages\n/);
+    expect(install).toContain('udevadm control --reload');
   });
 });
 
@@ -446,7 +564,19 @@ describe.skipIf(!existsSync(BASH))('install.sh --stage-dir', { timeout: 60_000 }
     );
     expect(existsSync(join(dir, 'opt/kidnet/system/pi-os/scripts/check-reset-pin.sh'))).toBe(true);
     expect(existsSync(join(dir, 'opt/kidnet/system/pi-os/scripts/set-clock.sh'))).toBe(true);
+    for (const name of ['usb-watcher', 'eject-usb', 'maintenance-mode', 'reload-kiwix']) {
+      expect(existsSync(join(dir, `opt/kidnet/system/pi-os/scripts/${name}.sh`)), name).toBe(true);
+    }
+    for (const path of [
+      'etc/udev/rules.d/99-kidnet-usb.rules',
+      'etc/polkit-1/rules.d/50-kidnet.rules',
+      'etc/systemd/system/kidnet-usb-mount@.service',
+      'etc/systemd/system/kidnet-maintenance@.service',
+    ]) {
+      expect(existsSync(join(dir, path)), path).toBe(true);
+    }
     expect(existsSync(join(dir, 'srv/kidnet/creations'))).toBe(true);
+    expect(existsSync(join(dir, 'srv/kidnet/zims'))).toBe(true);
     for (const slug of ['create-studios', 'play-arcade', 'play-starter', 'explore-starter']) {
       expect(existsSync(join(dir, 'srv/kidnet/packs', slug, 'manifest.json')), slug).toBe(true);
     }
@@ -622,5 +752,32 @@ describe.skipIf(!existsSync(BASH))('pi-os bash scripts', () => {
     });
     expect(result.status).toBe(1);
     expect(result.stderr).toContain('UTC ISO-8601');
+  });
+
+  it.each<[script: string, ...args: string[]]>([
+    ['usb-watcher.sh'],
+    ['usb-watcher.sh', 'mount'],
+    ['usb-watcher.sh', 'format', 'sda1'],
+    ['usb-watcher.sh', 'mount', '../sda1'],
+    ['usb-watcher.sh', 'mount', 'mmcblk0p2'],
+    ['usb-watcher.sh', 'mount', 'sda1; id'],
+    ['usb-watcher.sh', 'unmount', 'sda1\n$(id)'],
+    ['eject-usb.sh'],
+    ['eject-usb.sh', 'sda1', 'sdb1'],
+    ['eject-usb.sh', '--help'],
+    ['eject-usb.sh', '../../etc'],
+    ['eject-usb.sh', 'sda1 kiwix-serve'],
+    ['reload-kiwix.sh', 'nginx'],
+    ['maintenance-mode.sh'],
+    ['maintenance-mode.sh', 'open'],
+    ['maintenance-mode.sh', 'open', '600'],
+    ['maintenance-mode.sh', 'open', '15; id'],
+    ['maintenance-mode.sh', 'open', '15', '30'],
+    ['maintenance-mode.sh', 'open-99'],
+    ['maintenance-mode.sh', 'close', 'now'],
+  ])('%s rejects invalid args %j %j', (script, ...args) => {
+    const result = spawnSync(BASH, [join(PI_OS, 'scripts', script), ...args], { encoding: 'utf8' });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('ERROR:');
   });
 });

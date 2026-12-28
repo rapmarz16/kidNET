@@ -1,69 +1,102 @@
-import { existsSync, mkdirSync, writeFileSync } from 'node:fs';
-import { lstat, readdir, realpath } from 'node:fs/promises';
-import { extname, join, relative, isAbsolute, sep } from 'node:path';
-import { USB_FILE_KINDS, isSafeRelativePath, type UsbEntry, type UsbFileKind, type UsbListing } from '@kidnet/shared';
-import { ApiError } from '../errors.js';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { crc32 } from 'node:zlib';
+import { buildPack } from '@kidnet/pack-builder';
+import type { UsbListing } from '@kidnet/shared';
+import { listFolder } from '../usb/files.js';
 
-/** Creates the folder with placeholder files on first run. An existing folder is never touched. */
-export function ensureMockUsbDir(root: string): void {
+/**
+ * Creates the folder with small samples on first run, each just real enough to pass the importer's
+ * checks. An existing folder is never touched.
+ */
+export async function ensureMockUsbDir(root: string): Promise<void> {
   if (existsSync(root)) return;
   mkdirSync(join(root, 'games'), { recursive: true });
-  const samples = [
-    'starter-pack-1.0.0.kidpack',
-    'vikidia_en_sample.zim',
-    'games/classic.swf',
-    'games/maze.sb3',
-    'games/cart.tic',
-    'games/micro.wasm',
-  ];
-  for (const sample of samples) {
-    writeFileSync(join(root, sample), 'Placeholder for the KidNet dev simulator. Not real content.\n');
-  }
+  const samples: Record<string, Buffer> = {
+    'vikidia_en_sample.zim': Buffer.concat([Buffer.from('ZIM\x04', 'latin1'), Buffer.alloc(76)]),
+    'games/classic.swf': emptyMovie(),
+    'games/maze.sb3': storedZip('project.json', JSON.stringify({ targets: [], monitors: [], extensions: [], meta: { semver: '3.0.0' } })),
+    'games/cart.tic': codeCart('function TIC() cls(2) print("KidNet", 100, 64) end'),
+    'games/micro.wasm': Buffer.from('0061736d01000000', 'hex'),
+  };
+  for (const [path, content] of Object.entries(samples)) writeFileSync(join(root, path), content);
+  await writeSamplePack(root);
 }
 
-/** Lists one folder of the mock USB drive. Links are skipped, and nothing outside `root` is readable. */
-export async function listMockUsb(root: string, path = ''): Promise<UsbListing> {
-  if (path !== '' && !isSafeRelativePath(path)) {
-    throw new ApiError(400, 'unsafe_path', 'Path must stay inside the USB drive');
-  }
-  const directory = await resolveInside(root, path);
-
-  const entries: UsbEntry[] = [];
-  for (const dirent of await readdir(directory, { withFileTypes: true })) {
-    const isDirectory = dirent.isDirectory();
-    if ((!isDirectory && !dirent.isFile()) || !isSafeRelativePath(dirent.name)) continue;
-    entries.push({
-      name: dirent.name,
-      path: path === '' ? dirent.name : `${path}/${dirent.name}`,
-      type: isDirectory ? 'directory' : 'file',
-      sizeBytes: isDirectory ? 0 : (await lstat(join(directory, dirent.name))).size,
-      contentKind: isDirectory ? null : detectKind(dirent.name),
-    });
-  }
-  entries.sort((a, b) => a.type.localeCompare(b.type) || a.name.localeCompare(b.name));
-  return { path, entries };
+/** One black frame. */
+function emptyMovie(): Buffer {
+  const movie = Buffer.from('46575306110000000000' + '0c0100' + '40000000', 'hex');
+  movie.writeUInt32LE(movie.length, 4);
+  return movie;
 }
 
-async function resolveInside(root: string, path: string): Promise<string> {
-  const notFound = new ApiError(404, 'usb_path_not_found', 'No such folder on the USB drive');
-  let realRoot: string;
-  let target: string;
+/** A TIC-80 cartridge with a single code chunk. */
+function codeCart(code: string): Buffer {
+  const header = Buffer.from([5, 0, 0, 0]);
+  header.writeUInt16LE(code.length, 1);
+  return Buffer.concat([header, Buffer.from(code)]);
+}
+
+/** A ZIP archive with one uncompressed file. */
+function storedZip(name: string, text: string): Buffer {
+  const data = Buffer.from(text);
+  const shared = Buffer.alloc(26);
+  shared.writeUInt16LE(20, 0);
+  shared.writeUInt32LE(crc32(data), 10);
+  shared.writeUInt32LE(data.length, 14);
+  shared.writeUInt32LE(data.length, 18);
+  shared.writeUInt16LE(name.length, 22);
+  const local = Buffer.concat([Buffer.from('504b0304', 'hex'), shared, Buffer.from(name), data]);
+  const central = Buffer.concat([Buffer.from('504b01021400', 'hex'), shared, Buffer.alloc(14), Buffer.from(name)]);
+  const end = Buffer.alloc(22);
+  end.write('504b0506', 'hex');
+  end.writeUInt16LE(1, 8);
+  end.writeUInt16LE(1, 10);
+  end.writeUInt32LE(central.length, 12);
+  end.writeUInt32LE(local.length, 16);
+  return Buffer.concat([local, central, end]);
+}
+
+async function writeSamplePack(root: string): Promise<void> {
+  const source = mkdtempSync(join(tmpdir(), 'kidnet-sample-'));
   try {
-    realRoot = await realpath(root);
-    // Resolving links before the containment check catches a linked parent folder.
-    target = await realpath(join(realRoot, path));
-    if (!(await lstat(target)).isDirectory()) throw notFound;
-  } catch {
-    throw notFound;
+    const manifest = {
+      schemaVersion: 1,
+      pack: { slug: 'starter-pack', title: 'Sample USB Pack', version: '1.0.0', license: 'MIT', attribution: 'KidNet' },
+      items: [
+        {
+          slug: 'sample-hello',
+          title: 'Hello from USB',
+          summary: 'A tiny page that shows a USB pack was installed.',
+          wing: 'explore',
+          type: 'minisite',
+          executionModel: 'client_static',
+          inputModes: ['touch', 'mouse'],
+          minAge: 4,
+          maxAge: 18,
+          ageTiers: [1, 2, 3, 4],
+          accessLevelDefault: 'guided',
+          entryPath: 'hello/index.html',
+          licenseSpdx: 'MIT',
+          license: 'MIT License',
+          attribution: 'KidNet',
+        },
+      ],
+    };
+    mkdirSync(join(source, 'hello'));
+    writeFileSync(join(source, 'manifest.json'), JSON.stringify(manifest));
+    writeFileSync(
+      join(source, 'hello', 'index.html'),
+      '<!doctype html><html lang="en"><meta charset="utf-8"><title>Hello</title><h1>Hello from a USB pack!</h1></html>\n',
+    );
+    await buildPack(source, root);
+  } finally {
+    rmSync(source, { recursive: true, force: true, maxRetries: 3 });
   }
-  const inside = relative(realRoot, target);
-  if (inside === '..' || inside.startsWith(`..${sep}`) || isAbsolute(inside)) {
-    throw new ApiError(400, 'unsafe_path', 'Path must stay inside the USB drive');
-  }
-  return target;
 }
 
-function detectKind(name: string): UsbFileKind | null {
-  const extension = extname(name).slice(1).toLowerCase();
-  return USB_FILE_KINDS.find((kind) => kind === extension) ?? null;
+/** Lists one folder of the mock USB drive, by the same rules as a real one. */
+export async function listMockUsb(root: string, path = ''): Promise<UsbListing> {
+  return { path, entries: await listFolder(root, path) };
 }

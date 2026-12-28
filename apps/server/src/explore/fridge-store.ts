@@ -76,7 +76,7 @@ export function clampPosition(position: FridgePosition): FridgePosition {
   };
 }
 
-function cleanPayload(kind: FridgeItem['kind'], payload: Record<string, unknown>): Record<string, unknown> {
+export function cleanPayload(kind: FridgeItem['kind'], payload: Record<string, unknown>): Record<string, unknown> {
   if (Buffer.byteLength(JSON.stringify(payload)) > MAX_PAYLOAD_BYTES) {
     throw new ApiError(413, 'payload_too_large', 'That is too big for the fridge');
   }

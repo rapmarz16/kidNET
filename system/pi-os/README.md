@@ -10,6 +10,10 @@ Turns a **Raspberry Pi 4/5**, **Radxa ROCK Pi 4B Plus**, **Raspberry Pi 3B**, or
 | `scripts/start-kiwix.sh` | Starts `kiwix-serve`, or exits cleanly when there are no ZIM files. |
 | `scripts/check-reset-pin.sh` | Hands off `/boot/firmware/KIDNET_RESET_PIN` or `/boot/KIDNET_RESET_PIN` to `kidnet-server` as a `kidnet`-owned trigger file. |
 | `scripts/set-clock.sh` | Sets the UTC wall clock from a validated ISO-8601 timestamp and updates RTCs if present. |
+| `scripts/usb-watcher.sh` | Mounts and unmounts USB partitions read-only under `/run/kidnet/usb/<device>`. Started by `udev` through `kidnet-usb-mount@.service`. |
+| `scripts/eject-usb.sh` | Unmounts one USB drive for **Safely Eject**. |
+| `scripts/maintenance-mode.sh` | Opens the appliance's own Ethernet uplink for 15, 30 or 60 minutes, or closes it. |
+| `scripts/reload-kiwix.sh` | Restarts `kiwix-serve` after a ZIM file is added. |
 
 ## 1. Prepare Your Hardware
 
@@ -112,6 +116,60 @@ sudo /opt/kidnet/system/pi-os/verify-airgap.sh
 
 Every line should say `PASS`. `kiwix-serve` has nothing to serve until ZIM files are added, which is reported as a `NOTE`.
 
+It also checks SD-card and eMMC wear settings, the read-only USB rule, and that maintenance mode cannot reach the kids' network. Then work through [section 5](#5-hardware-verification-qa-01-to-qa-12) with real devices.
+
+## 4. USB, Maintenance and Backups
+
+### USB drives
+
+Plug in a FAT32, exFAT or ext4 drive and open `http://kid.net/parent` → **USB Packs & Maintenance**.
+
+- `udev` starts `kidnet-usb-mount@<device>.service`, which mounts each partition `ro,noexec,nosuid,nodev` under `/run/kidnet/usb/<device>`. KidNet never writes to a drive. On ext4, only files that everyone may read can be imported.
+- A disk that KidNet itself runs from, such as a USB SSD, is recognised and left alone.
+- Pulling a drive out unmounts it. **Safely Eject** does the same first.
+
+| On the drive | Installed as |
+| :--- | :--- |
+| `.kidpack` | `/srv/kidnet/packs/<slug>/`, after the archive, checksums, licenses, executables and external links are checked. Built-in packs cannot be replaced. |
+| `.zim` | `/srv/kidnet/zims/<name>.zim`, plus a small pack `zim-<name>`. `kiwix-serve` is restarted. |
+| `.swf`, `.sb3`, `.tic`, `.wasm` | Added to `/srv/kidnet/packs/byo-<kind>/`. Importing the same file again updates it. |
+
+The players for these games need their engines in `play-starter/runtimes/engines/<name>/` (see `tools/pack-builder/play-sources.lock.json`). Put them in the source checkout before running `install.sh`, because the installer replaces built-in packs. Each import copies the engine, so games imported earlier need one more import to pick up a new engine.
+
+### Ethernet maintenance
+
+The kids' network is never routed anywhere. Separately, **the appliance itself can only start connections over `KIDNET_ETH_IF` during a maintenance window**. `kidnet-server` closes the uplink whenever it starts. SSH into the box still works with `KIDNET_ALLOW_ETH_SSH=1`.
+
+- A parent opens a window for 15, 30 or 60 minutes in the dashboard. It closes when the time is over, when the parent taps **Close Now**, or when the cable has been unplugged for 10 seconds.
+- The firewall entry has a timeout of its own, so the window ends even if `kidnet-server` has stopped.
+- Closing also cuts downloads that are still running.
+
+For `apt` or `git` over SSH, open a window first. The dashboard does not show windows opened this way:
+
+```bash
+sudo /opt/kidnet/system/pi-os/scripts/maintenance-mode.sh open 30
+sudo apt-get update && sudo apt-get upgrade
+sudo /opt/kidnet/system/pi-os/scripts/maintenance-mode.sh close
+```
+
+`install.sh` opens the uplink for its own downloads. Time servers cannot be reached while the uplink is closed, so use the dashboard to correct the clock.
+
+`kidnet-server` has no root rights. `/etc/polkit-1/rules.d/50-kidnet.rules` lets it stop USB mounts, restart `kiwix-serve` and start maintenance windows, and nothing else.
+
+### Backup and restore
+
+**Backup** downloads one JSON file with settings, child profiles, devices, per-child rules, favorites, the fridge, the newspaper and high scores. **Restore** checks its SHA-256 checksum and contents, then applies all of it or none.
+
+- Caregiver passcodes and secret keys are never included. Hashes of the children's 4-digit PINs are, and those are easy to guess from the file. **Keep backups private.**
+- The checksum finds damage. It does not prove who made the file.
+- Restoring signs every child out and keeps the parent signed in. Children, devices and creative work added since the backup are kept.
+- Drawings and other Create Wing projects are files in `/srv/kidnet/creations`, and packs are in `/srv/kidnet/packs` and `/srv/kidnet/zims`. Copy those folders separately.
+- Rules, favorites and scores for a pack that is not installed are skipped. Install the packs first, then restore.
+
+## 5. Hardware Verification (QA-01 to QA-12)
+
+Run these on the real device before trusting it. `docs/05-implementation-plan.md` has the full pass criteria.
+
 ### QA-01: air gap, from a laptop on the KidNet Wi-Fi
 
 Leave the Pi's Ethernet connected to a router with internet access. Turn off the laptop's other connections.
@@ -128,6 +186,8 @@ nc -vz -w 5 10.42.0.1 22                            # times out
 curl -m 5 http://10.42.0.1/api/health               # works
 ```
 
+Repeat all of it while a maintenance window is open. The results must be the same.
+
 To confirm nothing leaks, run `sudo tcpdump -ni eth0 net 10.42.0.0/24` on the Pi at the same time (`sudo apt-get install tcpdump`). It must stay silent.
 
 ### QA-02: captive portal, on iOS, Android, Windows 11 and macOS
@@ -135,6 +195,58 @@ To confirm nothing leaks, run `sudo tcpdump -ni eth0 net 10.42.0.0/24` on the Pi
 1. Forget the network, then join it. The welcome page should open by itself.
 2. Tap **Enter KidNet**. The sign-in window should close or offer **Done**, and `http://kid.net` should open in the normal browser.
 3. Leave the device idle for 10 minutes. It should still be on the KidNet Wi-Fi.
+
+### QA-03: client isolation and multiplayer
+
+Join two devices. `ping` from one to the other must fail. Then play *Four-in-a-Row* between them.
+
+### QA-04: age gates and quotas
+
+Signed in as a Tier 1 child, open `/apps/<tier-3 slug>/` and `/kiwix/content/<blocked zim>/` directly. Both must answer `403`, and so must any game once the daily time is used up.
+
+### QA-05: time limits, idle and grace
+
+Play, then leave the tablet alone for 6 minutes: the timer stops after 5. Continue in Paint Studio until the time runs out: warnings appear at 10, 5 and 1 minutes, and the drawing is saved after 2 minutes of grace.
+
+### QA-06: changing Wi-Fi addresses
+
+Bind a tablet that has its private Wi-Fi address turned off, then turn it on and join again. The child is asked for a PIN, or for approval under `approval_required`.
+
+### QA-07: power loss and clock drift
+
+Pull the power while a child is playing, and again while a pack is being imported. After each restart:
+
+```bash
+sudo -u kidnet sqlite3 /var/lib/kidnet/kidnet.db 'PRAGMA integrity_check;'   # ok
+sudo ls -A /srv/kidnet/packs /srv/kidnet/zims                                # no .usb-* folders
+```
+
+At most 30 seconds of play time may be lost. A board without a clock battery shows the drift warning in `/parent`, and one tap corrects it.
+
+### QA-08: four devices at once
+
+For 30 minutes: two devices search and read ZIM libraries, one paints, one plays. Watch `/api/admin/system/health` (temperature, memory) and `journalctl -k | grep -i oom`, which must stay empty.
+
+### QA-09: USB safety
+
+Prepare a drive with a valid `.kidpack`, one with a changed file, one with a `../` path, one that loads a script from the internet, and one that contains a `.sh` file. Only the first may install. Check the mount while the drive is plugged in, then eject it:
+
+```bash
+findmnt -rn -o TARGET,FSTYPE,OPTIONS | grep /run/kidnet/usb   # ro,nosuid,nodev,noexec
+systemctl status 'kidnet-usb-mount@*'
+```
+
+### QA-10: forgotten passcode
+
+Create an empty `KIDNET_RESET_PIN` file on the boot partition and restart. `/parent` asks for a new passcode, the file is gone, and all children, creations and packs are still there.
+
+### QA-11: hundreds of games
+
+Install 500 or more titles. Filter by **Touch Friendly** and play on four devices. `top` should show the processor nearly idle, because `nginx` sends the files and the tablets do the work.
+
+### QA-12: licenses
+
+`npx vitest run --project tools/pack-builder` in the source checkout covers the accepted and rejected licenses. On the device, check that the Credits page lists every installed pack.
 
 ## Troubleshooting
 
@@ -146,4 +258,6 @@ sudo nft list ruleset
 
 - **No Wi-Fi network appears:** check the country code, and try `KIDNET_WIFI_BAND=2.4` with `--reset-wifi`.
 - **Lost the password:** `sudo grep -E '^(ssid|wpa_passphrase)=' /etc/hostapd/hostapd.conf`
-- **Added a ZIM file:** put it in `/srv/kidnet/zims`, readable by the `kidnet` user, then `sudo systemctl restart kiwix-serve`.
+- **A USB drive does not appear:** `systemctl status 'kidnet-usb-mount@*'` and `lsblk -f`. It must be FAT32, exFAT or ext4. A drive that was already plugged in during installation must be plugged in again.
+- **Ejecting or maintenance fails:** `journalctl -u polkit -u 'kidnet-maintenance@*' -b`
+- **`apt` cannot connect:** open a maintenance window first (section 4).

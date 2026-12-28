@@ -15,7 +15,7 @@ NODE_SHA256_ARM64=c43161714546e5d65752727747aa2cec49248b03429bc26d406a8c1b097cee
 NODE_SHA256_X64=041b90ba23e6cdf953295aa9eb437e4eba1e161eb492d52b63c1860ae428a463   # linux-x64.tar.gz
 
 BASE_PACKAGES=(
-  nginx dnsmasq nftables kiwix-tools fake-hwclock sqlite3 ca-certificates curl
+  nginx dnsmasq nftables kiwix-tools fake-hwclock sqlite3 ca-certificates curl polkitd
 )
 WIFI_PACKAGES=(
   hostapd rfkill wireless-regdb iw
@@ -49,6 +49,10 @@ FILES=(
   "systemd/nginx-kidnet.conf|/etc/systemd/system/nginx.service.d/kidnet.conf|0644"
   "systemd/kidnet-server.service|/etc/systemd/system/kidnet-server.service|0644"
   "systemd/kiwix-serve.service|/etc/systemd/system/kiwix-serve.service|0644"
+  "systemd/kidnet-usb-mount@.service|/etc/systemd/system/kidnet-usb-mount@.service|0644"
+  "systemd/kidnet-maintenance@.service|/etc/systemd/system/kidnet-maintenance@.service|0644"
+  "udev/99-kidnet-usb.rules|/etc/udev/rules.d/99-kidnet-usb.rules|0644"
+  "polkit/50-kidnet.rules|/etc/polkit-1/rules.d/50-kidnet.rules|0644"
   "systemd/tmpfiles-kidnet.conf|/etc/tmpfiles.d/kidnet.conf|0644"
   "systemd/journald-kidnet.conf|/etc/systemd/journald.conf.d/kidnet.conf|0644"
 )
@@ -350,7 +354,8 @@ stage() {
   render_all "$STAGE_DIR" "$STAGE_DIR"
   ln -sfn ../sites-available/kidnet "$STAGE_DIR/etc/nginx/sites-enabled/kidnet"
   for script in install.sh verify-airgap.sh scripts/start-kiwix.sh \
-    scripts/check-reset-pin.sh scripts/set-clock.sh; do
+    scripts/check-reset-pin.sh scripts/set-clock.sh scripts/usb-watcher.sh scripts/eject-usb.sh \
+    scripts/maintenance-mode.sh scripts/reload-kiwix.sh; do
     install -m 0755 "$SCRIPT_DIR/$script" "$STAGE_DIR/opt/kidnet/system/pi-os/$script"
   done
   deploy_builtin_packs "$REPO_DIR" "$STAGE_DIR/srv/kidnet/packs" 0
@@ -404,6 +409,15 @@ preflight() {
   fi
   [[ "$ALLOW_ETH_SSH" == 1 ]] ||
     warn "SSH will be blocked on every interface. Set KIDNET_ALLOW_ETH_SSH=1 to keep it on $ETH_IF."
+}
+
+# KidNet keeps its own way out over Ethernet closed outside maintenance windows. An upgrade needs
+# it, and activate() restarts kidnet-server, which closes it again.
+open_uplink() {
+  if command -v nft >/dev/null && nft list table inet kidnet_maintenance >/dev/null 2>&1; then
+    log "Opening $ETH_IF for downloads until the installation is finished"
+    run nft delete table inet kidnet_maintenance
+  fi
 }
 
 install_packages() {
@@ -470,6 +484,7 @@ create_user_and_directories() {
   fi
   run install -d -m 0755 /opt/kidnet /srv/kidnet
   run install -d -m 0750 -o root -g kidnet /etc/kidnet
+  # kidnet-server writes imported ZIM files, and kiwix-serve reads them as the same user.
   run install -d -m 0750 -o kidnet -g kidnet /var/lib/kidnet /srv/kidnet/zims /srv/kidnet/creations
   # nginx streams packs itself (X-Accel-Redirect). Setgid lets it read them without joining the
   # kidnet group, which would also expose the database.
@@ -588,6 +603,7 @@ activate() {
     die 'IP forwarding is still on. Remove net.ipv4.ip_forward from /etc/sysctl.conf or /etc/sysctl.d.'
   fi
   run systemctl daemon-reload
+  run udevadm control --reload
   if [[ "$WIFI_ENABLED" == 1 ]]; then
     run systemctl unmask hostapd.service
   else
@@ -630,6 +646,7 @@ main() {
   export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
   preflight
   ((DRY_RUN)) || WORK_DIR="$(mktemp -d)"
+  open_uplink
   install_packages
   install_node
   create_user_and_directories

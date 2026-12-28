@@ -4,6 +4,7 @@ import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastif
 import { commandClockSync, virtualClockSync, type ClockSyncAdapter } from './admin/clock-sync.js';
 import { registerAdminRoutes } from './admin/routes.js';
 import { registerArcadeModule } from './arcade/index.js';
+import { registerBackupModule } from './backup/index.js';
 import { CaregiverStore } from './auth/caregivers.js';
 import { applyPhysicalReset } from './auth/physical-reset.js';
 import { loadSecretKey } from './auth/secret-key.js';
@@ -13,6 +14,7 @@ import { identifyByConnection, type IdentifyClient } from './capport/client-iden
 import { createDnsmasqIdentity } from './capport/dnsmasq-leases.js';
 import { registerCapportRoutes } from './capport/routes.js';
 import { systemClock, type Clock } from './clock.js';
+import { execCommand, type CommandRunner } from './commands.js';
 import type { ServerConfig } from './config/index.js';
 import { ContentRegistry } from './content/registry.js';
 import { registerContentRoutes } from './content/routes.js';
@@ -26,6 +28,7 @@ import { ProfileStore } from './db/profiles.js';
 import { SystemConfig } from './db/system-config.js';
 import { registerErrorHandling } from './errors.js';
 import { registerExploreModule } from './explore/index.js';
+import { registerMaintenanceModule } from './maintenance/index.js';
 import { PolicyService } from './policy/service.js';
 import { registerAppsRoutes } from './proxy/apps.js';
 import { registerKiwixRoutes } from './proxy/kiwix.js';
@@ -39,6 +42,7 @@ import { ensureMockUsbDir } from './sim/mock-usb.js';
 import { QuotaSimulator } from './sim/quota-sim.js';
 import { registerSimRoutes, type Simulator } from './sim/routes.js';
 import { VirtualClock } from './sim/virtual-clock.js';
+import { recoverInterruptedInstalls, registerUsbModule } from './usb/index.js';
 import { registerSessionSocket } from './ws/session.js';
 
 const PROD_CONNECT_SRC = "'self' ws://kid.net";
@@ -66,6 +70,8 @@ const TRACKER_TICK_MS = 1_000;
 export interface BuildAppOptions extends Pick<FastifyServerOptions, 'logger'> {
   /** Replaces how the wall clock is set. By default this follows the configuration. */
   clockSync?: ClockSyncAdapter;
+  /** Replaces how helper programs are run. */
+  runCommand?: CommandRunner;
   /** Optional extension hook for registering extra routes or WebSockets. */
   extraRoutes?: (app: FastifyInstance, ctx: AppContext) => void;
 }
@@ -92,7 +98,7 @@ function createServices(db: Database, clock: Clock, config: ServerConfig) {
 
 export async function buildApp(
   config: ServerConfig,
-  { clockSync, extraRoutes, ...options }: BuildAppOptions = {},
+  { clockSync, runCommand = execCommand, extraRoutes, ...options }: BuildAppOptions = {},
 ): Promise<FastifyInstance> {
   const app = Fastify({
     ...options,
@@ -113,7 +119,7 @@ export async function buildApp(
   try {
     let simulator: Simulator | null = null;
     if (config.devSim) {
-      ensureMockUsbDir(config.mockUsbDir);
+      await ensureMockUsbDir(config.mockUsbDir);
       const clock = new VirtualClock();
       simulator = {
         clock,
@@ -139,6 +145,7 @@ export async function buildApp(
           : config.clockCommand
             ? commandClockSync(config.clockCommand)
             : null),
+      runCommand,
       acks: new AckStore(clock),
       identify,
       ...(simulator && { quotaSim: simulator.quota }),
@@ -151,6 +158,9 @@ export async function buildApp(
     } catch (error) {
       app.log.error(error, `Passcode reset skipped: ${config.resetPinFile} could not be deleted`);
     }
+    recoverInterruptedInstalls([config.packsDir, config.zimsDir], (error) =>
+      app.log.error(error, 'An interrupted USB import could not be tidied up'),
+    );
     for (const { folder, reason } of ctx.registry.loadAll().skipped) {
       app.log.warn(`Content pack "${folder}" was not loaded: ${reason}`);
     }
@@ -195,6 +205,9 @@ export async function buildApp(
     const explore = registerExploreModule(app, ctx);
     registerCreationsModule(app, ctx, { fridge: explore.fridgeHub });
     registerArcadeModule(app, ctx);
+    registerUsbModule(app, ctx);
+    registerMaintenanceModule(app, ctx);
+    registerBackupModule(app, ctx);
     extraRoutes?.(app, ctx);
     if (simulator) registerSimRoutes(app, simulator, ctx.acks, config.mockUsbDir, tick);
     return app;
