@@ -12,9 +12,10 @@ import { BoardTab } from './BoardTab.js';
 import { ContentTab } from './ContentTab.js';
 import { CreationsTab } from './CreationsTab.js';
 import { DevicesTab } from './DevicesTab.js';
+import { MaintenanceBanner, useMaintenance } from './Maintenance.js';
 import { ProfilesTab } from './ProfilesTab.js';
 import { SystemTab } from './SystemTab.js';
-import { UsbTab } from './UpcomingTabs.js';
+import { UsbTab } from './UsbTab.js';
 
 interface ParentPageProps {
   tab: ParentTab;
@@ -70,6 +71,7 @@ export function ParentPage(props: ParentPageProps) {
 function Dashboard({ tab, bootstrap, refreshBootstrap, health, auth, session }: ParentPageProps) {
   const { timezone } = bootstrap;
   const lock = useSubmission();
+  const maintenance = useMaintenance();
   const tabsRef = useRef<HTMLElement>(null);
 
   // On a phone the tabs scroll sideways, so bring the chosen one into view.
@@ -97,6 +99,7 @@ function Dashboard({ tab, bootstrap, refreshBootstrap, health, auth, session }: 
       </nav>
       <main className="page">
         <SubmissionError form={lock} />
+        <MaintenanceBanner maintenance={maintenance} />
         <DriftBanner health={health} timezone={timezone} onSynced={refreshBootstrap} />
         {tab === 'board' && <BoardTab session={session} timezone={timezone} />}
         {tab === 'profiles' && <ProfilesTab refreshBootstrap={refreshBootstrap} />}
@@ -105,7 +108,7 @@ function Dashboard({ tab, bootstrap, refreshBootstrap, health, auth, session }: 
         )}
         {tab === 'content' && <ContentTab />}
         {tab === 'creations' && <CreationsTab />}
-        {tab === 'usb' && <UsbTab devSimEnabled={health.data?.devSimEnabled === true} />}
+        {tab === 'usb' && <UsbTab devSimEnabled={health.data?.devSimEnabled === true} maintenance={maintenance} />}
         {tab === 'system' && <SystemTab health={health} timezone={timezone} onSynced={refreshBootstrap} />}
       </main>
     </div>

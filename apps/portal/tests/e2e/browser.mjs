@@ -211,11 +211,15 @@ class Page {
   /** A real mouse click, so anything covering the target makes the step fail. */
   async #clickElement(js, description) {
     const point = await this.waitFor(
-      `(() => {
+      `(async () => {
         const el = ${js};
         if (!el || el.disabled) return null;
         el.scrollIntoView({ block: 'center', behavior: 'instant' });
+        // Data that arrives late can move the target between measuring it and pressing it.
+        const before = el.getBoundingClientRect();
+        await new Promise((done) => setTimeout(done, 50));
         const box = el.getBoundingClientRect();
+        if (!el.isConnected || el.disabled || box.x !== before.x || box.y !== before.y) return null;
         const x = box.x + box.width / 2, y = box.y + box.height / 2;
         const top = document.elementFromPoint(x, y);
         return top && (el.contains(top) || top.contains(el)) ? { x, y } : null;

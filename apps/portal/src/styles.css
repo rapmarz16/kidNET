@@ -1324,6 +1324,169 @@ pre {
   color: var(--muted);
 }
 
+/* --- USB, maintenance, hardware and backups ------------------------------------------ */
+
+.success {
+  color: #1d5a37;
+}
+
+.storage {
+  display: grid;
+  gap: 0.25rem;
+}
+
+meter {
+  width: 100%;
+  height: 1rem;
+}
+
+.maintenance-banner {
+  border-width: 3px;
+  background: #ffe3a8;
+}
+
+.drive-row > .field {
+  flex: 1 1 14rem;
+}
+
+.usb-files li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.5rem 0;
+  border-top: 1px solid var(--line);
+}
+
+.usb-files li > div {
+  flex: 1;
+  min-width: 0;
+}
+
+.usb-folder {
+  flex: 1;
+  justify-content: start;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  text-align: left;
+}
+
+.usb-import .choice {
+  gap: 0 1.25rem;
+}
+
+.usb-import h3:focus {
+  outline: none;
+}
+
+.issues,
+.wear {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.issues li {
+  padding: 0.5rem 0.75rem;
+  border-left: 4px solid;
+  overflow-wrap: anywhere;
+}
+
+.issues .issue-error {
+  border-color: #a31919;
+  background: #fdecec;
+}
+
+.issues .issue-warning {
+  border-color: #c26d08;
+  background: #fff3d6;
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 14rem), 1fr));
+  align-items: start;
+  gap: 0.75rem;
+}
+
+.editor > button {
+  justify-self: start;
+}
+
+.byo-item {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+
+.byo-fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.5rem 1.25rem;
+}
+
+.byo-fields > .field {
+  flex: 1 1 14rem;
+}
+
+.preview {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.preview iframe {
+  width: 100%;
+  height: min(30rem, 70vh);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: #000000;
+}
+
+.wear li {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.wear .badge {
+  flex: none;
+  justify-content: center;
+  min-width: 5.5rem;
+}
+
+.wear .badge-ok {
+  color: #1d5a37;
+  background: #d5ecdb;
+}
+
+.wear .badge-warn {
+  color: #6b4200;
+  background: #ffe3a8;
+}
+
+input[type='file'] {
+  padding: 0.5rem;
+}
+
+.confirm {
+  display: grid;
+  gap: 0.75rem;
+  padding: 1rem;
+  border: 2px solid #c26d08;
+  border-radius: 12px;
+}
+
+h4 {
+  margin: 0;
+}
+
+/* Keeps each label and number together as one pair of columns. */
+.count-row {
+  display: contents;
+}
+
 .creations-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr));

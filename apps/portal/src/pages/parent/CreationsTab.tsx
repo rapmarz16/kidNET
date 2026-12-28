@@ -11,6 +11,8 @@ import {
 } from '../../api.js';
 import { ErrorText, Field } from '../../components/ui.js';
 import { useLoadable, useSubmission } from '../../hooks.js';
+import { downloadBlob } from '../../lib/download.js';
+import { formatBytes } from '../../lib/phase6.js';
 
 const STUDIO_LABELS: Record<StudioKind, string> = {
   paint: 'Paint',
@@ -34,22 +36,8 @@ const GAZETTE_STATUS_LABELS: Record<GazetteStatus, string> = {
   archived: 'Archived',
 };
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.max(1, Math.round(bytes / 1024))} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
 function downloadJson(detail: CreationExport): void {
-  const blob = new Blob([JSON.stringify(detail, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = detail.export.fileName;
-  document.body.append(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000);
+  downloadBlob(new Blob([JSON.stringify(detail, null, 2)], { type: 'application/json' }), detail.export.fileName);
 }
 
 function describeFridgeItem(item: AdminFridgeItem): string {

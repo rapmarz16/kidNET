@@ -329,6 +329,32 @@ export function useLiveSession(options: LiveSessionOptions): LiveSession {
 
 // --- Small helpers -------------------------------------------------------------------
 
+/**
+ * Calls `refresh` every `intervalMs`, but only after someone has touched the page since the last
+ * call. Every `/api/admin` request restarts the caregiver's idle limit, so plain polling would keep
+ * a forgotten dashboard unlocked for good.
+ */
+export function useRefreshWhileInUse(refresh: () => unknown, intervalMs: number, enabled = true): void {
+  useEffect(() => {
+    if (!enabled) return;
+    let inUse = false;
+    const noteUse = () => {
+      inUse = true;
+    };
+    const events = ['pointerdown', 'keydown', 'wheel'] as const;
+    for (const event of events) window.addEventListener(event, noteUse, { passive: true });
+    const timer = setInterval(() => {
+      if (!inUse) return;
+      inUse = false;
+      void refresh();
+    }, intervalMs);
+    return () => {
+      clearInterval(timer);
+      for (const event of events) window.removeEventListener(event, noteUse);
+    };
+  }, [refresh, intervalMs, enabled]);
+}
+
 /** This device's time, refreshed every `intervalMs` while `running`. */
 export function useNow(running = true, intervalMs = 1000): number {
   const [now, setNow] = useState(() => Date.now());

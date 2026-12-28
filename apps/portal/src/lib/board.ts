@@ -49,6 +49,14 @@ const AUDIT_LABELS: Record<string, string> = {
   gazette_approved: 'Approved a Daily Acorn story',
   gazette_archived: 'Archived a Daily Acorn story',
   gazette_deleted: 'Deleted a Daily Acorn story',
+  usb_kidpack_installed: 'Installed a content pack from USB',
+  usb_zim_installed: 'Installed an encyclopedia from USB',
+  usb_byo_installed: 'Installed your own games from USB',
+  usb_ejected: 'Ejected a USB drive',
+  maintenance_opened: 'Opened an Ethernet maintenance window',
+  maintenance_closed: 'Closed the Ethernet maintenance window',
+  backup_exported: 'Downloaded a backup',
+  backup_restored: 'Restored a backup',
 };
 
 export function auditLabel(action: string): string {
