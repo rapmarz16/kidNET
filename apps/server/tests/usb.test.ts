@@ -388,7 +388,16 @@ describe('bring your own games', () => {
     const items = Object.keys(FILES).map((path) => game(path, `Game "${path.at(-1)}" & <more>`));
     const { status, body } = await post('install/byo', { items });
     expect(status, JSON.stringify(body)).toBe(200);
-    expect(body).toMatchObject({ slug: 'byo-swf', installedCount: 4 });
+    expect(body).toMatchObject({
+      slug: 'byo-swf',
+      installedCount: 4,
+      packs: [
+        { slug: 'byo-swf', packId: expect.any(String) },
+        { slug: 'byo-sb3', packId: expect.any(String) },
+        { slug: 'byo-tic', packId: expect.any(String) },
+        { slug: 'byo-wasm', packId: expect.any(String) },
+      ],
+    });
     expect(body.items.map((item: { slug: string; itemType: string }) => [item.slug, item.itemType])).toEqual([
       ['byo-cat-quest', 'ruffle_swf'], ['byo-maze', 'scratch_sb3'], ['byo-cart', 'tic80_cart'], ['byo-micro', 'wasm4_cart'],
     ]);
@@ -481,36 +490,56 @@ describe('bring your own games', () => {
 
 describe('preview', () => {
   it.each([['swf', SWF, 'application/x-shockwave-flash'], ['sb3', SB3, 'application/x.scratch.sb3'], ['tic', TIC, 'application/octet-stream'], ['wasm', WASM, 'application/wasm']])(
-    'streams a .%s file and a page that plays it', async (extension, content, type) => {
+    'streams a .%s file and an opaque-origin preview shell with strict CSP', async (extension, content, type) => {
       const { parent, usb } = await setup();
       const path = `my games/a & "b".${extension}`.replaceAll('"', process.platform === 'win32' ? '' : '"');
       write(usb, { [path]: content });
       const query = `drive=sda1&path=${encodeURIComponent(path)}`;
       const file = await parent.get(`/api/admin/usb/preview?${query}`);
       expect(file.rawPayload).toEqual(content);
-      expect(file.headers).toMatchObject({ 'content-type': type, 'x-content-type-options': 'nosniff' });
+      expect(file.headers).toMatchObject({
+        'content-type': type,
+        'content-disposition': 'attachment',
+        'x-content-type-options': 'nosniff',
+        'content-security-policy': "sandbox; default-src 'none'; frame-ancestors 'none'",
+      });
 
       const page = await parent.get(`/api/admin/usb/preview-shell/${extension}?${query}`);
       expect(page.headers['content-type']).toContain('text/html');
-      expect(page.headers['content-security-policy']).toContain("default-src 'self'");
-      expect(page.headers['content-security-policy']).toContain("'unsafe-eval'");
+      expect(page.headers['x-content-type-options']).toBe('nosniff');
+      const csp = String(page.headers['content-security-policy']);
+      expect(csp).toContain('sandbox allow-scripts');
+      expect(csp).not.toContain('allow-same-origin');
+      expect(csp).toContain("default-src 'none'");
+      expect(csp).toContain('connect-src blob: data:');
+      expect(csp).toContain("frame-ancestors 'self'");
       expect(page.body).not.toMatch(/https?:\/\//);
-      const cart = /name="kidnet-cart" content="([^"]+)"/.exec(page.body)![1]!.replaceAll('&amp;', '&');
-      expect(cart).toMatch(new RegExp(`\\.${extension}$`));
-      expect((await parent.get(cart)).rawPayload).toEqual(content);
-      const assets = [...page.body.matchAll(/(?:href|src)="([^"]+)"/g)].map((match) => match[1]!);
-      for (const asset of [...assets, '/api/admin/usb/preview-runtime/runtimes/runtime.js', '/api/admin/usb/preview-runtime/shared/kidnet-session.js']) {
-        expect((await parent.get(asset)).statusCode, asset).toBe(200);
-      }
-      const script = (await parent.get(assets.at(-1)!)).body;
-      expect(script).toContain("ENGINE = '/api/admin/usb/preview-runtime/engines/");
+      // Missing runtime handled gracefully without fetching from kid.net.
+      expect(page.body).toContain('"engineFiles":[]');
+      expect(page.body).toContain('player is not installed yet');
+      // Ruffle hardening explicitly disables script access and networking.
+      expect(page.body).toContain('allowScriptAccess: false');
+      expect(page.body).toContain("allowNetworking: 'none'");
+      // Preview runtime assets also enforce strict CSP.
+      const css = await parent.get('/api/admin/usb/preview-runtime/runtimes/runtime.css');
+      expect(css.statusCode).toBe(200);
+      expect(css.headers['content-security-policy']).toBe("sandbox; default-src 'none'; frame-ancestors 'none'");
     },
   );
 
-  it('only serves game files', async () => {
-    const { parent, usb } = await setup();
-    write(usb, { 'notes.txt': 'secret', 'a.swf': SWF });
+  it('lists installed engine files for postMessage transfer and rejects fake or non-game files', async () => {
+    const { parent, usb, packs } = await setup();
+    write(usb, { 'notes.txt': 'secret', 'a.swf': SWF, 'fake.swf': 'MZ executable', 'macho.tic': Buffer.from('feedfacf00000000', 'hex') });
+    write(packs, { 'play-starter/runtimes/engines/ruffle/ruffle.js': 'window.RufflePlayer = {};' });
+
+    const page = await parent.get('/api/admin/usb/preview-shell/swf?drive=sda1&path=a.swf');
+    expect(page.statusCode).toBe(200);
+    expect(page.body).toContain('"engineFiles":["ruffle.js"]');
+
     expect((await parent.get('/api/admin/usb/preview?drive=sda1&path=notes.txt')).statusCode).toBe(400);
+    expect((await parent.get('/api/admin/usb/preview?drive=sda1&path=fake.swf')).statusCode).toBe(422);
+    expect((await parent.get('/api/admin/usb/preview-shell/swf?drive=sda1&path=fake.swf')).statusCode).toBe(422);
+    expect((await parent.get('/api/admin/usb/preview?drive=sda1&path=macho.tic')).statusCode).toBe(422);
     expect((await parent.get('/api/admin/usb/preview-shell/tic?drive=sda1&path=a.swf')).statusCode).toBe(400);
     expect((await parent.get('/api/admin/usb/preview-shell/exe?drive=sda1&path=a.swf')).statusCode).toBe(400);
     expect((await parent.get('/api/admin/usb/preview-runtime/manifest.json')).statusCode).toBe(404);

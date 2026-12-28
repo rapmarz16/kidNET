@@ -8,6 +8,7 @@ import { registerExploreRoutes } from './routes.js';
 
 export interface ExploreModule {
   fridgeHub: FridgeHub;
+  flushFridge: () => void;
 }
 
 /** The Family Fridge and The Daily Acorn. The other Explore Wing sites need no server code. */
@@ -18,5 +19,5 @@ export function registerExploreModule(app: FastifyInstance, ctx: AppContext): Ex
   const hub = registerFridgeSocket(app, ctx, fridge);
   registerExploreRoutes(app, ctx, fridge, gazette);
   registerExploreAdminRoutes(app, ctx, fridge, hub, gazette);
-  return { fridgeHub: hub };
+  return { fridgeHub: hub, flushFridge: () => fridge.flushPendingMoves() };
 }

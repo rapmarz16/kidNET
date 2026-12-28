@@ -7,7 +7,6 @@ import { join } from 'node:path';
 import { stageBuiltinPacks } from '../../../../scripts/stage-builtin-packs.mjs';
 import { startAppliance } from './appliance.mjs';
 import { Browser } from './browser.mjs';
-import { isPhase6RouteMissing } from './phase6-routes.mjs';
 
 const PASSCODE = 'cozy-owl-7';
 const MACS = {
@@ -39,7 +38,7 @@ async function runPhase5E2E(browser, dataDir) {
       mac: MACS[label],
       timezone: noonTimezone(),
       isExpectedFailure: (status, path) =>
-        (path === '/api/session/me' && (status === 401 || status === 403)) || isPhase6RouteMissing(status, path),
+        path === '/api/session/me' && (status === 401 || status === 403),
       // Chromium always logs an advisory warning for `sandbox allow-scripts allow-same-origin` on /apps/*.
       isExpectedLog: ({ source, level, text, url = '' }) =>
         source === 'security' &&

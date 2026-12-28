@@ -151,7 +151,11 @@ export function BackupPanel({ timezone, onRestored }: BackupPanelProps) {
       <h3>Backup &amp; Restore</h3>
       <p>
         A backup holds your settings, children, devices and family pages. It does not hold content packs or
-        creations. Keep it somewhere private.
+        creations.
+      </p>
+      <p className="hint">
+        Privacy note: backups contain hashes of children’s 4-digit PINs (never caregiver passcodes or secret keys) and
+        should be kept private.
       </p>
       <button
         type="button"
@@ -196,7 +200,9 @@ export function BackupPanel({ timezone, onRestored }: BackupPanelProps) {
       )}
       {restored && (
         <div role="status">
-          <p className="success">The backup was restored.</p>
+          <p className="success">
+            The backup was restored. Children have been signed out; newer children, devices and creations were kept.
+          </p>
           <Counts rows={RESTORED_LABELS.map(([key, label]) => [label, restored[key]])} />
         </div>
       )}

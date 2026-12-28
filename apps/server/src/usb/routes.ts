@@ -1,18 +1,18 @@
 import { createReadStream } from 'node:fs';
+import { basename } from 'node:path';
 import { WINGS, manifestItemSchema } from '@kidnet/shared';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { registerCaregiverRoutes } from '../admin/scope.js';
 import type { AppContext } from '../context.js';
 import { ApiError } from '../errors.js';
-import { buildAppContentSecurityPolicy } from '../proxy/apps.js';
 import { mimeType } from '../proxy/pack-files.js';
 import { diskSpace } from '../storage.js';
 import { MAX_BYO_FILES, inspectByo, installByo, requireGameFile } from './byo.js';
 import { DRIVE_ID, UsbDrives, type UsbDrive } from './drives.js';
 import { detectKind, listFolder, resolveOnDrive } from './files.js';
 import { inspectKidpack, installKidpack } from './kidpack.js';
-import { BYO_EXTENSIONS, previewAsset, previewPage } from './runtimes.js';
+import { BYO_EXTENSIONS, PREVIEW_DATA_CSP, PREVIEW_SHELL_CSP, previewAsset, previewPage } from './runtimes.js';
 import { createQueue } from './staging.js';
 import { inspectZim, installZim } from './zim.js';
 
@@ -78,7 +78,6 @@ export function registerUsbModule(app: FastifyInstance, ctx: AppContext): void {
         cause: error,
       });
     });
-  const previewCsp = buildAppContentSecurityPolicy(ctx.config.devSim);
 
   /** The file at `path`, which must have the given kind. */
   const fileOf = async (from: UsbDrive, filePath: string, kind: 'kidpack' | 'zim') => {
@@ -122,6 +121,8 @@ export function registerUsbModule(app: FastifyInstance, ctx: AppContext): void {
       const query = location.parse(request.query);
       const game = await requireGameFile(drives.require(query.drive), query.path);
       return reply
+        .header('content-security-policy', PREVIEW_DATA_CSP)
+        .header('content-disposition', 'attachment')
         .header('x-content-type-options', 'nosniff')
         .header('content-length', game.sizeBytes)
         .type(mimeType(game.path))
@@ -134,16 +135,20 @@ export function registerUsbModule(app: FastifyInstance, ctx: AppContext): void {
       const game = await requireGameFile(drives.require(query.drive), query.path);
       if (game.extension !== ext) throw new ApiError(400, 'unsupported_file', `That is not a .${ext} file`);
       return reply
-        .header('content-security-policy', previewCsp)
+        .header('content-security-policy', PREVIEW_SHELL_CSP)
+        .header('x-content-type-options', 'nosniff')
         .type('text/html; charset=utf-8')
-        .send(previewPage(ext, query.drive, query.path));
+        .send(await previewPage(ctx.config.packsDir, ext, basename(query.path)));
     });
 
     /** Scripts, styles and engines for the page above. */
     admin.get('/preview-runtime/*', async (request, reply) => {
       const name = (request.params as { '*': string })['*'];
       const asset = await previewAsset(ctx.config.packsDir, name);
-      reply.header('content-security-policy', previewCsp).type(mimeType(name));
+      reply
+        .header('content-security-policy', PREVIEW_DATA_CSP)
+        .header('x-content-type-options', 'nosniff')
+        .type(mimeType(name));
       if (typeof asset === 'string') return reply.send(asset);
       return reply.header('content-length', asset.size).send(createReadStream(asset.absolute));
     });
@@ -179,7 +184,11 @@ export function registerUsbModule(app: FastifyInstance, ctx: AppContext): void {
       record(request, {
         action: 'usb_byo_installed',
         target: ['pack', installed.packId],
-        detail: { slug: installed.slug, installedCount: installed.installedCount },
+        detail: {
+          slug: installed.slug,
+          packs: installed.packs.map((pack) => pack.slug),
+          installedCount: installed.installedCount,
+        },
       });
       return installed;
     });

@@ -158,6 +158,7 @@ export interface ByoInstall {
 export interface ByoInstalled {
   packId: string;
   slug: string;
+  packs?: Array<{ packId: string; slug: string }>;
   installedCount: number;
   items: Array<{ slug: string; title: string; itemType: ItemType }>;
 }
@@ -286,6 +287,13 @@ export function previewShellUrl(ext: ByoExtension, { drive, path }: UsbTarget): 
   return `/api/admin/usb/preview-shell/${ext}?${new URLSearchParams({ drive, path })}`;
 }
 
+/** Uses the server-provided previewUrl when valid, falling back to the canonical shell URL. */
+export function resolvePreviewShellUrl(file: Pick<ByoFile, 'ext' | 'path' | 'previewUrl'>, drive: string): string {
+  return file.previewUrl.startsWith('/api/admin/usb/preview-shell/')
+    ? file.previewUrl
+    : previewShellUrl(file.ext, { drive, path: file.path });
+}
+
 /** Who an import is for. Ages are text because they are typed. */
 export interface AudienceDraft {
   ageTiers: AgeTier[];
@@ -394,8 +402,8 @@ export function byoInstallBody(
 
 // --- Backups -------------------------------------------------------------------------
 
-/** Far above any real backup, and small enough not to stall a phone. */
-export const MAX_BACKUP_BYTES = 64 * 1024 ** 2;
+/** Matches Nginx `client_max_body_size 32m` and Fastify's `MAX_BACKUP_BYTES` (32 MiB). */
+export const MAX_BACKUP_BYTES = 32 * 1024 ** 2;
 
 const BACKUP_LISTS = [
   ['profiles', 'Children'],

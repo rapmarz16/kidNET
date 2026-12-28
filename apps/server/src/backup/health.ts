@@ -75,7 +75,7 @@ export async function readHealth(ctx: AppContext) {
       heartbeatFlushSeconds: FLUSH_INTERVAL_MS / 1000,
       tmpfsRunKidnet: isRunDirInMemory(),
       nginxAccessLogOff: isAccessLogOff(),
-      // Always: /ws/fridge refuses more than its fixed number of messages in ten seconds.
+      // /ws/fridge rate-limits messages and coalesces drag moves into batched SQLite writes.
       fridgeDragThrottled: true,
     },
   };

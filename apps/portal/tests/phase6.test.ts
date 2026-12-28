@@ -2,6 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiFailure, adminApi, orWhenMissing } from '../src/api.js';
 import { auditLabel } from '../src/lib/board.js';
 import {
+  MAINTENANCE_MINUTES,
+  MAX_BACKUP_BYTES,
   audienceProblem,
   audienceRules,
   backupContents,
@@ -16,6 +18,7 @@ import {
   parentFolder,
   previewShellUrl,
   readBackup,
+  resolvePreviewShellUrl,
   selectedBytes,
   toggleInputMode,
   withTiers,
@@ -76,10 +79,23 @@ describe('browsing a drive', () => {
     expect(mayHoldGames([entry({ contentKind: 'swf' })])).toBe(true);
     expect(mayHoldGames([entry({ type: 'directory' })])).toBe(true);
   });
-  it('escapes preview paths', () => {
+  it('escapes preview paths and prefers valid server previewUrl', () => {
     expect(previewShellUrl('swf', { drive: 'usb-1', path: 'my games/a&b=c#1.swf' })).toBe(
       '/api/admin/usb/preview-shell/swf?drive=usb-1&path=my+games%2Fa%26b%3Dc%231.swf',
     );
+    expect(
+      resolvePreviewShellUrl(
+        { ext: 'swf', path: 'a.swf', previewUrl: '/api/admin/usb/preview-shell/swf?drive=sda1&path=a.swf' },
+        'sda1',
+      ),
+    ).toBe('/api/admin/usb/preview-shell/swf?drive=sda1&path=a.swf');
+    expect(
+      resolvePreviewShellUrl({ ext: 'swf', path: 'a.swf', previewUrl: 'javascript:alert(1)' }, 'sda1'),
+    ).toBe('/api/admin/usb/preview-shell/swf?drive=sda1&path=a.swf');
+  });
+  it('matches the server and nginx 32 MiB backup upload limit and allowed maintenance durations', () => {
+    expect(MAX_BACKUP_BYTES).toBe(32 * 1024 * 1024);
+    expect(MAINTENANCE_MINUTES).toEqual([15, 30, 60]);
   });
 });
 

@@ -132,9 +132,19 @@ const SELECT = `
   LEFT JOIN child_profiles p ON p.id = f.author_profile_id
   LEFT JOIN creations c ON f.kind = 'creation_pin' AND c.id = ${CREATION_ID}`;
 
+interface PendingMove {
+  posX: number;
+  posY: number;
+  rotationDeg: number;
+  zIndex: number;
+  updatedAt: string;
+  view: FridgeView;
+}
+
 /** The shared fridge door. Everybody can move and take down everything; words belong to their author. */
 export class FridgeStore {
   readonly #statements;
+  readonly #pendingMoves = new Map<string, PendingMove>();
 
   constructor(
     private readonly db: Database,
@@ -172,16 +182,20 @@ export class FridgeStore {
   }
 
   list(): FridgeView[] {
+    this.flushPendingMoves();
     this.#statements.purge.run();
     return this.#statements.all.all().map(toView);
   }
 
   find(id: string): FridgeView | null {
+    const pending = this.#pendingMoves.get(id);
+    if (pending) return pending.view;
     const row = this.#statements.one.get(id);
     return row ? toView(row) : null;
   }
 
   add(actor: FridgeActor, item: NewFridgeItem): FridgeView {
+    this.flushPendingMoves();
     let payload = cleanPayload(item.kind, item.payload);
     const position = clampPosition(item);
     const id = randomUUID();
@@ -204,13 +218,41 @@ export class FridgeStore {
   }
 
   move(id: string, to: FridgePosition): FridgeView {
+    this.#pendingMoves.delete(id);
     const { posX, posY, rotationDeg, zIndex } = clampPosition(to);
     this.#statements.move.run(posX, posY, rotationDeg, zIndex, this.#now(), id);
     return this.#require(id);
   }
 
+  /**
+   * Updates an item's position in memory for immediate live broadcast while coalescing rapid drag
+   * writes into batched SQLite commits (reduces SD/eMMC flash wear).
+   */
+  moveDeferred(id: string, to: FridgePosition): FridgeView {
+    const base = this.#pendingMoves.get(id)?.view ?? this.#require(id);
+    const { posX, posY, rotationDeg, zIndex } = clampPosition(to);
+    const updatedAt = this.#now();
+    const view: FridgeView = { ...base, posX, posY, rotationDeg, zIndex, updatedAt };
+    this.#pendingMoves.set(id, { posX, posY, rotationDeg, zIndex, updatedAt, view });
+    return view;
+  }
+
+  /** Commits all coalesced drag moves in a single SQLite transaction. Returns how many items flushed. */
+  flushPendingMoves(): number {
+    if (this.#pendingMoves.size === 0) return 0;
+    const batch = [...this.#pendingMoves.entries()];
+    this.#pendingMoves.clear();
+    this.db.transaction(() => {
+      for (const [id, entry] of batch) {
+        this.#statements.move.run(entry.posX, entry.posY, entry.rotationDeg, entry.zIndex, entry.updatedAt, id);
+      }
+    })();
+    return batch.length;
+  }
+
   /** Only the author or a caregiver, because the item keeps showing the author's name. */
   edit(actor: FridgeActor, id: string, payload: Record<string, unknown>): FridgeView {
+    this.flushPendingMoves();
     const item = this.#require(id);
     if (actor.profileId !== null && item.authorProfileId !== actor.profileId) {
       throw new ApiError(403, 'not_yours', 'Only the person who made this can change it');
@@ -223,6 +265,7 @@ export class FridgeStore {
   }
 
   remove(id: string): FridgeView {
+    this.flushPendingMoves();
     return this.db.transaction(() => {
       const item = this.#require(id);
       this.#statements.remove.run(id);
@@ -233,6 +276,7 @@ export class FridgeStore {
 
   /** Takes everything down and returns the ids that were there. */
   clear(): string[] {
+    this.flushPendingMoves();
     return this.db.transaction(() => this.list().map(({ id }) => this.remove(id).id))();
   }
 

@@ -7,10 +7,19 @@ import { exportBackup, parseBackup, restoreBackup } from './store.js';
 /** The same limit as `/api/admin/backup/` in system/pi-os/templates/nginx/kidnet.conf. */
 const MAX_BACKUP_BYTES = 32 * 1024 * 1024;
 
+export interface BackupModuleOptions {
+  beforeExport?: () => void;
+}
+
 /** `/api/admin/backup` and `/api/admin/system/health`. */
-export function registerBackupModule(app: FastifyInstance, ctx: AppContext): void {
+export function registerBackupModule(
+  app: FastifyInstance,
+  ctx: AppContext,
+  options: BackupModuleOptions = {},
+): void {
   registerCaregiverRoutes(app, ctx, '/api/admin/backup', (admin, record) => {
     admin.get('/', (request, reply) => {
+      options.beforeExport?.();
       const backup = exportBackup(ctx);
       record(request, { action: 'backup_exported', detail: { profiles: backup.data.profiles.length } });
       const date = backup.exportedAt.slice(0, 10);

@@ -33,6 +33,7 @@ export async function startAppliance(dataDir, { packsDir = join(dataDir, 'packs'
         KIDNET_PORT: '0',
         KIDNET_DB_PATH: join(dataDir, 'kidnet.db'),
         KIDNET_PACKS_DIR: packsDir,
+        KIDNET_ZIMS_DIR: join(dataDir, 'zims'),
         KIDNET_CREATIONS_DIR: join(dataDir, 'creations'),
         KIDNET_MOCK_USB_DIR: join(dataDir, 'usb'),
         KIDNET_MOCK_LEASE_FILE: join(dataDir, 'leases'),
@@ -56,8 +57,6 @@ export async function startAppliance(dataDir, { packsDir = join(dataDir, 'packs'
 
   const appliance = {
     useFakeCatalog: false,
-    /** Set to `async (req, res, url) => boolean` to answer some API routes instead of the server. */
-    answerApi: null,
   };
   const upstream = (req) => ({ host: '127.0.0.1', port: serverPort, path: req.url, method: req.method, headers: req.headers });
 
@@ -66,7 +65,6 @@ export async function startAppliance(dataDir, { packsDir = join(dataDir, 'packs'
     const { pathname, searchParams } = url;
     const isApi = pathname.startsWith('/api/');
     const isProxied = isApi || /^\/(?:apps|kiwix)(?:\/|$)/.test(pathname);
-    if (isApi && appliance.answerApi && (await appliance.answerApi(req, res, url))) return;
     if (isProxied) {
       const fake = isApi && appliance.useFakeCatalog && answerFromFakeCatalog(req.method, pathname, searchParams);
       if (fake) {

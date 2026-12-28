@@ -297,6 +297,24 @@ export const adminApi = {
   usbInstallZim: (body: ZimInstall) => post<ZimInstalled>('/api/admin/usb/install/zim', body),
   usbInstallByo: (body: ByoInstall) => post<ByoInstalled>('/api/admin/usb/install/byo', body),
   usbEject: (drive: string) => post<UsbEjected>('/api/admin/usb/eject', { drive }),
+  usbPreviewBytes: async ({ drive, path }: UsbTarget, signal?: AbortSignal): Promise<{ buffer: ArrayBuffer; contentType: string }> => {
+    const response = await send(`/api/admin/usb/preview?${new URLSearchParams({ drive, path })}`, { signal });
+    return {
+      buffer: await response.arrayBuffer(),
+      contentType: response.headers.get('content-type') ?? 'application/octet-stream',
+    };
+  },
+  usbPreviewRuntimeBytes: async (
+    assetPath: string,
+    signal?: AbortSignal,
+  ): Promise<{ buffer: ArrayBuffer; contentType: string }> => {
+    const safePath = assetPath.split('/').map(encodeURIComponent).join('/');
+    const response = await send(`/api/admin/usb/preview-runtime/${safePath}`, { signal });
+    return {
+      buffer: await response.arrayBuffer(),
+      contentType: response.headers.get('content-type') ?? 'application/octet-stream',
+    };
+  },
 
   maintenance: (signal?: AbortSignal) => request<MaintenanceStatus>('/api/admin/maintenance', { signal }),
   openMaintenance: (minutes: MaintenanceMinutes) =>

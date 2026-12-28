@@ -122,7 +122,7 @@ function AuditLog({ timezone }: { timezone: string }) {
   };
 
   return (
-    <section className="panel">
+    <section className="panel" aria-label="Audit log">
       <div className="section-head">
         <h3>Audit log</h3>
         <button type="button" disabled={busy} onClick={() => reload()}>

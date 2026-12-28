@@ -18,6 +18,8 @@ const RATE_WINDOW_MS = 10_000;
 const MAX_MESSAGES_PER_WINDOW = 400;
 const MAX_BUFFERED_BYTES = 4 * 1024 * 1024;
 const HEARTBEAT_THROTTLE_MS = 5_000;
+/** Coalesces rapid drag moves into batched SQLite writes to spare SD/eMMC flash. */
+const MOVE_FLUSH_MS = 1_000;
 
 export interface FridgeHub {
   /** Tells every open fridge about items added or changed outside `/ws/fridge`. */
@@ -37,7 +39,29 @@ function toWire({ authorName, thumbnailUrl, ...item }: FridgeView): FridgeItem {
 /** `/ws/fridge`: one shared door, live on every device in the house. */
 export function registerFridgeSocket(app: FastifyInstance, ctx: AppContext, store: FridgeStore): FridgeHub {
   const sockets = new Map<WebSocket, AuthSession>();
+  let flushTimer: NodeJS.Timeout | null = null;
   let closed = false;
+
+  const scheduleFlush = () => {
+    if (flushTimer !== null || closed) return;
+    flushTimer = setTimeout(() => {
+      flushTimer = null;
+      try {
+        store.flushPendingMoves();
+      } catch (error) {
+        app.log.error(error, 'fridge drag flush failed');
+      }
+    }, MOVE_FLUSH_MS);
+    flushTimer.unref();
+  };
+
+  const flushNow = () => {
+    if (flushTimer !== null) {
+      clearTimeout(flushTimer);
+      flushTimer = null;
+    }
+    store.flushPendingMoves();
+  };
 
   const sendTo = (socket: WebSocket, message: FridgeServerMessage) => {
     if (socket.readyState !== socket.OPEN) return;
@@ -88,6 +112,7 @@ export function registerFridgeSocket(app: FastifyInstance, ctx: AppContext, stor
     for (const unsubscribe of unsubscribes) unsubscribe();
     for (const socket of sockets.keys()) socket.terminate();
     sockets.clear();
+    flushNow();
   };
   app.addHook('preClose', async () => cleanup());
   app.addHook('onClose', async () => cleanup());
@@ -97,8 +122,11 @@ export function registerFridgeSocket(app: FastifyInstance, ctx: AppContext, stor
     switch (message.type) {
       case 'add':
         return { type: 'upsert', item: toWire(store.add(actor, message)) };
-      case 'move':
-        return { type: 'upsert', item: toWire(store.move(message.id, message)) };
+      case 'move': {
+        const view = store.moveDeferred(message.id, message);
+        scheduleFlush();
+        return { type: 'upsert', item: toWire(view) };
+      }
       case 'edit':
         return { type: 'upsert', item: toWire(store.edit(actor, message.id, message.payload)) };
       case 'delete':
@@ -164,7 +192,14 @@ export function registerFridgeSocket(app: FastifyInstance, ctx: AppContext, stor
         fail('internal_error', 'Something went wrong');
       }
     });
-    socket.on('close', () => sockets.delete(socket));
+    socket.on('close', () => {
+      sockets.delete(socket);
+      try {
+        flushNow();
+      } catch (error) {
+        request.log.error(error, 'fridge flush on disconnect failed');
+      }
+    });
 
     beat();
     if (!sockets.has(socket)) return;

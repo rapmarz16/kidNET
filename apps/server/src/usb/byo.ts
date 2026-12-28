@@ -1,4 +1,4 @@
-import { copyFile, link, mkdir, readFile, readdir, rename, rm, stat, writeFile } from 'node:fs/promises';
+import { copyFile, link, mkdir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { createReadStream } from 'node:fs';
 import { basename, dirname, extname, join } from 'node:path';
@@ -58,6 +58,9 @@ export function byoExtension(path: string): ByoExtension | null {
   return BYO_EXTENSIONS.find((known) => known === extension) ?? null;
 }
 
+/** Executable signatures rejected for headerless `.tic` cartridges, matching pack-builder. */
+const BLOCKED_TIC_HEX = ['7f454c46', '4d5a', '2321', 'feedface', 'feedfacf', 'cefaedfe', 'cffaedfe', 'cafebabe'] as const;
+
 /** Whether the first bytes are those of a real game of this kind, not a program with its name. */
 async function hasGameHeader(absolute: string, extension: ByoExtension): Promise<boolean> {
   const head = await readHead(absolute, 4);
@@ -69,9 +72,11 @@ async function hasGameHeader(absolute: string, extension: ByoExtension): Promise
       return text === 'PK\x03\x04';
     case 'wasm':
       return text === '\0asm';
-    case 'tic':
-      // Cartridges have no signature of their own.
-      return head.length === 4 && text !== '\x7fELF' && !/^(?:MZ|#!)/.test(text);
+    case 'tic': {
+      // Cartridges have no signature of their own; reject executable headers.
+      const hex = head.toString('hex');
+      return head.length === 4 && !BLOCKED_TIC_HEX.some((prefix) => hex.startsWith(prefix));
+    }
   }
 }
 
@@ -265,16 +270,22 @@ async function buildPack(
 
   const items = new Map<string, ManifestItem>();
   const slugs: string[] = [];
-  for (const { game, item } of selection) {
+  for (const [position, { game, item }] of selection.entries()) {
+    // Copy to local staging first, then re-verify header & hash locally so USB swaps cannot TOCTOU.
+    const stagedCopy = join(fresh, `.incoming-${position}`);
+    await copyDurably(game.absolute, stagedCopy);
+    if (!(await hasGameHeader(stagedCopy, extension))) {
+      throw new ApiError(422, 'game-invalid', `${basename(game.path)} is not a real .${extension} game file`);
+    }
     // Importing the same file again updates it instead of adding a second copy.
-    const hash = await sha256(game.absolute);
+    const hash = await sha256(stagedCopy);
     const slug = slugByHash.get(hash) ?? nextSlug(game.path);
     slugByHash.set(hash, slug);
     slugs.push(slug);
     items.set(slug, toManifestItem(slug, extension, item));
     await rm(join(fresh, slug), { recursive: true, force: true });
     await mkdir(join(fresh, slug));
-    await copyDurably(game.absolute, join(fresh, slug, cartName(extension)));
+    await rename(stagedCopy, join(fresh, slug, cartName(extension)));
     await writeFile(join(fresh, slug, 'index.html'), await gamePage(extension, item.title));
   }
   await writePlayer(fresh, extension);
@@ -335,7 +346,8 @@ export async function installByo(ctx: AppContext, drive: UsbDrive, items: readon
     })();
   });
   const first = extensions[0]!;
-  return { packId: packIds.get(first)!, slug: `byo-${first}`, installedCount: installed.length, items: installed };
+  const packs = extensions.map((extension) => ({ packId: packIds.get(extension)!, slug: `byo-${extension}` }));
+  return { packId: packIds.get(first)!, slug: `byo-${first}`, packs, installedCount: installed.length, items: installed };
 }
 
 export async function requireGameFile(drive: UsbDrive, path: string): Promise<GameFile> {
@@ -343,5 +355,8 @@ export async function requireGameFile(drive: UsbDrive, path: string): Promise<Ga
   if (extension === null) throw new ApiError(400, 'unsupported_file', 'Only game files can be tested');
   const { absolute, stats } = await resolveOnDrive(drive.mountPath, path);
   if (!stats.isFile()) throw new ApiError(404, 'usb_path_not_found', 'That is not on the USB drive');
-  return { path, absolute, extension, sizeBytes: (await stat(absolute)).size };
+  if (!(await hasGameHeader(absolute, extension))) {
+    throw new ApiError(422, 'game-invalid', `${basename(path)} is not a real .${extension} game file`);
+  }
+  return { path, absolute, extension, sizeBytes: stats.size };
 }

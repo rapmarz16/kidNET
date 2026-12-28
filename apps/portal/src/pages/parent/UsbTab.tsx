@@ -56,6 +56,7 @@ function Drives({ usb, refresh }: { usb: UsbDrives; refresh: () => Promise<void>
   const form = useSubmission();
 
   const ready = usb.drives.filter((drive) => !drive.ejected);
+  const ejectedDrives = usb.drives.filter((drive) => drive.ejected);
   const drive = ready.find(({ id }) => id === chosenId) ?? ready[0];
 
   const eject = async ({ id, label }: UsbDrive) => {
@@ -112,6 +113,11 @@ function Drives({ usb, refresh }: { usb: UsbDrives; refresh: () => Promise<void>
             </div>
             {drive.simulated && <p className="hint">This is the simulator’s mock drive.</p>}
           </>
+        ) : ejectedDrives.length > 0 ? (
+          <p>
+            {ejectedDrives.map((item) => item.label).join(', ')} {ejectedDrives.length === 1 ? 'was' : 'were'} ejected.
+            Unplug and plug it back in, then tap Refresh drives.
+          </p>
         ) : (
           <p>Plug a USB drive into KidNet, wait a few seconds, then tap Refresh drives.</p>
         )}

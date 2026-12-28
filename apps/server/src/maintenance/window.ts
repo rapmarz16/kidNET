@@ -36,10 +36,14 @@ export class MaintenanceWindow {
   /** Firewall commands run one after another, so a late "close" cannot undo a newer "open". */
   #commands: Promise<unknown> = Promise.resolve();
 
+  readonly #readLinkUp: () => boolean | null;
+
   constructor(
     private readonly ctx: AppContext,
     private readonly onError: (error: unknown) => void,
+    readLinkUp?: () => boolean | null,
   ) {
+    this.#readLinkUp = readLinkUp ?? (() => this.#sysfsLinkUp());
     const stored = ctx.systemConfig.get('maintenance_until');
     if (stored === null) return;
     const now = ctx.clock.now();
@@ -151,6 +155,10 @@ export class MaintenanceWindow {
   }
 
   #linkUp(): boolean | null {
+    return this.#readLinkUp();
+  }
+
+  #sysfsLinkUp(): boolean | null {
     if (process.platform !== 'linux') return null;
     try {
       return readFileSync(`/sys/class/net/${this.ctx.config.ethInterface}/carrier`, 'utf8').trim() === '1';

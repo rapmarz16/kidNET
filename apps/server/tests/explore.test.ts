@@ -210,6 +210,31 @@ describe('/ws/fridge', () => {
     expect(await benSocket.closed).toBe(4401);
   });
 
+  it('coalesces rapid drag moves and flushes final coordinates on disconnect', async () => {
+    const { family, adaSocket, benSocket } = await twoKids();
+    adaSocket.send(word('magnet'));
+    const { id } = (await benSocket.next('upsert')).item;
+
+    // Rapid drag frames broadcast immediately to siblings without waiting for disk flush.
+    for (let step = 1; step <= 5; step++) {
+      adaSocket.send({ type: 'move', id, posX: 100 + step * 20, posY: 200 + step * 10, rotationDeg: step, zIndex: step });
+      const live = await benSocket.next('upsert');
+      expect(live.item).toMatchObject({ id, posX: 100 + step * 20, posY: 200 + step * 10 });
+    }
+    const readRow = () =>
+      family.ctx.db
+        .prepare<[string], { pos_x: number; pos_y: number; rotation_deg: number; z_index: number }>(
+          'SELECT pos_x, pos_y, rotation_deg, z_index FROM fridge_items WHERE id = ?',
+        )
+        .get(id);
+    // Rapid drag frames stay coalesced in memory instead of triggering 5 separate SQLite commits.
+    expect(readRow()).toEqual({ pos_x: 100, pos_y: 80, rotation_deg: 5, z_index: 1 });
+    // Disconnecting flushes the final coalesced coordinates to SQLite.
+    adaSocket.socket.close();
+    await adaSocket.closed;
+    await expect.poll(readRow, { timeout: 2_000 }).toEqual({ pos_x: 200, pos_y: 250, rotation_deg: 5, z_index: 5 });
+  });
+
   it('shuts down promptly with screens still open', async () => {
     const { family, adaSocket, benSocket } = await twoKids();
     await family.app.close();

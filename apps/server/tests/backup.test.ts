@@ -146,12 +146,13 @@ describe('backup', () => {
     expect(await actions()).not.toContain('backup_restored');
   });
 
-  it('accepts backups larger than other requests may be', async () => {
+  it('accepts backups larger than Fastify’s 1 MiB default body limit', async () => {
     const { parent, backup } = await setup();
     const saved = await backup();
     const article = saved.data.gazetteArticles[0];
     for (let i = 0; i < 60; i++) saved.data.gazetteArticles.push({ ...article, id: `big-${i}`, bodyMd: 'x'.repeat(40_000) });
     saved.checksumSha256 = checksumOf(saved.data);
+    expect(Buffer.byteLength(JSON.stringify(saved))).toBeGreaterThan(2 * 1024 * 1024);
     expect((await parent.post(RESTORE, saved)).statusCode).toBe(200);
   });
 

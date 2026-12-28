@@ -139,6 +139,35 @@ describe('Ethernet maintenance', () => {
     expect(await restarted(now + 24 * 60 * 60_000)).toEqual([false, expect.arrayContaining(['close'])]);
   });
 
+  it('closes when the Ethernet cable stays unplugged for 10 seconds, but ignores brief wobbles', async () => {
+    const { ctx, commands, audit, advance } = await setup();
+    let linkUp: boolean | null = true;
+    const window = new MaintenanceWindow(ctx, (error) => expect.unreachable(String(error)), () => linkUp);
+    commands.length = 0;
+    await window.open(15);
+    window.tick();
+    expect(window.status().active).toBe(true);
+
+    // Brief 5-second wobble must not close the window.
+    linkUp = false;
+    window.tick();
+    await advance(5);
+    window.tick();
+    expect(window.status().active).toBe(true);
+    linkUp = true;
+    window.tick();
+
+    // Sustained 10-second unplug closes it and logs reason='unplugged'.
+    linkUp = false;
+    window.tick();
+    await advance(10);
+    window.tick();
+    await window.settled();
+    expect(window.status().active).toBe(false);
+    expect(commands).toEqual(['open 15', 'close']);
+    expect((await audit())[0]).toEqual(['maintenance_closed', 'system', { reason: 'unplugged' }]);
+  });
+
   it('works without a command, and stops its timer with the server', async () => {
     const app = await testApp({ KIDNET_DEV_SIM: '1', KIDNET_DB_PATH: join(tempDir(), 'k.db') });
     const { parent } = await household(app);

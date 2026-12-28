@@ -57,6 +57,7 @@ async function peekManifest(archive: string): Promise<unknown> {
     // A damaged archive may still have a readable start.
   } finally {
     file.destroy();
+    gunzip.destroy();
   }
   const data = Buffer.concat(chunks);
   for (let offset = 0; offset + TAR_BLOCK <= data.length; ) {

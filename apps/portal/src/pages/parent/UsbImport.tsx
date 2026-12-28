@@ -1,6 +1,6 @@
 import { ACCESS_LEVELS, AGE_TIERS, AGE_TIER_INFO, INPUT_MODES, WINGS, type InputMode, type Wing } from '@kidnet/shared';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { adminApi } from '../../api.js';
+import { adminApi, messageOf } from '../../api.js';
 import { Check, ErrorText, Field, SubmissionError } from '../../components/ui.js';
 import { useLoadable, useSubmission } from '../../hooks.js';
 import {
@@ -12,7 +12,7 @@ import {
   byoProblem,
   defaultAudience,
   formatBytes,
-  previewShellUrl,
+  resolvePreviewShellUrl,
   selectedBytes,
   toggleInputMode,
   withTiers,
@@ -258,10 +258,16 @@ function ZimInstaller({ report, onInstalled }: { report: ZimInspection; onInstal
   const form = useSubmission();
   const problem = text.title.trim() === '' ? 'Give this encyclopedia a title.' : audienceProblem(audience);
 
+  const textLimits: Record<keyof typeof text, number> = {
+    title: 48,
+    summary: 500,
+    license: 200,
+    attribution: 500,
+  };
   const textField = (key: keyof typeof text, label: string, hint?: string) => (
     <Field label={label} hint={hint}>
       <input
-        maxLength={key === 'title' ? 120 : 300}
+        maxLength={textLimits[key]}
         value={text[key]}
         onChange={(event) => setText({ ...text, [key]: event.target.value })}
       />
@@ -362,8 +368,11 @@ function ByoInstaller({ report, onInstalled }: { report: ByoInspection; onInstal
 
   const install = () =>
     form.run(async () => {
-      const { installedCount } = await adminApi.usbInstallByo(byoInstallBody(drive, drafts, audience, { wing, genre }));
-      onInstalled(`Installed ${installedCount} ${installedCount === 1 ? 'game' : 'games'}.`);
+      const { installedCount, packs } = await adminApi.usbInstallByo(
+        byoInstallBody(drive, drafts, audience, { wing, genre }),
+      );
+      const packSummary = packs && packs.length > 1 ? ` across ${packs.length} packs` : '';
+      onInstalled(`Installed ${installedCount} ${installedCount === 1 ? 'game' : 'games'}${packSummary}.`);
     });
 
   return (
@@ -407,12 +416,12 @@ function ByoInstaller({ report, onInstalled }: { report: ByoInspection; onInstal
                   {isPreviewing ? 'Close preview' : 'Test Preview'}
                 </button>
               </div>
-              {isPreviewing && <Preview drive={drive} file={file} />}
+              {isPreviewing && <Preview key={`${drive}:${file.path}`} drive={drive} file={file} />}
               {selected && (
                 <div className="byo-fields">
                   <Field label="Title">
                     <input
-                      maxLength={120}
+                      maxLength={48}
                       value={title}
                       onChange={(event) => change(file.path, { title: event.target.value })}
                     />
@@ -458,7 +467,7 @@ function ByoInstaller({ report, onInstalled }: { report: ByoInspection; onInstal
         </Field>
         <Field label="Genre (optional)">
           <input
-            maxLength={64}
+            maxLength={40}
             placeholder="puzzle"
             value={genre}
             onChange={(event) => setGenre(event.target.value)}
@@ -477,7 +486,91 @@ function ByoInstaller({ report, onInstalled }: { report: ByoInspection; onInstal
   );
 }
 
+interface PreviewStatus {
+  status: 'loading' | 'ready' | 'no-engine' | 'error';
+  message?: string;
+  bytesReceived?: number;
+}
+
 function Preview({ drive, file }: { drive: string; file: ByoFile }) {
+  const frameRef = useRef<HTMLIFrameElement>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<PreviewStatus>({ status: 'loading' });
+  const shellUrl = resolvePreviewShellUrl(file, drive);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    let sent = false;
+
+    // Fetch raw BYO bytes in the caregiver UI (with session cookie) and transfer via postMessage
+    // into the opaque-origin iframe (`sandbox="allow-scripts"`, no `allow-same-origin`).
+    const gamePromise = adminApi.usbPreviewBytes({ drive, path: file.path }, controller.signal).catch((reason: unknown) => {
+      if (!controller.signal.aborted) setError(messageOf(reason));
+      return null;
+    });
+
+    const onMessage = (event: MessageEvent) => {
+      const targetWindow = frameRef.current?.contentWindow;
+      if (!targetWindow || event.source !== targetWindow || event.origin !== 'null') return;
+      const data = event.data as Record<string, unknown> | null;
+      if (!data || typeof data !== 'object') return;
+
+      if (data.type === 'kidnet-preview-ready' && !sent) {
+        sent = true;
+        const engine = typeof data.engine === 'string' ? data.engine : '';
+        const requestedFiles = Array.isArray(data.engineFiles)
+          ? data.engineFiles.filter((name): name is string => typeof name === 'string')
+          : [];
+        void (async () => {
+          const game = await gamePromise;
+          if (!game || controller.signal.aborted) return;
+          const engineFiles: Array<{ name: string; contentType: string; buffer: ArrayBuffer }> = [];
+          const transfer: Transferable[] = [game.buffer];
+          for (const name of requestedFiles) {
+            try {
+              const asset = await adminApi.usbPreviewRuntimeBytes(`engines/${engine}/${name}`, controller.signal);
+              if (controller.signal.aborted) return;
+              engineFiles.push({ name, contentType: asset.contentType, buffer: asset.buffer });
+              transfer.push(asset.buffer);
+            } catch (reason) {
+              if (!controller.signal.aborted) setError(messageOf(reason));
+              return;
+            }
+          }
+          if (controller.signal.aborted || frameRef.current?.contentWindow !== targetWindow) return;
+          // Opaque-origin sandboxed iframes require '*' as targetOrigin; scoped to this iframe's Window.
+          targetWindow.postMessage(
+            {
+              type: 'kidnet-preview-data',
+              fileName: file.name,
+              ext: file.ext,
+              contentType: game.contentType,
+              buffer: game.buffer,
+              engineFiles,
+            },
+            '*',
+            transfer,
+          );
+        })();
+      } else if (data.type === 'kidnet-preview-status') {
+        const nextStatus = data.status;
+        if (nextStatus === 'ready' || nextStatus === 'no-engine' || nextStatus === 'error') {
+          setStatus({
+            status: nextStatus,
+            ...(typeof data.message === 'string' && { message: data.message }),
+            ...(typeof data.bytesReceived === 'number' && { bytesReceived: data.bytesReceived }),
+          });
+        }
+      }
+    };
+
+    window.addEventListener('message', onMessage);
+    return () => {
+      controller.abort();
+      window.removeEventListener('message', onMessage);
+    };
+  }, [drive, file.ext, file.name, file.path]);
+
   return (
     <div className="preview">
       <p className="hint">
@@ -485,14 +578,24 @@ function Preview({ drive, file }: { drive: string; file: ByoFile }) {
           ? 'Play for a minute before installing. Some Flash games built with ActionScript 3 have glitches or stay blank, and this is the place to find out.'
           : 'Play for a minute before installing, to check that it starts and which controls it needs.'}
       </p>
-      {/* The page is KidNet's own player. It needs its origin to load the file with the caregiver's session. */}
-      <iframe
-        title={`Preview of ${file.name}`}
-        src={previewShellUrl(file.ext, { drive, path: file.path })}
-        sandbox="allow-scripts allow-same-origin allow-pointer-lock"
-        allow="autoplay; fullscreen"
-        referrerPolicy="no-referrer"
-      />
+      <ErrorText>{error}</ErrorText>
+      {!error && status.status !== 'loading' && (
+        <p className="hint" role="status">
+          Isolated sandbox preview ({formatBytes(status.bytesReceived ?? 0)} transferred)
+          {status.message ? ` — ${status.message}.` : '.'}
+        </p>
+      )}
+      {!error && (
+        /* Opaque origin (`allow-scripts` only): untrusted BYO files get zero access to kid.net DOM, storage, or caregiver cookies. */
+        <iframe
+          ref={frameRef}
+          title={`Preview of ${file.name}`}
+          src={shellUrl}
+          sandbox="allow-scripts"
+          allow="autoplay; fullscreen"
+          referrerPolicy="no-referrer"
+        />
+      )}
     </div>
   );
 }

@@ -207,7 +207,7 @@ export async function buildApp(
     registerArcadeModule(app, ctx);
     registerUsbModule(app, ctx);
     registerMaintenanceModule(app, ctx);
-    registerBackupModule(app, ctx);
+    registerBackupModule(app, ctx, { beforeExport: explore.flushFridge });
     extraRoutes?.(app, ctx);
     if (simulator) registerSimRoutes(app, simulator, ctx.acks, config.mockUsbDir, tick);
     return app;
