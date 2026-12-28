@@ -21,6 +21,13 @@ Environment=KIDNET_PACKS_DIR=/srv/kidnet/packs
 Environment=KIDNET_CREATIONS_DIR=/srv/kidnet/creations
 Environment=KIDNET_KIWIX_URL=http://127.0.0.1:8081
 Environment=KIDNET_USE_X_ACCEL=1
+Environment=KIDNET_USB_ROOT=/run/kidnet/usb
+Environment=KIDNET_ZIMS_DIR=/srv/kidnet/zims
+Environment=KIDNET_USB_EJECT_COMMAND=/opt/kidnet/system/pi-os/scripts/eject-usb.sh
+Environment=KIDNET_KIWIX_RELOAD_COMMAND=/opt/kidnet/system/pi-os/scripts/reload-kiwix.sh
+Environment=KIDNET_MAINTENANCE_COMMAND=/opt/kidnet/system/pi-os/scripts/maintenance-mode.sh
+# KIDNET_ETH_IF, as chosen during installation.
+EnvironmentFile=-/etc/kidnet/install.env
 EnvironmentFile=-/etc/kidnet/server.env
 ExecStartPre=+/opt/kidnet/system/pi-os/scripts/check-reset-pin.sh
 ExecStart=/usr/bin/env node dist/index.js
@@ -34,7 +41,8 @@ NoNewPrivileges=yes
 ProtectSystem=strict
 ProtectHome=yes
 PrivateTmp=yes
-ReadWritePaths=/var/lib/kidnet /srv/kidnet /srv/kidnet/creations
+ReadWritePaths=/srv/kidnet/packs /srv/kidnet/zims /srv/kidnet/creations /var/lib/kidnet
+# USB drives appear below this. They are mounted read-only as well.
 ReadOnlyPaths=-/run/kidnet
 
 [Install]

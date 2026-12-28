@@ -1,0 +1,15 @@
+[Unit]
+Description=KidNet Ethernet maintenance (%i)
+# Instances: open-15, open-30, open-60 and close.
+After=nftables.service
+StartLimitIntervalSec=0
+
+[Service]
+Type=oneshot
+ExecStart=/opt/kidnet/system/pi-os/scripts/maintenance-mode.sh %i
+
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes

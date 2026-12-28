@@ -5,6 +5,7 @@ import type { SessionStore } from './auth/sessions.js';
 import type { AckStore } from './capport/ack-store.js';
 import type { IdentifyClient } from './capport/client-identity.js';
 import type { Clock } from './clock.js';
+import type { CommandRunner } from './commands.js';
 import type { ServerConfig } from './config/index.js';
 import type { ContentRegistry } from './content/registry.js';
 import type { ContentStore } from './content/store.js';
@@ -24,6 +25,8 @@ export interface AppContext {
   clock: Clock;
   /** `null` when this system has no configured way to set its clock. */
   clockSync: ClockSyncAdapter | null;
+  /** Runs the appliance's helper programs, never through a shell. */
+  runCommand: CommandRunner;
   acks: AckStore;
   identify: IdentifyClient;
   systemConfig: SystemConfig;

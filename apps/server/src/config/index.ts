@@ -4,7 +4,7 @@ import { PORTS } from '@kidnet/shared';
 import { z } from 'zod';
 
 /** Both src/config and dist/config sit four levels below the repository root. */
-const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
+export const REPO_ROOT = fileURLToPath(new URL('../../../../', import.meta.url));
 
 export interface ServerConfig {
   host: string;
@@ -31,12 +31,26 @@ export interface ServerConfig {
   kiwixUrl: string;
   /** Let nginx send pack files (`X-Accel-Redirect`) instead of streaming them from Node. */
   useXAccel: boolean;
+  /** Folder with one read-only mount per USB partition, or `null` when there is none. */
+  usbRoot: string | null;
+  /** ZIM files that kiwix-serve loads. */
+  zimsDir: string;
+  /** Unmounts a USB drive: `<command> <drive id>`. */
+  usbEjectCommand: string | null;
+  /** Makes kiwix-serve notice new ZIM files. Takes no arguments. */
+  kiwixReloadCommand: string | null;
+  /** Opens or closes the Ethernet uplink: `<command> open <minutes>` or `<command> close`. */
+  maintenanceCommand: string | null;
+  /** The only interface that maintenance mode may open. Never the kids' interface. */
+  ethInterface: string;
 }
 
 const PI_LEASE_FILE = '/run/kidnet/dnsmasq.leases';
 const PI_RESET_PIN_FILE = '/boot/firmware/KIDNET_RESET_PIN';
 const PI_PACKS_DIR = '/srv/kidnet/packs';
 const PI_CREATIONS_DIR = '/srv/kidnet/creations';
+const PI_USB_ROOT = '/run/kidnet/usb';
+const PI_ZIMS_DIR = '/srv/kidnet/zims';
 
 const envSchema = z.object({
   KIDNET_HOST: z.string().min(1).default('127.0.0.1'),
@@ -53,6 +67,13 @@ const envSchema = z.object({
   KIDNET_CREATIONS_DIR: z.string().min(1).optional(),
   KIDNET_KIWIX_URL: z.url({ protocol: /^http$/ }).default(`http://127.0.0.1:${PORTS.kiwix}`),
   KIDNET_USE_X_ACCEL: z.string().default('0'),
+  KIDNET_USB_ROOT: z.string().min(1).optional(),
+  KIDNET_ZIMS_DIR: z.string().min(1).optional(),
+  KIDNET_USB_EJECT_COMMAND: z.string().min(1).optional(),
+  KIDNET_KIWIX_RELOAD_COMMAND: z.string().min(1).optional(),
+  KIDNET_MAINTENANCE_COMMAND: z.string().min(1).optional(),
+  // The same rule as IFACE_REGEX in system/pi-os/install.sh, minus names that are path segments.
+  KIDNET_ETH_IF: z.string().regex(/^(?!\.{1,2}$)[a-zA-Z0-9._-]{1,15}$/).default('eth0'),
 });
 
 /** Relative paths resolve from the repository root, whichever directory npm runs in. */
@@ -94,5 +115,18 @@ export function loadConfig(
     ),
     kiwixUrl: parsed.KIDNET_KIWIX_URL.replace(/\/+$/, ''),
     useXAccel: parsed.KIDNET_USE_X_ACCEL === '1',
+    usbRoot: parsed.KIDNET_USB_ROOT
+      ? resolve(REPO_ROOT, parsed.KIDNET_USB_ROOT)
+      : isAppliance
+        ? PI_USB_ROOT
+        : null,
+    zimsDir: resolve(
+      REPO_ROOT,
+      parsed.KIDNET_ZIMS_DIR ?? (isAppliance ? PI_ZIMS_DIR : '.dev-data/zims'),
+    ),
+    usbEjectCommand: parsed.KIDNET_USB_EJECT_COMMAND ?? null,
+    kiwixReloadCommand: parsed.KIDNET_KIWIX_RELOAD_COMMAND ?? null,
+    maintenanceCommand: parsed.KIDNET_MAINTENANCE_COMMAND ?? null,
+    ethInterface: parsed.KIDNET_ETH_IF,
   };
 }

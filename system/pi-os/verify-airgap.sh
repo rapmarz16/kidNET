@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Checks the on-device half of QA-01 (air gap) and QA-02 (captive portal). Changes no configuration.
+# Checks the on-device half of QA-01 (air gap) and QA-02 (captive portal), plus storage wear, USB
+# and maintenance mode. Changes no configuration.
 # The rest needs real phones and laptops on the Wi-Fi: see README.md.
 set -euo pipefail
 export LC_ALL=C
@@ -186,6 +187,54 @@ if [[ -e /run/kidnet/dnsmasq.leases ]]; then
 else
   fail 'dnsmasq has created /run/kidnet/dnsmasq.leases'
 fi
+
+echo '--- SD card and eMMC wear ---'
+
+# journald_setting <key>: the value in effect. Later files win, as in systemd itself.
+journald_setting() {
+  capture systemd-analyze cat-config systemd/journald.conf | sed -n "s/^${1}=//p" | tail -n 1
+}
+journal_is_capped() {
+  [[ "$(journald_setting Storage)" == volatile || -n "$(journald_setting SystemMaxUse)" ]]
+}
+check 'the system journal is in memory or has a size limit' journal_is_capped
+check '/run/kidnet is in memory (tmpfs)' equals "$(capture findmnt -n -o FSTYPE --target /run/kidnet)" tmpfs
+nginx_conf="$(capture cat /etc/nginx/sites-enabled/kidnet)"
+check 'nginx writes no access log' grep -qE '^[[:space:]]*access_log off;' <<<"$nginx_conf"
+check 'the database uses write-ahead logging' \
+  equals "$(capture runuser -u kidnet -- sqlite3 /var/lib/kidnet/kidnet.db 'PRAGMA journal_mode;')" wal
+
+echo '--- USB drives ---'
+
+SCRIPTS=/opt/kidnet/system/pi-os/scripts
+udev_rule="$(capture grep -v '^#' /etc/udev/rules.d/99-kidnet-usb.rules)"
+check 'udev hands USB drives to kidnet-usb-mount' contains "$udev_rule" 'kidnet-usb-mount@%k.service'
+check 'USB drives are mounted ro,noexec,nosuid,nodev' \
+  grep -qx 'MOUNT_OPTIONS=ro,noexec,nosuid,nodev' "$SCRIPTS/usb-watcher.sh"
+while read -r target options; do
+  [[ "$target" == /run/kidnet/usb/* ]] || continue
+  for option in ro noexec nosuid nodev; do
+    check "$target is mounted $option" contains ",$options," ",$option,"
+  done
+done < <(capture findmnt -rn -o TARGET,OPTIONS)
+
+echo '--- Ethernet maintenance ---'
+
+# The window may only ever affect packets that start on this appliance.
+maintenance="$(capture nft -n list table inet kidnet_maintenance)"
+if [[ "$WLAN_IF" == "$ETH_IF" ]]; then
+  note "$ETH_IF is the kids' network, so maintenance mode is not available"
+else
+  check "$ETH_IF is closed to this appliance outside maintenance" contains "$maintenance" 'hook output'
+  if contains "$maintenance" "\"$ETH_IF\" timeout"; then note 'An Ethernet maintenance window is open now'; fi
+fi
+hooks="$(grep -oE 'hook [a-z]+' <<<"$maintenance" | grep -v 'hook output' || true)"
+check 'maintenance mode never touches forwarded or incoming traffic' equals "$hooks" ''
+if [[ "$WLAN_IF" != "$ETH_IF" ]]; then
+  check "maintenance mode never mentions $WLAN_IF" \
+    equals "$(grep -c "\"$WLAN_IF_RE\"" <<<"$maintenance" || true)" 0
+fi
+check 'nothing else forwards packets' equals "$(capture nft -n list ruleset | grep -c 'hook forward' || true)" 1
 
 echo
 if ((FAILURES)); then

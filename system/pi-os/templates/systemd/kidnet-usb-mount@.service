@@ -1,0 +1,12 @@
+[Unit]
+Description=KidNet read-only USB drive (%i)
+# Stops, and so unmounts, as soon as the drive is gone.
+BindsTo=dev-%i.device
+After=dev-%i.device systemd-tmpfiles-setup.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+# No sandboxing here: a private mount namespace would hide the mount from kidnet-server.
+ExecStart=/opt/kidnet/system/pi-os/scripts/usb-watcher.sh mount %i
+ExecStop=/opt/kidnet/system/pi-os/scripts/usb-watcher.sh unmount %i

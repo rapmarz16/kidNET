@@ -35,6 +35,7 @@ export async function testApp(
       KIDNET_MOCK_LEASE_FILE: join(dir, 'dnsmasq.leases'),
       KIDNET_PACKS_DIR: join(dir, 'packs'),
       KIDNET_CREATIONS_DIR: join(dir, 'creations'),
+      KIDNET_ZIMS_DIR: join(dir, 'zims'),
       ...env,
     }),
     options,
