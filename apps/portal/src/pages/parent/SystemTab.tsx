@@ -9,6 +9,7 @@ import { useNow, type HealthReading, type Loadable } from '../../hooks.js';
 import { auditLabel } from '../../lib/board.js';
 import { describeDrift, formatDateTime, formatUptime } from '../../lib/time.js';
 import { passphraseProblem, ssidProblem } from '../../lib/wifi.js';
+import { BackupPanel, HardwarePanel } from './SystemPanels.js';
 
 interface SystemTabProps {
   health: Loadable<HealthReading>;
@@ -57,6 +58,8 @@ export function SystemTab({ health, timezone, onSynced }: SystemTabProps) {
           )}
         </dl>
       </section>
+      <HardwarePanel />
+      <BackupPanel timezone={timezone} onRestored={onSynced} />
       <WifiCodeMaker />
       <AuditLog timezone={timezone} />
     </>

@@ -54,13 +54,19 @@ export async function startAppliance(dataDir, { packsDir = join(dataDir, 'packs'
   };
   await startServer();
 
-  const appliance = { useFakeCatalog: false };
+  const appliance = {
+    useFakeCatalog: false,
+    /** Set to `async (req, res, url) => boolean` to answer some API routes instead of the server. */
+    answerApi: null,
+  };
   const upstream = (req) => ({ host: '127.0.0.1', port: serverPort, path: req.url, method: req.method, headers: req.headers });
 
   const edge = createServer(async (req, res) => {
-    const { pathname, searchParams } = new URL(req.url, 'http://localhost');
+    const url = new URL(req.url, 'http://localhost');
+    const { pathname, searchParams } = url;
     const isApi = pathname.startsWith('/api/');
     const isProxied = isApi || /^\/(?:apps|kiwix)(?:\/|$)/.test(pathname);
+    if (isApi && appliance.answerApi && (await appliance.answerApi(req, res, url))) return;
     if (isProxied) {
       const fake = isApi && appliance.useFakeCatalog && answerFromFakeCatalog(req.method, pathname, searchParams);
       if (fake) {
@@ -83,11 +89,13 @@ export async function startAppliance(dataDir, { packsDir = join(dataDir, 'packs'
   });
   edge.on('upgrade', (req, socket, head) => {
     const proxied = request(upstream(req));
-    proxied.on('upgrade', (answer, server) => {
+    proxied.on('upgrade', (answer, server, firstFrames) => {
       const headers = answer.rawHeaders.flatMap((name, i, all) => (i % 2 === 0 ? [`${name}: ${all[i + 1]}`] : []));
       socket.write(`HTTP/1.1 101 Switching Protocols\r\n${headers.join('\r\n')}\r\n\r\n`);
       server.on('error', () => socket.destroy()).on('close', () => socket.destroy());
       socket.on('error', () => server.destroy()).on('close', () => server.destroy());
+      // The server's `welcome` can arrive together with its handshake.
+      socket.write(firstFrames);
       server.write(head);
       server.pipe(socket).pipe(server);
     });

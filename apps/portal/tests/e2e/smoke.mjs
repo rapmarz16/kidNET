@@ -7,6 +7,7 @@ import { join, resolve } from 'node:path';
 import { startAppliance } from './appliance.mjs';
 import { Browser } from './browser.mjs';
 import { writeFixturePack } from './fixture-pack.mjs';
+import { isPhase6RouteMissing } from './phase6-routes.mjs';
 
 const VIEWPORTS = [[390, 844], [768, 1024], [1280, 800]];
 const PASSCODE = 'cozy-owl-7';
@@ -39,6 +40,7 @@ async function runFlow(browser, [width, height], dataDir) {
       isExpectedFailure: (status, path) =>
         // "Who am I?" answers 401 or 403 to anyone but a child.
         (path === '/api/session/me' && (status === 401 || status === 403)) ||
+        isPhase6RouteMissing(status, path) ||
         expected.has(`${status} ${path}`),
     });
     pages.push(page);

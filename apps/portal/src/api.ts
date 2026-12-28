@@ -42,6 +42,24 @@ import type {
   UsbListing,
 } from '@kidnet/shared';
 import { catalogUrl } from './lib/catalog.js';
+import {
+  backupFileName,
+  type BackupFile,
+  type BackupRestored,
+  type ByoInstall,
+  type ByoInstalled,
+  type KidpackInstalled,
+  type MaintenanceMinutes,
+  type MaintenanceStatus,
+  type SystemHealth,
+  type UsbBrowse,
+  type UsbDrives,
+  type UsbEjected,
+  type UsbInspection,
+  type UsbTarget,
+  type ZimInstall,
+  type ZimInstalled,
+} from './lib/phase6.js';
 
 export interface HouseholdCreation {
   id: string;
@@ -115,7 +133,8 @@ interface RequestOptions {
   keepalive?: boolean;
 }
 
-async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+/** Sends the request, and turns every kind of refusal into an `ApiFailure`. */
+async function send(path: string, options: RequestOptions): Promise<Response> {
   const { body, signal, keepalive } = options;
   const method = options.method ?? (body === undefined ? 'GET' : 'POST');
   let response: Response;
@@ -133,9 +152,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
     if (signal?.aborted) throw error;
     throw new ApiFailure(0, 'unreachable', UNREACHABLE);
   }
-  if (response.status === 204) return undefined as T;
-  const json = (await response.json().catch(() => null)) as unknown;
   if (!response.ok) {
+    const json = (await response.json().catch(() => null)) as unknown;
     if (path.startsWith('/api/admin/') && (response.status === 401 || response.status === 403)) {
       window.dispatchEvent(new Event(SIGNED_OUT_EVENT));
     }
@@ -148,8 +166,17 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       retryAfter > 0 ? retryAfter : null,
     );
   }
+  return response;
+}
+
+const notInstalled = () => new ApiFailure(404, 'not_found', 'KidNet does not have this yet');
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const response = await send(path, options);
+  if (response.status === 204) return undefined as T;
+  const json = (await response.json().catch(() => null)) as unknown;
   // Without a matching route, a web server may answer with the portal page itself.
-  if (json === null) throw new ApiFailure(404, 'not_found', 'KidNet does not have this yet');
+  if (json === null) throw notInstalled();
   return json as T;
 }
 
@@ -259,6 +286,35 @@ export const adminApi = {
     post<{ article: AdminGazetteArticle }>(`/api/admin/gazette/${encodeURIComponent(id)}/archive`),
   deleteGazette: (id: string) =>
     request<{ ok: true }>(`/api/admin/gazette/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+
+  usbDrives: (signal?: AbortSignal) => request<UsbDrives>('/api/admin/usb/drives', { signal }),
+  usbBrowse: ({ drive, path }: UsbTarget, signal?: AbortSignal) =>
+    request<UsbBrowse>(`/api/admin/usb/browse?${new URLSearchParams({ drive, path })}`, { signal }),
+  usbInspect: (body: UsbTarget & { allowPersonalNonCommercial?: boolean }, signal?: AbortSignal) =>
+    request<UsbInspection>('/api/admin/usb/inspect', { method: 'POST', body, signal }),
+  usbInstallKidpack: (body: UsbTarget & { allowPersonalNonCommercial?: boolean }) =>
+    post<KidpackInstalled>('/api/admin/usb/install/kidpack', body),
+  usbInstallZim: (body: ZimInstall) => post<ZimInstalled>('/api/admin/usb/install/zim', body),
+  usbInstallByo: (body: ByoInstall) => post<ByoInstalled>('/api/admin/usb/install/byo', body),
+  usbEject: (drive: string) => post<UsbEjected>('/api/admin/usb/eject', { drive }),
+
+  maintenance: (signal?: AbortSignal) => request<MaintenanceStatus>('/api/admin/maintenance', { signal }),
+  openMaintenance: (minutes: MaintenanceMinutes) =>
+    post<MaintenanceStatus>('/api/admin/maintenance/open', { minutes }),
+  closeMaintenance: () => post<MaintenanceStatus>('/api/admin/maintenance/close'),
+
+  /** The backup exactly as the server wrote it, so that its checksum stays true. */
+  backup: async (): Promise<{ fileName: string; blob: Blob }> => {
+    const response = await send('/api/admin/backup', {});
+    if (!response.headers.get('content-type')?.includes('json')) throw notInstalled();
+    return {
+      fileName: backupFileName(response.headers.get('content-disposition')),
+      blob: await response.blob(),
+    };
+  },
+  restoreBackup: (backup: BackupFile) => post<BackupRestored>('/api/admin/backup/restore', backup),
+
+  systemHealth: (signal?: AbortSignal) => request<SystemHealth>('/api/admin/system/health', { signal }),
 };
 
 export const simApi = {
