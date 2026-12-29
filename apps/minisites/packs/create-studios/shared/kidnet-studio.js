@@ -54,6 +54,36 @@ export const creations = {
   get: (id) => request('GET', idPath(id)),
 };
 
+/**
+ * Keeps only creations this studio can open, preserving newest-first order. When `canOpen` is given,
+ * entries whose `studioKind` is in `sharedKinds` have their project JSON inspected so studios sharing
+ * a `studioKind` never show each other's incompatible work.
+ */
+export async function filterCompatibleCreations(
+  list,
+  readById,
+  { kinds, sharedKinds = kinds, canOpen = null, concurrency = 4 },
+) {
+  const candidates = list.filter((creation) => kinds.includes(creation.studioKind));
+  if (!canOpen) return candidates;
+  const results = Array(candidates.length).fill(null);
+  let cursor = 0;
+  const worker = async () => {
+    while (cursor < candidates.length) {
+      const index = cursor++;
+      const creation = candidates[index];
+      if (!sharedKinds.includes(creation.studioKind)) {
+        results[index] = creation;
+        continue;
+      }
+      const full = await readById(creation.id).catch(() => null);
+      if (full && canOpen(creation.studioKind, full.data)) results[index] = creation;
+    }
+  };
+  await Promise.all(Array.from({ length: Math.min(concurrency, candidates.length) }, worker));
+  return results.filter(Boolean);
+}
+
 /** What the sandbox around this page lets it do, such as `allow-downloads`. */
 async function sandboxAllows(flag) {
   try {
@@ -346,7 +376,9 @@ export function startStudio(studio) {
 
   async function open(id) {
     const creation = await request('GET', idPath(id));
-    if (!kinds.includes(creation.studioKind)) throw new SaveError(404, 'wrong_studio', 'That was made in another studio');
+    if (!kinds.includes(creation.studioKind) || (studio.canOpen && !studio.canOpen(creation.studioKind, creation.data))) {
+      throw new SaveError(404, 'wrong_studio', 'That was made in another studio');
+    }
     const state = await studio.restore(creation.studioKind, creation.data);
     present({
       ...newDoc(creation.studioKind),
@@ -384,7 +416,11 @@ export function startStudio(studio) {
     const list = h('ul', { class: 'gallery' });
     const dialog = openDialog('My work', list);
     try {
-      const mine = (await creations.list()).filter((creation) => kinds.includes(creation.studioKind));
+      const mine = await filterCompatibleCreations(await creations.list(), creations.get, {
+        kinds,
+        sharedKinds: studio.sharedKinds,
+        canOpen: studio.canOpen,
+      });
       list.append(...mine.map((creation) => card(creation, dialog)));
       if (mine.length === 0) list.append(h('li', {}, 'Nothing here yet. Your first masterpiece will be!'));
     } catch (error) {

@@ -5,7 +5,7 @@ export const FLOORS = [
   { name: 'Moss Gate', cells: 4, keys: 1, seed: 11, loops: 0.3, par: 60, tint: '#7f8fa8', glow: ['#39e6c4', '#5aa9ff'] },
   { name: 'Lantern Walk', cells: 5, keys: 2, seed: 24, loops: 0.16, par: 125, tint: '#8a83a8', glow: ['#b98bff', '#ff7ad0'] },
   { name: 'Prism Court', cells: 6, keys: 3, seed: 37, loops: 0.12, par: 270, tint: '#7c95a0', glow: ['#ffd23f', '#ff8a4a'] },
-  { name: 'Moonwell', cells: 7, keys: 3, seed: 52, loops: 0.1, par: 380, tint: '#7486b0', glow: ['#6fd0ff', '#ffffff'] },
+  { name: 'Moonwell', cells: 7, keys: 3, seed: 52, loops: 0.1, par: 380, tint: '#7486b0', glow: ['#5ec8ff', '#8fa8ff'] },
   { name: 'Heart of the Garden', cells: 8, keys: 4, seed: 68, loops: 0.08, par: 560, tint: '#93799c', glow: ['#ff5f8f', '#7dff8a'] },
 ];
 const STEPS = [[1, 0], [0, 1], [-1, 0], [0, -1]];

@@ -2,7 +2,7 @@ import { button, canvasOf, choices, h, loadImage, palette } from '../shared/dom.
 import { cleanMarks, drawMarks, inkPad, inkSize, trackPointer } from '../shared/ink.js';
 import { showPicture, startStudio } from '../shared/kidnet-studio.js';
 import { STICKERS, loadStamps, stickerSvg } from '../shared/stickers.js';
-import { SIZES, blankPixels, fillArea, paintLine, resizePixels, restorePixels } from './pixels.js';
+import { SIZES, blankPixels, fillArea, isPixels, paintLine, resizePixels, restorePixels } from './pixels.js';
 
 const WIDTH = 1024;
 const HEIGHT = 768;
@@ -204,6 +204,8 @@ const app = startStudio({
   slug: 'studio-paint',
   name: 'Paint & Pixel Studio',
   kinds: { paint: 'My painting', pixel: 'My pixel art' },
+  sharedKinds: ['pixel'],
+  canOpen: (kind, data) => (kind === 'pixel' ? isPixels(data) : !data?.app),
   blank: (kind) => (kind === 'pixel' ? blankPixels() : { base: null, marks: [] }),
   async restore(kind, data) {
     if (kind === 'pixel') return restorePixels(data);

@@ -12,8 +12,8 @@ export function button(parent, text, action, cls = '') {
   return el;
 }
 const wing = document.documentElement.dataset.wing;
-const slug = location.pathname.split('/').at(-2);
 const installed = location.pathname.startsWith('/apps/');
+const slug = installed ? decodeURIComponent(location.pathname.split('/')[2] ?? '') : location.pathname.split('/').at(-2);
 const scores = '/api/arcade/scores/' + slug;
 async function request(path, body) {
   const res = await fetch(

@@ -424,4 +424,76 @@ describe('create-studios pack', () => {
     expect(picture.cells.filter((cell: string | null) => cell === '#ffffff')).toHaveLength(8 * 16);
     expect(resizePixels(resizePixels(picture, 32), 16)).toEqual(picture);
   });
+
+  it('keeps Paint & Pixel Studio and Voxel Sculptor 3D separated while saving, loading, and pinning', async () => {
+    const { filterCompatibleCreations } = await load('shared/kidnet-studio.js');
+    const { blankPixels, isPixels, restorePixels } = await load('paint/pixels.js');
+    const voxels = await import(pathToFileURL(join(PACKS_DIR, 'labs-3d-learn/voxel-sculptor-3d/voxels.js')).href);
+
+    const { ada, ben, create, pins, advance } = await studioHome();
+
+    // 1. Save one 2D painting, one 2D pixel picture, and one 3D voxel sculpture (which shares studioKind: 'pixel').
+    const paint = await create(ada, {
+      studioKind: 'paint',
+      title: 'Rainbow Hills',
+      data: { base: null, marks: [{ t: 'pen', c: '#d62f3a', w: 10, p: [10, 10, 20, 20] }] },
+    });
+    await advance(5);
+    const pixelData = blankPixels(16);
+    pixelData.cells[0] = '#d62f3a';
+    const pixel = await create(ada, {
+      studioKind: 'pixel',
+      title: 'Space Cat',
+      data: pixelData,
+    });
+    await advance(5);
+    const cells = voxels.blank();
+    cells[voxels.at(12, 0, 12)] = 9;
+    cells[voxels.at(12, 1, 12)] = 13;
+    const voxel = await create(ada, {
+      studioKind: 'pixel',
+      title: 'Voxel Castle',
+      data: voxels.toData(cells),
+    });
+
+    const all = (await ada.get('/api/creations')).json().creations;
+    const readById = async (id: string) => (await ada.get(`/api/creations/${id}`)).json();
+
+    const fullVoxel = await readById(voxel.id);
+    const fullPixel = await readById(pixel.id);
+
+    // 2. Paint & Pixel Studio sees only 2D paint/pixel drawings (never 3D voxel sculptures) in newest-first order.
+    const paintCanOpen = (kind: string, data: Record<string, unknown>) =>
+      kind === 'pixel' ? isPixels(data) : !data?.app;
+    const paintList = await filterCompatibleCreations(all, readById, {
+      kinds: ['paint', 'pixel'],
+      sharedKinds: ['pixel'],
+      canOpen: paintCanOpen,
+    });
+    expect(paintList.map((entry: { id: string }) => entry.id)).toEqual([pixel.id, paint.id]);
+    expect(paintCanOpen('pixel', fullVoxel.data)).toBe(false);
+    expect(() => restorePixels(fullVoxel.data)).toThrow(/Not a pixel picture/);
+    expect(restorePixels(fullPixel.data)).toEqual(pixelData);
+
+    // 3. Voxel Sculptor sees only 3D voxel sculptures (never 2D paint or 2D pixel drawings).
+    const pixelCandidates = (await ada.get('/api/creations?studioKind=pixel')).json().creations;
+    const voxelList: Array<{ id: string }> = [];
+    for (const candidate of pixelCandidates) {
+      const full = await readById(candidate.id);
+      if (voxels.isSculpture(full.data)) voxelList.push(candidate);
+    }
+    expect(voxelList.map((entry) => entry.id)).toEqual([voxel.id]);
+    expect(voxels.isSculpture(fullPixel.data)).toBe(false);
+    expect(() => voxels.fromData(fullPixel.data)).toThrow(/Not a block sculpture/);
+    const restoredCells = voxels.fromData(fullVoxel.data);
+    expect(voxels.get(restoredCells, 12, 0, 12)).toBe(9);
+    expect(voxels.get(restoredCells, 12, 1, 12)).toBe(13);
+
+    // 4. Both creations still pin cleanly to The Family Fridge and share thumbnails with siblings.
+    expect((await ada.post(`/api/creations/${pixel.id}/pin`)).json().isPinnedFridge).toBe(true);
+    expect((await ada.post(`/api/creations/${voxel.id}/pin`)).json().isPinnedFridge).toBe(true);
+    expect(pins()).toHaveLength(2);
+    expect((await ben.get(`/api/creations/${pixel.id}/thumbnail`)).statusCode).toBe(200);
+    expect((await ben.get(`/api/creations/${voxel.id}/thumbnail`)).statusCode).toBe(200);
+  });
 });

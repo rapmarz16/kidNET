@@ -577,7 +577,16 @@ describe.skipIf(!existsSync(BASH))('install.sh --stage-dir', { timeout: 60_000 }
     }
     expect(existsSync(join(dir, 'srv/kidnet/creations'))).toBe(true);
     expect(existsSync(join(dir, 'srv/kidnet/zims'))).toBe(true);
-    for (const slug of ['create-studios', 'play-arcade', 'play-starter', 'explore-starter']) {
+    for (const slug of [
+      'create-studios',
+      'explore-starter',
+      'play-arcade',
+      'play-starter',
+      'worlds-3d-play',
+      'labs-3d-learn',
+      'learn-academy',
+      'play-deluxe',
+    ]) {
       expect(existsSync(join(dir, 'srv/kidnet/packs', slug, 'manifest.json')), slug).toBe(true);
     }
     const leftovers = readdirSync(dir, { recursive: true, encoding: 'utf8' })

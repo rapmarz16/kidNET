@@ -615,7 +615,9 @@ describe('built-in Play Wing packs', () => {
   it('registers both packs and serves games, shared files and player shells', async () => {
     const { ctx, ada } = await arcade({ KIDNET_PACKS_DIR: PACKS_DIR });
     for (const slug of ['play-arcade', 'play-starter']) ctx.registry.registerPack(join(PACKS_DIR, slug));
-    expect(ctx.content.items().filter((item) => item.wing === 'play')).toHaveLength(15);
+    expect(
+      ctx.content.items().filter((item) => item.packSlug === 'play-arcade' || item.packSlug === 'play-starter'),
+    ).toHaveLength(15);
     for (const path of [
       '/apps/four-in-a-row/four-in-a-row/index.html',
       '/apps/four-in-a-row/shared/kidnet-arcade.js',

@@ -213,28 +213,34 @@ export class SculptureStore {
   async open(id) {
     await this.checkOwner();
     const creation = await api(pathOf(id));
+    if (creation.studioKind !== KIND || !isSculpture(creation.data)) {
+      throw new ApiFailure(404, 'wrong_studio', 'That was made in another studio.');
+    }
     const cells = fromData(creation.data);
     this.#present({ ...this.#newDoc(cells), id: creation.id, title: creation.title, isPinned: creation.isPinnedFridge });
   }
 
   /**
    * The child's sculptures, newest first. Pictures from other studios share the same kind, so each
-   * one is looked at before it is offered. `onFound` gets them as they arrive.
+   * one is looked at before it is offered. `onFound` gets them in newest-first order.
    */
   async list(onFound) {
-    const { creations } = await api(PATH);
+    const { creations } = await api(`${PATH}?studioKind=${encodeURIComponent(KIND)}`);
     const waiting = creations.filter(({ studioKind }) => studioKind === KIND);
-    let count = 0;
+    const matched = Array(waiting.length).fill(null);
+    let cursor = 0;
     const look = async () => {
-      for (let next = waiting.shift(); next; next = waiting.shift()) {
+      while (cursor < waiting.length) {
+        const index = cursor++;
+        const next = waiting[index];
         const { data } = await api(pathOf(next.id)).catch(() => ({}));
-        if (!isSculpture(data)) continue;
-        count++;
-        onFound(next);
+        if (isSculpture(data)) matched[index] = next;
       }
     };
-    await Promise.all(Array.from({ length: AT_ONCE }, look));
-    return count;
+    await Promise.all(Array.from({ length: Math.min(AT_ONCE, waiting.length) }, look));
+    const found = matched.filter(Boolean);
+    for (const item of found) onFound?.(item);
+    return found.length;
   }
 
   async remove(id) {

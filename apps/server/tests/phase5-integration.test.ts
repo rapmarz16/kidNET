@@ -5,7 +5,7 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { crc32, deflateSync } from 'node:zlib';
-import { errorsIn, scanPack } from '@kidnet/pack-builder';
+import { errorsIn, loadSources, scanPack } from '@kidnet/pack-builder';
 import { fridgeServerMessageSchema, type FridgeServerMessage } from '@kidnet/shared';
 import { describe, expect, it } from 'vitest';
 import { WebSocket } from 'ws';
@@ -16,7 +16,17 @@ import { onCleanup, tempDir, testApp } from './helpers.js';
 
 const BUILTIN_PACKS_DIR = fileURLToPath(new URL('../../minisites/packs', import.meta.url));
 const STAGE_SCRIPT = fileURLToPath(new URL('../../../scripts/stage-builtin-packs.mjs', import.meta.url));
-const BUILTIN_PACK_SLUGS = ['create-studios', 'play-arcade', 'play-starter', 'explore-starter'] as const;
+const PLAY_SOURCES = fileURLToPath(new URL('../../../tools/pack-builder/play-sources.lock.json', import.meta.url));
+const BUILTIN_PACK_SLUGS = [
+  'create-studios',
+  'explore-starter',
+  'play-arcade',
+  'play-starter',
+  'worlds-3d-play',
+  'labs-3d-learn',
+  'learn-academy',
+  'play-deluxe',
+] as const;
 
 function tinyPng(): string {
   const chunk = (type: string, data: Buffer) => {
@@ -256,7 +266,7 @@ describe('Phase 5 WebSocket enforcement & policy revocation', () => {
   });
 });
 
-describe('all 4 built-in packs offline hygiene & staging', () => {
+describe('all 8 built-in packs offline hygiene & staging', () => {
   it.each(BUILTIN_PACK_SLUGS)('%s passes scanPack with 0 errors and 0 external URLs', async (slug) => {
     const { manifest, issues } = await scanPack(join(BUILTIN_PACKS_DIR, slug));
     expect(manifest?.pack.slug).toBe(slug);
@@ -264,7 +274,32 @@ describe('all 4 built-in packs offline hygiene & staging', () => {
     expect(issues.filter((issue) => issue.code === 'external-url')).toEqual([]);
   });
 
-  it('stage-builtin-packs.mjs syncs all 4 built-in packs idempotently without removing user packs', () => {
+  it('has 0 global slug collisions across all 8 built-in packs and source locks', async () => {
+    const seen = new Map<string, string>();
+    const collisions: string[] = [];
+    const record = (slug: string, source: string) => {
+      const prior = seen.get(slug);
+      if (prior) collisions.push(`${slug} (${prior} vs ${source})`);
+      else seen.set(slug, source);
+    };
+
+    let builtinItems = 0;
+    for (const packSlug of BUILTIN_PACK_SLUGS) {
+      const { manifest } = await scanPack(join(BUILTIN_PACKS_DIR, packSlug));
+      expect(manifest).not.toBeNull();
+      for (const item of manifest!.items) {
+        builtinItems++;
+        record(item.slug, packSlug);
+      }
+    }
+    expect(builtinItems).toBe(66);
+
+    for (const source of await loadSources()) record(source.slug, 'sources.lock.json');
+    for (const source of await loadSources(PLAY_SOURCES)) record(source.slug, 'play-sources.lock.json');
+    expect(collisions).toEqual([]);
+  });
+
+  it('stage-builtin-packs.mjs syncs all 8 built-in packs idempotently without removing user packs', () => {
     const target = join(tempDir(), 'packs');
     const customDir = join(target, 'family-custom-pack');
     mkdirSync(customDir, { recursive: true });

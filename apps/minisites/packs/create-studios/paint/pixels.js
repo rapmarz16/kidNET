@@ -3,8 +3,11 @@ const COLOR = /^#[0-9a-f]{6}$/i;
 
 export const blankPixels = (size = 16) => ({ size, cells: Array(size * size).fill(null) });
 
+export const isPixels = (data) =>
+  Boolean(data) && !data.app && SIZES.includes(data.size) && Array.isArray(data.cells);
+
 export function restorePixels(data) {
-  if (!SIZES.includes(data?.size) || !Array.isArray(data.cells)) throw new Error('Not a pixel picture');
+  if (!isPixels(data)) throw new Error('Not a pixel picture');
   const { size, cells } = data;
   return { size, cells: Array.from({ length: size * size }, (_, i) => (COLOR.test(cells[i]) ? cells[i] : null)) };
 }

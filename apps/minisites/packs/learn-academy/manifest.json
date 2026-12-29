@@ -379,7 +379,7 @@
     {
       "slug": "cipher-detective",
       "title": "Cipher Detective Lab",
-      "summary": "Explore historical alphabets and send Morse signals in ten dispatches.",
+      "summary": "Crack ten Caesar, Atbash, and Morse mystery cases with a brass cipher wheel and telegraph.",
       "wing": "learn",
       "type": "html5_app",
       "genre": "coding",

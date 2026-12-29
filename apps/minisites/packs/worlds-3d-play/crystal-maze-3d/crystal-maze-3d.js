@@ -71,6 +71,9 @@ const showChips = () => {
 
 // --- Building a floor ----------------------------------------------------------------
 
+/** Deeply saturated linear light so glowing crystals keep rich color instead of washing out pale. */
+const deepGlow = (hex, power) => v3.scale(rgb(hex).map((part) => part ** 2.6), power);
+
 const spot = (x, z) => [x * BLOCK, 0, z * BLOCK];
 
 function load(level) {
@@ -95,8 +98,8 @@ function load(level) {
     const pos = v3.add(spot(x, z), [0, 1.05, 0]);
     const color = KEY_COLORS[i];
     world.mesh(cylinder(0.42, 0.34, 0.5, 8, { isFlat: true }), { color: '#a49cc4', map: 'stone', shine: 0.2 }, { pos: v3.add(spot(x, z), [0, 0.25, 0]) });
-    const node = world.mesh(gem(0.27, 0.72, 8), { color, emissive: glow(color, 0.55), shine: 2.2, gloss: 80, mirror: 0.35, rim: 1 }, { pos });
-    const light = { pos, color: v3.scale(rgb(color), 1.5), range: 6 };
+    const node = world.mesh(gem(0.27, 0.72, 8), { color: mixColor(color, '#12102c', 0.14), emissive: deepGlow(color, 0.42), shine: 1.0, gloss: 96, mirror: 0.25, rim: 0.45 }, { pos });
+    const light = { pos, color: v3.scale(rgb(color), 1.35), range: 6 };
     world.lights.push(light);
     return { pos, node, light, color, cell: [x, z], isFound: false };
   });
@@ -104,7 +107,7 @@ function load(level) {
   shards = floor.shards.map(([x, z]) => {
     const pos = v3.add(spot(x, z), [(random() - 0.5) * 0.6, 0.55, (random() - 0.5) * 0.6]);
     const color = look.glow[Math.floor(random() * 2)];
-    return { pos, color, node: world.mesh(shard, { color, emissive: glow(color, 0.7), shine: 2, rim: 0.8, castsShadow: false }, { pos }), isFound: false };
+    return { pos, color, node: world.mesh(shard, { color: mixColor(color, '#12102c', 0.16), emissive: deepGlow(color, 0.45), shine: 0.9, gloss: 90, rim: 0.35, castsShadow: false }, { pos }), isFound: false };
   });
   buildGate();
   buildAvatar();
@@ -113,7 +116,7 @@ function load(level) {
   const [sx, sz] = floor.start;
   const way = [[1, 0], [0, 1], [-1, 0], [0, -1]].find(([dx, dz]) => floor.isOpen(sx + dx, sz + dz));
   me = { pos: spot(sx, sz), yaw: Math.atan2(-way[0], -way[1]), pitch: 0, stride: 0, speed: 0, facing: Math.atan2(way[0], way[1]) };
-  lamp = { pos: [0, 0, 0], color: [1.5, 1.05, 0.55], range: 6.5 };
+  lamp = { pos: [0, 0, 0], color: [1.15, 0.84, 0.48], range: 6.2 };
   world.lights.push(lamp);
   height = isAbove ? 1 : 0;
 }
@@ -157,16 +160,23 @@ function buildWalls() {
   walls.mesh(stone, { map: 'bricks', shine: 0.25, gloss: 20 });
   walls.mesh(caps, { color: mixColor(look.tint, '#58b07c', 0.5), map: 'grass', uv: [0.6, 0.6], shine: 0.1 });
   walls.mesh(vines, { shine: 0.1, rim: 0.2, isDoubleSided: true, castsShadow: false });
-  crystals.forEach((shape, i) => walls.mesh(shape, { emissive: v3.scale(rgb(look.glow[i]).map((part) => part ** 2.2), 0.55), shine: 0.7, gloss: 60, rim: 0.15 }));
+  crystals.forEach((shape, i) => walls.mesh(shape, { color: '#949eb8', emissive: deepGlow(look.glow[i], 0.24), shine: 0.42, gloss: 96, mirror: 0.16, rim: 0.12 }));
 }
 
 /** A cluster of three to five crystals leaning out from one spot. */
 function growCrystals(into, pos, lean, size) {
   const pick = random() < 0.6 ? 0 : 1;
+  const rootColor = mixColor(look.glow[pick], '#0b0e2e', 0.68);
   for (let i = 0; i < 4; i++) {
     const tilt = [lean[2] * 0.6 + (random() - 0.5) * 0.9, random() * 6, -lean[0] * 0.6 + (random() - 0.5) * 0.9];
     const tall = size * (i === 0 ? 1 : 0.35 + random() * 0.45);
-    into[pick].add(crystal(0.09 + tall * 0.1, tall), { pos: v3.add(pos, [(random() - 0.5) * 0.22, -0.05, (random() - 0.5) * 0.22]), rot: tilt, color: mixColor(look.glow[pick], '#1a1a50', random() * 0.5) });
+    const tipColor = mixColor(look.glow[pick], '#141542', 0.16 + random() * 0.26);
+    const spire = crystal(0.09 + tall * 0.1, tall).paintBy(([, y], [nx, , nz]) => {
+      const rise = clamp(y / tall, 0, 1);
+      const facetShade = 0.86 + 0.14 * (0.5 + 0.5 * (nx * 0.6 + nz * 0.8));
+      return v3.scale(rgb(mixColor(rootColor, tipColor, rise ** 0.85)), facetShade);
+    });
+    into[pick].add(spire, { pos: v3.add(pos, [(random() - 0.5) * 0.22, -0.05, (random() - 0.5) * 0.22]), rot: tilt });
   }
 }
 
