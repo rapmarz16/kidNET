@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="cafeBg" x2="0" y2="1">
+      <stop offset="0" stop-color="#3c6278"/>
+      <stop offset="0.55" stop-color="#f2c48d"/>
+      <stop offset="1" stop-color="#9e5a3a"/>
+    </linearGradient>
+    <radialGradient id="waffle" cx="40%" cy="35%" r="65%">
+      <stop offset="0" stop-color="#ffe79c"/>
+      <stop offset="0.65" stop-color="#e39d42"/>
+      <stop offset="1" stop-color="#a86220"/>
+    </radialGradient>
+  </defs>
+  <rect width="960" height="600" fill="url(#cafeBg)"/>
+  <!-- Striped cafe awning -->
+  <g>
+    <rect x="0" y="0" width="120" height="90" fill="#d9534f"/>
+    <rect x="120" y="0" width="120" height="90" fill="#fff5e0"/>
+    <rect x="240" y="0" width="120" height="90" fill="#d9534f"/>
+    <rect x="360" y="0" width="120" height="90" fill="#fff5e0"/>
+    <rect x="480" y="0" width="120" height="90" fill="#d9534f"/>
+    <rect x="600" y="0" width="120" height="90" fill="#fff5e0"/>
+    <rect x="720" y="0" width="120" height="90" fill="#d9534f"/>
+    <rect x="840" y="0" width="120" height="90" fill="#fff5e0"/>
+  </g>
+  <!-- Cute smiling bear customer -->
+  <g transform="translate(245 265)">
+    <circle cx="-55" cy="-58" r="28" fill="#8f5732" stroke="#472714" stroke-width="5"/>
+    <circle cx="55" cy="-58" r="28" fill="#8f5732" stroke="#472714" stroke-width="5"/>
+    <circle cx="0" cy="0" r="82" fill="#a86a3d" stroke="#472714" stroke-width="6"/>
+    <ellipse cx="0" cy="18" rx="38" ry="28" fill="#f0cba3"/>
+    <circle cx="-26" cy="-14" r="7" fill="#1e1410"/>
+    <circle cx="26" cy="-14" r="7" fill="#1e1410"/>
+    <ellipse cx="0" cy="8" rx="12" ry="9" fill="#3b2214"/>
+    <path d="M-14 25 Q0 38 14 25" fill="none" stroke="#3b2214" stroke-width="4.5"/>
+  </g>
+  <!-- Wooden counter -->
+  <rect x="0" y="345" width="960" height="255" fill="#7d4425" stroke="#472210" stroke-width="8"/>
+  <!-- Giant golden waffle plate -->
+  <ellipse cx="590" cy="455" rx="195" ry="96" fill="#fff8eb" stroke="#d4c0a1" stroke-width="8"/>
+  <ellipse cx="590" cy="445" rx="142" ry="74" fill="url(#waffle)" stroke="#8c4e19" stroke-width="6"/>
+  <!-- Waffle grid lines -->
+  <g stroke="#9e591f" stroke-width="5" opacity="0.55">
+    <line x1="485" y1="415" x2="695" y2="415"/>
+    <line x1="462" y1="445" x2="718" y2="445"/>
+    <line x1="485" y1="475" x2="695" y2="475"/>
+    <line x1="530" y1="382" x2="530" y2="508"/>
+    <line x1="590" y1="374" x2="590" y2="516"/>
+    <line x1="650" y1="382" x2="650" y2="508"/>
+  </g>
+  <!-- Whipped cream & berries -->
+  <circle cx="590" cy="418" r="28" fill="#ffffff" stroke="#ebd9c3" stroke-width="4"/>
+  <circle cx="545" cy="436" r="18" fill="#e84357" stroke="#8c1c2c" stroke-width="3"/>
+  <circle cx="635" cy="434" r="18" fill="#e84357" stroke="#8c1c2c" stroke-width="3"/>
+  <circle cx="570" cy="458" r="13" fill="#4672d9"/>
+  <circle cx="614" cy="460" r="13" fill="#4672d9"/>
+  <circle cx="590" cy="396" r="14" fill="#e84357"/>
+</svg>

@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="nookBg" x2="0" y2="1">
+      <stop offset="0" stop-color="#274763"/>
+      <stop offset="1" stop-color="#141f38"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="600" fill="url(#nookBg)"/>
+  <!-- Cozy bookshop lamp glow -->
+  <circle cx="480" cy="110" r="240" fill="#ffe59922"/>
+  <!-- Wordle-style letter tiles -->
+  <g font-family="Trebuchet MS, sans-serif" font-weight="900" font-size="54" text-anchor="middle">
+    <rect x="175" y="105" width="108" height="108" rx="18" fill="#2f9462" stroke="#8ff5bf" stroke-width="5"/>
+    <text x="229" y="178" fill="#fff">A</text>
+    <rect x="300" y="105" width="108" height="108" rx="18" fill="#c98d28" stroke="#ffe594" stroke-width="5"/>
+    <text x="354" y="178" fill="#fff">C</text>
+    <rect x="425" y="105" width="108" height="108" rx="18" fill="#2f9462" stroke="#8ff5bf" stroke-width="5"/>
+    <text x="479" y="178" fill="#fff">O</text>
+    <rect x="550" y="105" width="108" height="108" rx="18" fill="#2f9462" stroke="#8ff5bf" stroke-width="5"/>
+    <text x="604" y="178" fill="#fff">R</text>
+    <rect x="675" y="105" width="108" height="108" rx="18" fill="#2f9462" stroke="#8ff5bf" stroke-width="5"/>
+    <text x="729" y="178" fill="#fff">N</text>
+  </g>
+  <!-- Category Sort color banners below -->
+  <rect x="175" y="258" width="608" height="64" rx="18" fill="#ffe28a" stroke="#fff6d4" stroke-width="4"/>
+  <text x="479" y="299" font-family="Trebuchet MS, sans-serif" font-weight="900" font-size="26" fill="#261a0a" text-anchor="middle">PLANETS · MARS · VENUS · SATURN · EARTH</text>
+  <rect x="175" y="344" width="608" height="64" rx="18" fill="#89f0cf" stroke="#d8fff2" stroke-width="4"/>
+  <text x="479" y="385" font-family="Trebuchet MS, sans-serif" font-weight="900" font-size="26" fill="#0d2b24" text-anchor="middle">WOODLAND · FOX · OWL · OTTER · BADGER</text>
+  <!-- 4 unselected tiles at bottom -->
+  <g fill="#223b59" stroke="#7cb6db" stroke-width="4">
+    <rect x="175" y="432" width="138" height="72" rx="16"/>
+    <rect x="331" y="432" width="138" height="72" rx="16"/>
+    <rect x="487" y="432" width="138" height="72" rx="16"/>
+    <rect x="645" y="432" width="138" height="72" rx="16"/>
+  </g>
+  <g font-family="Trebuchet MS, sans-serif" font-weight="800" font-size="22" fill="#fff8e6" text-anchor="middle">
+    <text x="244" y="476">VIOLIN</text>
+    <text x="400" y="476">FLUTE</text>
+    <text x="556" y="476">DRUM</text>
+    <text x="714" y="476">HARP</text>
+  </g>
+</svg>

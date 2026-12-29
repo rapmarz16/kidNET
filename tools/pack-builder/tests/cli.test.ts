@@ -4,7 +4,7 @@ import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { loadSources, planStaging, stageSource, type LockedSource } from '../src/index.js';
+import { PLAY_SOURCES_LOCK, loadSources, planStaging, stageSource, type LockedSource } from '../src/index.js';
 import { run } from '../src/run.js';
 import { source, tempDir } from './helpers.js';
 
@@ -81,6 +81,29 @@ describe('sources.lock.json', () => {
     expect(out).toContain('WOULD FETCH vikidia-en');
     expect(out).toContain('WOULD FETCH jclic-player');
     expect(out).toContain('WOULD FETCH sugarizer');
+    expect(out).not.toContain('BLOCKED');
+    expect(out).toContain('Nothing was downloaded.');
+    expect(readdirSync(cwd)).toEqual([]);
+  });
+
+  it('validates play-sources.lock.json and prints stage-play --dry-run cleanly', async () => {
+    const sources = await loadSources(PLAY_SOURCES_LOCK);
+    const slugs = new Set(sources.map((item) => item.slug));
+    for (const slug of [
+      'sandspiel', 'chrome-music-lab', 'shapez-factory', 'volt-4wd', 'modern-tetris',
+      'klondike-solitaire', 'tic80-grow-quickly', 'wasm4-snake', 'js13k-stolen-sword',
+    ]) {
+      expect(slugs).toContain(slug);
+    }
+    expect(planStaging(sources, { tier: 'full' }).filter((step) => step.blocked)).toEqual([]);
+
+    const cwd = tempDir();
+    const { code, out } = await cli(cwd, 'stage-play', '--dry-run');
+    expect(code).toBe(0);
+    expect(out).toContain('WOULD FETCH sandspiel');
+    expect(out).toContain('WOULD FETCH chrome-music-lab');
+    expect(out).toContain('WOULD FETCH tic80-grow-quickly');
+    expect(out).toContain('WOULD FETCH wasm4-snake');
     expect(out).not.toContain('BLOCKED');
     expect(out).toContain('Nothing was downloaded.');
     expect(readdirSync(cwd)).toEqual([]);

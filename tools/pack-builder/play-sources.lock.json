@@ -523,6 +523,573 @@
         "commit": "81ba08b1488b43edffeb584d4c94acf28761a6e7"
       },
       "notes": "Track A: source and artwork under MIT. The repository has no built game .swf, so compile Minesweeper.as3proj first, then test it in Ruffle."
+    },
+    {
+      "slug": "sandspiel",
+      "title": "Sandspiel",
+      "summary": "Paint sand, water, fire, plants and acid and watch them react.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "sandbox",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 6,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Max Bittker and Sandspiel contributors",
+      "sourceUrl": "https://github.com/MaxBittker/sandspiel",
+      "approxSizeMb": 8,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/MaxBittker/sandspiel",
+        "commit": "9936e06b07a583aedfba9589c0cead2917f405fb"
+      },
+      "notes": "Rust/WASM + WebGL falling-sand sandbox. Build with wasm-pack and remove the online upload/browse gallery controls so it runs 100% offline."
+    },
+    {
+      "slug": "chrome-music-lab",
+      "title": "Chrome Music Lab",
+      "summary": "Draw songs, drum rhythms, chords and sound waves in ten music toys.",
+      "wing": "play",
+      "type": "html5_app",
+      "genre": "music",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "storageTier": "starter",
+      "licenseSpdx": "Apache-2.0",
+      "license": "Apache License 2.0",
+      "attribution": "Google Creative Lab and Chrome Music Lab contributors",
+      "sourceUrl": "https://github.com/googlecreativelab/chrome-music-lab",
+      "approxSizeMb": 18,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/googlecreativelab/chrome-music-lab",
+        "commit": "e54bb414908da2b6286a6ad6431a5fcf8b68dc3f"
+      },
+      "notes": "Bundle non-microphone experiments (Kandinsky, Rhythm, Chords, Arpeggios, Melody Maker, Piano Roll, Harmonics, Strings, Oscillators) so everything works over local HTTP."
+    },
+    {
+      "slug": "shapez-factory",
+      "title": "Shapez Factory",
+      "summary": "Build conveyor belts, cutters and painters to automate shape factories.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "strategy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 9,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "standard",
+      "licenseSpdx": "GPL-3.0",
+      "license": "GNU General Public License v3.0",
+      "attribution": "Tobias Springer (tobspr Games) and Shapez contributors",
+      "sourceUrl": "https://github.com/tobspr-games/shapez.io",
+      "approxSizeMb": 35,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/tobspr-games/shapez.io",
+        "commit": "8a79de5255fb6756f3a1d26579b1e9bc36e0c811"
+      },
+      "notes": "Build the standalone web target, strip external store/analytics links, and include the GPL-3.0 source offer with the pack."
+    },
+    {
+      "slug": "volt-4wd",
+      "title": "Volt 4WD",
+      "summary": "Drift miniature RC racers with nitro boosts across 3D arcade tracks.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "racing",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Xzhisan",
+      "sourceUrl": "https://github.com/Xzhisan/volt-4wd",
+      "approxSizeMb": 19,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/Xzhisan/volt-4wd",
+        "commit": "06ed00e5bfa8ead44decd6af30507049df9f03a1"
+      },
+      "notes": "WebGL 2 arcade racer. Verify zero external asset fetches before packing."
+    },
+    {
+      "slug": "mahjong-solitaire",
+      "title": "Mahjong Solitaire",
+      "summary": "Match carved tile pairs across classic layered boards.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "standard",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "ffalt and Mahjong contributors",
+      "sourceUrl": "https://github.com/ffalt/mah",
+      "approxSizeMb": 25,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/ffalt/mah",
+        "commit": "fea55f25d98f6be005696f1a2ed8f612055c190e"
+      },
+      "notes": "Build static web assets with npm and remove any PWA service worker registration for HTTP compatibility."
+    },
+    {
+      "slug": "modern-tetris",
+      "title": "Falling Blocks Classic",
+      "summary": "Rotate and stack falling shapes with ghost guides and touch swipes.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "MehmetMHY",
+      "sourceUrl": "https://github.com/MehmetMHY/tetris",
+      "approxSizeMb": 9,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/MehmetMHY/tetris",
+        "commit": "791c412f9d3c9ea502b6f05f4a9fa79ec0d78d82"
+      },
+      "notes": "Static HTML5 Canvas game with touch gestures. Strip external links and service worker."
+    },
+    {
+      "slug": "klondike-solitaire",
+      "title": "Klondike Solitaire",
+      "summary": "Stack cards by suit with undo, hints and auto-finish.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "cards",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Aashish Chakravarty",
+      "sourceUrl": "https://github.com/AashishChakravarty/solitaire",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/AashishChakravarty/solitaire",
+        "commit": "f26b5c54eb260546b3eb1eabdbc6e83f361af42f"
+      },
+      "notes": "Zero-build vanilla HTML/CSS/JS card game."
+    },
+    {
+      "slug": "psycorally",
+      "title": "PsycoRally",
+      "summary": "Steer a classic top-down rally car around winding dirt tracks.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "racing",
+      "executionModel": "client_static",
+      "inputModes": [
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 16,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Stefano Contini (abidibo)",
+      "sourceUrl": "https://github.com/abidibo/psycorally",
+      "approxSizeMb": 4,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/abidibo/psycorally",
+        "commit": "1163b75a1dfb222a9ba83f0626f27b25f7cc52af"
+      },
+      "notes": "Phaser overhead rally game. Build static bundle and strip external font or analytics links."
+    },
+    {
+      "slug": "clumsy-bird",
+      "title": "Clumsy Bird",
+      "summary": "Tap to flap a cheerful little bird between wooden pipes.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 16,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "storageTier": "starter",
+      "licenseSpdx": "GPL-3.0",
+      "license": "GNU General Public License v3.0",
+      "attribution": "Ellison Leão and Clumsy Bird contributors",
+      "sourceUrl": "https://github.com/ellisonleao/clumsy-bird",
+      "approxSizeMb": 5,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/ellisonleao/clumsy-bird",
+        "commit": "fae3d487d5102af29fb3f78431cbd45e9b83aed3"
+      },
+      "notes": "MelonJS game under GPL-3.0. Remove external share links and publish modified source with the pack."
+    },
+    {
+      "slug": "js13k-space-huggers",
+      "title": "Space Huggers",
+      "summary": "Run, jump and blast pixel terrain in a tiny co-op space platformer.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "platformer",
+      "executionModel": "client_static",
+      "inputModes": [
+        "keyboard"
+      ],
+      "minAge": 10,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "GPL-3.0",
+      "license": "GNU General Public License v3.0",
+      "attribution": "Frank Force (KilledByAPixel)",
+      "sourceUrl": "https://github.com/KilledByAPixel/SpaceHuggers",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/KilledByAPixel/SpaceHuggers",
+        "commit": "c31a5aaa116842bed4b7385921eaef54dea9681d"
+      },
+      "notes": "js13kGames 2021 cartoon sci-fi platformer with destructible tiles and optional local co-op. GPL-3.0 source offer required."
+    },
+    {
+      "slug": "js13k-stolen-sword",
+      "title": "Stolen Sword",
+      "summary": "A one-touch pixel adventure across castle towers and bridges.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "platformer",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Ian Chiao (chiaogu)",
+      "sourceUrl": "https://github.com/chiaogu/stolen-sword",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/chiaogu/stolen-sword",
+        "commit": "e5aa6e06ce50545df80e5bdfdde4122b5e267d09"
+      },
+      "notes": "js13kGames 2020 one-finger action platformer. Build static dist before packing."
+    },
+    {
+      "slug": "js13k-island-not-found",
+      "title": "Island Not Found",
+      "summary": "Sail and explore a mysterious 13-kilobyte island adventure.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "adventure",
+      "executionModel": "client_static",
+      "inputModes": [
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Salvatore Previti and Ben Clark",
+      "sourceUrl": "https://github.com/SalvatorePreviti/js13k-2020",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/SalvatorePreviti/js13k-2020",
+        "commit": "d2c661232cfb56f8e794898b5184346256fb9318"
+      },
+      "notes": "js13kGames 2020 winner entry under MIT. Build static bundle before packing."
+    },
+    {
+      "slug": "js13k-spacepi",
+      "title": "SpacePi",
+      "summary": "Defend thirteen orbital bases with quick pointer sweeps.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "space",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Jack Rugile",
+      "sourceUrl": "https://github.com/jackrugile/spacepi-js13k",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/jackrugile/spacepi-js13k",
+        "commit": "f207e01a340d932acb04fe8b33ebc53b294f7b37"
+      },
+      "notes": "js13kGames 2014 pointer-agility game. Remove outbound links before packing."
+    },
+    {
+      "slug": "tic80-grow-quickly",
+      "title": "Grow Quickly (TIC-80)",
+      "summary": "Plant, water and harvest speedy crops in an 8-bit fantasy cartridge.",
+      "wing": "play",
+      "type": "tic80_cart",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 16,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Cong (cxong)",
+      "sourceUrl": "https://github.com/cxong/GrowQuickly",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/cxong/GrowQuickly",
+        "commit": "ef2a370ece6d58339a8acd934eaa17dbcf209555"
+      },
+      "notes": "Open-source TIC-80 farming cartridge under MIT. Load the .tic file inside play-starter/runtimes/tic80-player.html."
+    },
+    {
+      "slug": "tic80-dunkman",
+      "title": "Dunkman (TIC-80)",
+      "summary": "Time your jumps and slam retro hoops on the TIC-80 court.",
+      "wing": "play",
+      "type": "tic80_cart",
+      "genre": "sports",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 16,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Cong (cxong)",
+      "sourceUrl": "https://github.com/cxong/Dunkman",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/cxong/Dunkman",
+        "commit": "32ab66630a8b2f290818e4392f4217a77f415ad9"
+      },
+      "notes": "Open-source TIC-80 basketball cartridge under MIT. Load the .tic file inside play-starter/runtimes/tic80-player.html."
+    },
+    {
+      "slug": "wasm4-snake",
+      "title": "Turbo Snake (WASM-4)",
+      "summary": "Retro 4-colour snake with wrap-around walls, power-ups and bots.",
+      "wing": "play",
+      "type": "wasm4_cart",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "VdustR (ViPro)",
+      "sourceUrl": "https://github.com/VdustR/wasm4-snake",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/VdustR/wasm4-snake",
+        "commit": "5290cd3393aa98fc4874fa21cbe43bd95f0c4a64"
+      },
+      "notes": "Open-source Rust WASM-4 cartridge under MIT. Compile cart.wasm and launch via play-starter/runtimes/wasm4-player.html."
+    },
+    {
+      "slug": "wasm4-2048",
+      "title": "Pocket 2048 (WASM-4)",
+      "summary": "Crisp 4-colour 2048 built for the 160x160 WASM-4 fantasy console.",
+      "wing": "play",
+      "type": "wasm4_cart",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Peter Hellberg",
+      "sourceUrl": "https://github.com/peterhellberg/w4-2048",
+      "approxSizeMb": 1,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/peterhellberg/w4-2048",
+        "commit": "b640b36bb111b57e8337e9b86b89a761b6b43df9"
+      },
+      "notes": "Open-source TinyGo WASM-4 cartridge under MIT. Compile cart.wasm and launch via play-starter/runtimes/wasm4-player.html."
     }
   ]
 }

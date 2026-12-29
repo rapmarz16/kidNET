@@ -4,7 +4,15 @@ import { buildGeoPhotoPack } from './geo.js';
 import { wrapPmtilesPack } from './pmtiles.js';
 import { PackError, errorsIn, formatIssue, type Issue } from './issues.js';
 import { buildPack, extractPack, scanPack, verifyPack } from './pack.js';
-import { STORAGE_TIERS, loadSources, planStaging, stageSource, type StorageTier } from './sources.js';
+import {
+  PLAY_SOURCES_LOCK,
+  SOURCES_LOCK,
+  STORAGE_TIERS,
+  loadSources,
+  planStaging,
+  stageSource,
+  type StorageTier,
+} from './sources.js';
 
 const USAGE = `Usage: pack-builder <command>
 
@@ -20,8 +28,11 @@ const USAGE = `Usage: pack-builder <command>
                [--license-spdx BYO-LOCAL|CC-BY-SA-4.0] [--attribution <text>]
                                          Package a local v3 atlas. Defaults to BYO-LOCAL.
   stage-learn [--dry-run] [--tier starter|standard|full] [--out <folder>]
-                                         Fetch the pinned sources in sources.lock.json. Uses the
-                                         internet unless --dry-run is given.
+                                         Fetch the pinned Learn sources in sources.lock.json. Uses
+                                         the internet unless --dry-run is given.
+  stage-play [--dry-run] [--tier starter|standard|full] [--out <folder>]
+                                         Fetch the pinned Play & Create sources in
+                                         play-sources.lock.json. Uses the internet unless --dry-run.
 
   --allow-personal-nc   Accept CC-BY-NC-SA-4.0, for personal builds that are never shared
 `;
@@ -142,24 +153,27 @@ async function dispatch(args: readonly string[], io: CliIo): Promise<number> {
       io.out(`Installed in ${dir}`);
       return 0;
     }
-    case 'stage-learn': {
-      if (target !== undefined) throw new UsageError('stage-learn takes no path');
+    case 'stage-learn':
+    case 'stage-play': {
+      if (target !== undefined) throw new UsageError(`${command} takes no path`);
       const tier = (values.tier ?? 'starter') as StorageTier;
       if (!STORAGE_TIERS.includes(tier)) throw new UsageError(`Unknown tier "${values.tier}"`);
-      return stageLearn({ ...options, tier }, path(values.out ?? '.dev-data/staging'), values['dry-run'], io);
+      const lockFile = command === 'stage-play' ? PLAY_SOURCES_LOCK : SOURCES_LOCK;
+      return stageLock(lockFile, { ...options, tier }, path(values.out ?? '.dev-data/staging'), values['dry-run'], io);
     }
     default:
       throw new UsageError(command === undefined ? 'No command given' : `Unknown command "${command}"`);
   }
 }
 
-async function stageLearn(
+async function stageLock(
+  lockFile: string,
   options: { tier: StorageTier; allowPersonalNc: boolean },
   outDir: string,
   isDryRun: boolean,
   io: CliIo,
 ): Promise<number> {
-  const steps = planStaging(await loadSources(), options);
+  const steps = planStaging(await loadSources(lockFile), options);
   let totalMb = 0;
   let failures = 0;
   for (const { source, blocked } of steps) {

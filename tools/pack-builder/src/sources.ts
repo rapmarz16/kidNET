@@ -76,6 +76,7 @@ export const sourcesLockSchema = z
 export type LockedSource = z.infer<typeof sourceSchema>;
 
 export const SOURCES_LOCK = fileURLToPath(new URL('../sources.lock.json', import.meta.url));
+export const PLAY_SOURCES_LOCK = fileURLToPath(new URL('../play-sources.lock.json', import.meta.url));
 
 export async function loadSources(path: string = SOURCES_LOCK): Promise<LockedSource[]> {
   return sourcesLockSchema.parse(JSON.parse(await readFile(path, 'utf8'))).sources;

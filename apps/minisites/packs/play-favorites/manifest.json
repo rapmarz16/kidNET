@@ -1,0 +1,236 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "slug": "play-favorites",
+    "title": "Popular Arcade & Cozy Favorites",
+    "version": "1.0.0",
+    "license": "MIT License",
+    "attribution": "KidNet-Pi Originals"
+  },
+  "items": [
+    {
+      "slug": "orchard-drop-merge",
+      "title": "Orchard Drop Merge",
+      "summary": "Drop smiling fruits, planets or sea creatures and merge matching pairs all the way to a giant watermelon.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 4,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "merge",
+        "physics",
+        "fruit",
+        "cozy",
+        "suika"
+      ],
+      "entryPath": "orchard-drop-merge/index.html",
+      "zimId": null,
+      "thumbnail": "orchard-drop-merge/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "acorn-bastion",
+      "title": "Acorn Bastion Defense",
+      "summary": "Place woodland archers, frost owls, honey hives and sun lanterns to stop playful clockwork beetles across five maps.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "strategy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "tower defense",
+        "strategy",
+        "woodland",
+        "upgrades"
+      ],
+      "entryPath": "acorn-bastion/index.html",
+      "zimId": null,
+      "thumbnail": "acorn-bastion/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "deep-cove-casting",
+      "title": "Deep Cove Casting",
+      "summary": "Cast your line from sunlit reefs down to the glowing abyss, upgrade your gear and fill your Marine Field Guide.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 16,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "fishing",
+        "ocean",
+        "collection",
+        "upgrades"
+      ],
+      "entryPath": "deep-cove-casting/index.html",
+      "zimId": null,
+      "thumbnail": "deep-cove-casting/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "pocket-alchemy-lab",
+      "title": "Pocket Alchemy Lab",
+      "summary": "Combine air, water, earth and fire to discover over ninety wonders of nature, space, food and invention.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "alchemy",
+        "science",
+        "discovery",
+        "crafting"
+      ],
+      "entryPath": "pocket-alchemy-lab/index.html",
+      "zimId": null,
+      "thumbnail": "pocket-alchemy-lab/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "daily-word-nook",
+      "title": "Daily Word Nook",
+      "summary": "Play offline daily or unlimited Word Guess in three age levels plus twenty themed Category Sort boards.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "literacy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "words",
+        "wordle",
+        "connections",
+        "daily",
+        "spelling"
+      ],
+      "entryPath": "daily-word-nook/index.html",
+      "zimId": null,
+      "thumbnail": "daily-word-nook/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "woodland-waffle-shop",
+      "title": "Woodland Waffle Shop",
+      "summary": "Bake golden waffles, pile on berries and syrup for forest friends, and upgrade your cozy treehouse cafe.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "simulation",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 4,
+      "maxAge": 14,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "cooking",
+        "cafe",
+        "animals",
+        "cozy",
+        "tycoon"
+      ],
+      "entryPath": "woodland-waffle-shop/index.html",
+      "zimId": null,
+      "thumbnail": "woodland-waffle-shop/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    }
+  ]
+}

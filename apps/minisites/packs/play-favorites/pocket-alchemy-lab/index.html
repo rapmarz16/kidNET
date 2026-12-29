@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en" data-wing="play">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Pocket Alchemy Lab</title>
+  <link rel="icon" href="thumb.svg">
+  <link rel="stylesheet" href="../shared/favorites.css">
+  <style>
+    .alchemy-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr); gap: 18px; grid-column: 1 / -1; }
+    .cauldron-box { padding: 20px; display: grid; gap: 16px; background: linear-gradient(155deg, #213752, #171d36); }
+    .slots { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 12px; }
+    .slot { min-height: 112px; border-radius: 18px; border: 2px dashed #8beed888; background: #0c1b2ec2; display: grid; place-content: center; text-align: center; padding: 12px; cursor: pointer; }
+    .slot.filled { border-style: solid; border-color: #ffe08a; background: #19314e; }
+    .plus { font: 900 32px/1 Georgia, serif; color: var(--gold); }
+    .tray { display: grid; grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); gap: 8px; max-height: 460px; overflow: auto; padding: 4px; }
+    .el-btn { min-height: 54px; padding: 8px 10px; border-radius: 14px; font-size: 14px; justify-content: flex-start; text-align: left; }
+    .el-btn.new-glow { border-color: #7dfce0; box-shadow: 0 0 0 2px #7dfce055, 0 3px 0 #0a1627; }
+    .fact-card { padding: 14px; border-radius: 16px; background: #10253dc7; border: 1px solid #ffe08a55; display: grid; gap: 6px; }
+    .search-input { width: 100%; min-height: 44px; border-radius: 12px; border: 1px solid #ffffff30; background: #0c1a2c; color: #fff; padding: 8px 12px; font: inherit; }
+    @media (max-width: 900px) { .alchemy-grid { grid-template-columns: 1fr; } }
+  </style>
+  <script type="module" src="pocket-alchemy-lab.js"></script>
+</head>
+<body>
+  <noscript>Turn on JavaScript to play Pocket Alchemy Lab.</noscript>
+</body>
+</html>

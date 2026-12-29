@@ -560,6 +560,72 @@
         "commit": "e23b8ad6b95a43d1002ea21fa981b591528420d8"
       },
       "notes": "Plain HTML and JavaScript without a build."
+    },
+    {
+      "slug": "flexbox-froggy",
+      "title": "Flexbox Froggy",
+      "summary": "Guide frogs onto lily pads by writing real CSS Flexbox rules.",
+      "wing": "learn",
+      "type": "game_html5",
+      "genre": "coding",
+      "executionModel": "client_static",
+      "inputModes": [
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 10,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Thomas Park and Flexbox Froggy contributors",
+      "sourceUrl": "https://github.com/thomaspark/flexboxfroggy",
+      "approxSizeMb": 4,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/thomaspark/flexboxfroggy",
+        "commit": "d648033878041c54a8d682c922a9f073a73a568f"
+      },
+      "notes": "Static HTML/CSS/JS without a build. Strip external font links, analytics, and Codepip banner links before packing."
+    },
+    {
+      "slug": "html5-crossword",
+      "title": "Offline Crossword Maker",
+      "summary": "Solve touch-friendly word crosswords offline.",
+      "wing": "learn",
+      "type": "game_html5",
+      "genre": "literacy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "storageTier": "starter",
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "Habibie Amrullah",
+      "sourceUrl": "https://github.com/habibieamrullah/HTML5-Crossword-Puzzle-Game",
+      "approxSizeMb": 2,
+      "delivery": {
+        "kind": "git",
+        "url": "https://github.com/habibieamrullah/HTML5-Crossword-Puzzle-Game",
+        "commit": "11eb7d4d84ba216d5eafda9ae963a8503411f674"
+      },
+      "notes": "Plain HTML/JS crossword engine. Bundle local jQuery/font assets and replace default puzzles with age-tiered kid clues."
     }
   ]
 }

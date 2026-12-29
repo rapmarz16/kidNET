@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-wing="play" class="junior">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Woodland Waffle Shop</title>
+  <link rel="icon" href="thumb.svg">
+  <link rel="stylesheet" href="../shared/favorites.css">
+  <style>
+    .shop-grid { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(300px, 1fr); gap: 18px; align-items: start; }
+    .kitchen { padding: 18px; display: grid; gap: 16px; background: linear-gradient(150deg, #273e57, #1a2338); }
+    .orders { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .order-card { padding: 12px; border-radius: 16px; background: #102236; border: 2px solid #ffffff26; display: grid; gap: 6px; cursor: pointer; text-align: left; }
+    .order-card.active { border-color: #ffe28a; background: #1b3654; }
+    .bar-bg { height: 10px; border-radius: 999px; background: #0a1524; overflow: hidden; }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.15s linear; }
+    .station { padding: 14px; border-radius: 18px; background: #112238c9; border: 1px solid #ffffff1c; display: grid; gap: 10px; }
+    .griddles { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; }
+    .griddle { padding: 12px; border-radius: 16px; background: #1a2f47; border: 1px solid #ffffff24; display: grid; gap: 8px; }
+    .meter { position: relative; height: 18px; border-radius: 999px; background: linear-gradient(90deg, #f3d79e 0%, #f0b84f 45%, #e59333 75%, #8c3f2b 100%); border: 1px solid #fff3; overflow: hidden; }
+    .sweet { position: absolute; left: 52%; width: 26%; top: 0; bottom: 0; border-left: 2px dashed #fff; border-right: 2px dashed #fff; background: #fff9c433; }
+    .needle { position: absolute; top: -2px; bottom: -2px; width: 6px; background: #ffffff; border-radius: 4px; box-shadow: 0 0 6px #000; }
+    .plate-preview { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; background: #0c1b2e; border: 1px solid #ffffff22; }
+    .waffle-disc { width: 84px; height: 84px; border-radius: 50%; flex: none; display: grid; place-content: center; font-size: 28px; border: 4px solid #fff4d6; box-shadow: inset 0 0 0 6px #00000022; }
+    @media (max-width: 920px) { .shop-grid { grid-template-columns: 1fr; } }
+  </style>
+  <script type="module" src="woodland-waffle-shop.js"></script>
+</head>
+<body>
+  <noscript>Turn on JavaScript to play Woodland Waffle Shop.</noscript>
+</body>
+</html>

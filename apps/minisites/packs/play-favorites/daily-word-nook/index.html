@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" data-wing="play">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Daily Word Nook</title>
+  <link rel="icon" href="thumb.svg">
+  <link rel="stylesheet" href="../shared/favorites.css">
+  <style>
+    .nook-wrap { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(280px, 1fr); gap: 18px; align-items: start; }
+    .board-card { padding: 20px; display: grid; gap: 16px; justify-items: center; }
+    .word-grid { display: grid; gap: 8px; }
+    .word-row { display: grid; gap: 8px; }
+    .tile { width: 56px; height: 56px; border-radius: 12px; border: 2px solid #ffffff30; background: #0e1e33; display: grid; place-content: center; font: 900 26px/1 Trebuchet MS, sans-serif; text-transform: uppercase; }
+    .tile.filled { border-color: #93d6ff; }
+    .tile.hit { background: #2d8f5e; border-color: #7df2b2; color: #fff; }
+    .tile.near { background: #c48827; border-color: #ffe28a; color: #fff; }
+    .tile.miss { background: #253347; border-color: #465a73; color: #a8bfd1; }
+    .kb { display: grid; gap: 6px; width: 100%; max-width: 560px; }
+    .kb-row { display: flex; gap: 5px; justify-content: center; }
+    .kb-key { min-width: 34px; min-height: 46px; padding: 4px 8px; border-radius: 10px; font-size: 14px; flex: 1; max-width: 52px; }
+    .kb-key.wide { max-width: 82px; flex: 1.5; }
+    .kb-key.hit { background: #2d8f5e; border-color: #7df2b2; }
+    .kb-key.near { background: #c48827; border-color: #ffe28a; }
+    .kb-key.miss { background: #1c2838; opacity: 0.6; }
+    .conn-solved { width: 100%; display: grid; gap: 8px; }
+    .conn-banner { border-radius: 14px; padding: 12px 14px; text-align: center; color: #162234; font-weight: 800; }
+    .conn-grid { width: 100%; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
+    .conn-tile { min-height: 66px; border-radius: 14px; font-size: 14px; padding: 8px 6px; line-height: 1.2; text-transform: uppercase; letter-spacing: 0.03em; }
+    .conn-tile.picked { background: linear-gradient(#ffe79e, #ffba4d); color: #2b1a09; border-color: #fff3bf; }
+    @media (max-width: 900px) { .nook-wrap { grid-template-columns: 1fr; } }
+    @media (max-width: 520px) {
+      .tile { width: 46px; height: 46px; font-size: 21px; }
+      .conn-tile { min-height: 54px; font-size: 12px; }
+    }
+  </style>
+  <script type="module" src="daily-word-nook.js"></script>
+</head>
+<body>
+  <noscript>Turn on JavaScript to play Daily Word Nook.</noscript>
+</body>
+</html>

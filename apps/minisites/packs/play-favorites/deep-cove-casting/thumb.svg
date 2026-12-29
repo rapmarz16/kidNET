@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 600" stroke-linecap="round" stroke-linejoin="round">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop offset="0" stop-color="#4e9ed6"/>
+      <stop offset="1" stop-color="#ffe0a6"/>
+    </linearGradient>
+    <linearGradient id="sea" x2="0" y2="1">
+      <stop offset="0" stop-color="#45bfd4"/>
+      <stop offset="0.45" stop-color="#1d659c"/>
+      <stop offset="1" stop-color="#0b1d42"/>
+    </linearGradient>
+  </defs>
+  <rect width="960" height="215" fill="url(#sky)"/>
+  <circle cx="770" cy="90" r="56" fill="#fff5bf"/>
+  <rect y="205" width="960" height="395" fill="url(#sea)"/>
+  <path d="M0 205 Q120 185 240 205 T480 205 T720 205 T960 205 V230 H0 Z" fill="#82e7f2" opacity="0.45"/>
+  <!-- Rowboat & fisher -->
+  <path d="M350 198 L610 198 L572 238 L388 238 Z" fill="#b56738" stroke="#5c2f15" stroke-width="6"/>
+  <path d="M472 198 Q560 95 690 120" fill="none" stroke="#59351e" stroke-width="7"/>
+  <!-- Fishing line & glowing hook -->
+  <line x1="690" y1="120" x2="640" y2="455" stroke="#fff7d4" stroke-width="3.5" stroke-dasharray="7 6"/>
+  <circle cx="640" cy="455" r="24" fill="#ffe98a44"/>
+  <path d="M640 440 V466 Q640 482 626 476" fill="none" stroke="#ffe585" stroke-width="6"/>
+  <!-- Clownfish -->
+  <g transform="translate(275 320)">
+    <ellipse cx="0" cy="0" rx="46" ry="26" fill="#ff8438" stroke="#8c3312" stroke-width="4"/>
+    <path d="M-46 0 L-72 -20 L-72 20 Z" fill="#ff8438"/>
+    <rect x="-12" y="-24" width="14" height="48" rx="4" fill="#fff"/>
+    <circle cx="24" cy="-6" r="5" fill="#182033"/>
+  </g>
+  <!-- Sea Turtle -->
+  <g transform="translate(465 395)">
+    <ellipse cx="0" cy="0" rx="54" ry="34" fill="#46b56d" stroke="#185432" stroke-width="5"/>
+    <circle cx="58" cy="-4" r="18" fill="#70d48b" stroke="#185432" stroke-width="4"/>
+    <circle cx="64" cy="-8" r="4" fill="#122126"/>
+    <ellipse cx="-18" cy="30" rx="22" ry="11" fill="#5ec97c"/>
+    <ellipse cx="22" cy="30" rx="22" ry="11" fill="#5ec97c"/>
+  </g>
+  <!-- Glowing Angler / Jellyfish in deep zone -->
+  <g transform="translate(225 495)">
+    <path d="M-36 0 Q0 -52 36 0 Z" fill="#d48cff" stroke="#fff0ff" stroke-width="3"/>
+    <path d="M-22 2 Q-28 32 -16 54 M0 2 Q4 35 -4 58 M22 2 Q28 32 16 54" fill="none" stroke="#f0c7ff" stroke-width="4"/>
+  </g>
+  <g transform="translate(755 510)">
+    <ellipse cx="0" cy="0" rx="48" ry="30" fill="#4267c9" stroke="#9be9ff" stroke-width="4"/>
+    <path d="M-40 -16 Q-75 -56 -88 -24" fill="none" stroke="#b5f5ff" stroke-width="4"/>
+    <circle cx="-90" cy="-22" r="11" fill="#fff6a8"/>
+    <circle cx="-18" cy="-6" r="6" fill="#fff"/>
+  </g>
+</svg>
