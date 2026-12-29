@@ -1,5 +1,7 @@
 import { resolve } from 'node:path';
 import { parseArgs } from 'node:util';
+import { buildGeoPhotoPack } from './geo.js';
+import { wrapPmtilesPack } from './pmtiles.js';
 import { PackError, errorsIn, formatIssue, type Issue } from './issues.js';
 import { buildPack, extractPack, scanPack, verifyPack } from './pack.js';
 import { STORAGE_TIERS, loadSources, planStaging, stageSource, type StorageTier } from './sources.js';
@@ -10,6 +12,13 @@ const USAGE = `Usage: pack-builder <command>
   build <folder> [--out <folder>]        Scan, checksum and write <slug>-<version>.kidpack
   verify <file.kidpack | folder>         Check an archive or an installed pack, including checksums
   extract <file.kidpack> --out <folder>  Verify, then install as <folder>/<slug>
+  build-geo-pack <folder> --out <dir> [--slug <slug>] [--title <title>] [--allow-personal-nc]
+                                         Supply locations.json with a locations array. Each row is
+                                         a geo-sources.lock.json entry plus a relative image path
+                                         in "image". Source links stay out of the archive.
+  wrap-pmtiles <file.pmtiles> --slug <slug> --title <title> --out <dir>
+               [--license-spdx BYO-LOCAL|CC-BY-SA-4.0] [--attribution <text>]
+                                         Package a local v3 atlas. Defaults to BYO-LOCAL.
   stage-learn [--dry-run] [--tier starter|standard|full] [--out <folder>]
                                          Fetch the pinned sources in sources.lock.json. Uses the
                                          internet unless --dry-run is given.
@@ -51,7 +60,11 @@ async function dispatch(args: readonly string[], io: CliIo): Promise<number> {
     allowPositionals: true,
     options: {
       out: { type: 'string' },
-      tier: { type: 'string', default: 'starter' },
+      slug: { type: 'string' },
+      title: { type: 'string' },
+      'license-spdx': { type: 'string' },
+      attribution: { type: 'string' },
+      tier: { type: 'string' },
       'dry-run': { type: 'boolean', default: false },
       'allow-personal-nc': { type: 'boolean', default: false },
       help: { type: 'boolean', short: 'h', default: false },
@@ -62,6 +75,13 @@ async function dispatch(args: readonly string[], io: CliIo): Promise<number> {
     return 0;
   }
   const [command, target, ...extra] = positionals;
+  if (command !== 'wrap-pmtiles' && (values['license-spdx'] !== undefined || values.attribution !== undefined)) {
+    throw new UsageError('--license-spdx and --attribution are only for wrap-pmtiles');
+  }
+  if (command !== 'build-geo-pack' && command !== 'wrap-pmtiles' &&
+    (values.slug !== undefined || values.title !== undefined)) {
+    throw new UsageError('--slug and --title require build-geo-pack or wrap-pmtiles');
+  }
   const options = { allowPersonalNc: values['allow-personal-nc'] };
   const path = (value: string) => resolve(io.cwd, value);
   const source = () => {
@@ -73,6 +93,29 @@ async function dispatch(args: readonly string[], io: CliIo): Promise<number> {
   };
 
   switch (command) {
+    case 'build-geo-pack':
+    case 'wrap-pmtiles': {
+      const input = source();
+      if (!values.out) throw new UsageError(`${command} needs --out <dir>`);
+      if (values['dry-run'] || values.tier !== undefined) {
+        throw new UsageError('--dry-run and --tier are only for stage-learn');
+      }
+      const { slug, title } = values;
+      const outDir = path(values.out);
+      let result;
+      if (command === 'wrap-pmtiles') {
+        if (!slug || !title) throw new UsageError('wrap-pmtiles needs --slug and --title');
+        if (options.allowPersonalNc) throw new UsageError('wrap-pmtiles does not accept --allow-personal-nc');
+        result = await wrapPmtilesPack(input, {
+          outDir, slug, title, licenseSpdx: values['license-spdx'], attribution: values.attribution,
+        });
+      } else {
+        result = await buildGeoPhotoPack(input, { ...options, outDir, slug, title });
+      }
+      warn(result.warnings);
+      io.out(`Built ${result.file}\nSHA-256 ${result.sha256}`);
+      return 0;
+    }
     case 'scan': {
       const { files, issues } = await scanPack(source(), options);
       warn(issues);
@@ -101,7 +144,7 @@ async function dispatch(args: readonly string[], io: CliIo): Promise<number> {
     }
     case 'stage-learn': {
       if (target !== undefined) throw new UsageError('stage-learn takes no path');
-      const tier = values.tier as StorageTier;
+      const tier = (values.tier ?? 'starter') as StorageTier;
       if (!STORAGE_TIERS.includes(tier)) throw new UsageError(`Unknown tier "${values.tier}"`);
       return stageLearn({ ...options, tier }, path(values.out ?? '.dev-data/staging'), values['dry-run'], io);
     }

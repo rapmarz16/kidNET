@@ -3,3 +3,5 @@ export { buildCredits, checkLicense, type CreditNotice, type LicenseOptions } fr
 export { scanText } from './hygiene.js';
 export * from './pack.js';
 export * from './sources.js';
+export { buildGeoPhotoPack, type GeoPhotoOptions } from './geo.js';
+export * from './pmtiles.js';
