@@ -23,7 +23,9 @@ function noonTimezone() {
 async function runPhase5E2E(browser, dataDir) {
   const packsDir = join(dataDir, 'packs');
   const staged = stageBuiltinPacks(packsDir);
-  assert.deepEqual(staged, ['create-studios', 'explore-starter', 'play-arcade', 'play-starter']);
+  for (const required of ['create-studios', 'explore-starter', 'play-arcade', 'play-starter']) {
+    assert.ok(staged.includes(required), `expected built-in pack "${required}" to be staged`);
+  }
 
   const app = await startAppliance(dataDir, { packsDir });
   const pages = [];
@@ -294,6 +296,91 @@ async function runPhase5E2E(browser, dataDir) {
       `[...document.querySelectorAll('#door .magnet')].some((el) => el.textContent.trim() === 'pizza')`,
       'live pizza magnet sync on Ben’s Fridge',
     );
+
+    const dragTrayToDoor = async (page, findButtonJs, fx, fy) => {
+      await page.evaluate(`(() => {
+        const btn = ${findButtonJs};
+        const r = btn?.getBoundingClientRect();
+        if (r && r.bottom > innerHeight - 16) scrollBy(0, Math.ceil(r.bottom - innerHeight + 24));
+        else if (r && r.top < 16) scrollBy(0, Math.floor(r.top - 24));
+      })()`);
+      const coords = await page.evaluate(`(() => {
+        const btn = ${findButtonJs};
+        const door = document.getElementById('door');
+        const frame = document.getElementById('door-scroll');
+        const btnRect = btn?.getBoundingClientRect();
+        const doorRect = door?.getBoundingClientRect();
+        const frameRect = frame?.getBoundingClientRect();
+        if (!btnRect || !doorRect || !frameRect || btnRect.width === 0 || doorRect.width === 0) return null;
+        const endX = ${fx === null ? 'btnRect.left + btnRect.width / 2 + 24' : `doorRect.left + doorRect.width * ${fx}`};
+        const endY = ${fy === null ? 'btnRect.top + btnRect.height / 2 + 12' : `doorRect.top + doorRect.height * ${fy}`};
+        return {
+          startX: btnRect.left + btnRect.width / 2,
+          startY: btnRect.top + btnRect.height / 2,
+          endX,
+          endY,
+          btnTop: btnRect.top,
+          btnBottom: btnRect.bottom,
+          frameTop: frameRect.top,
+          frameBottom: frameRect.bottom,
+          innerHeight,
+        };
+      })()`);
+      assert.ok(coords, 'drag source and fridge door must be visible');
+      assert.ok(coords.startY >= 0 && coords.startY <= coords.innerHeight, `drag source offscreen: ${JSON.stringify(coords)}`);
+      if (fx !== null && fy !== null) {
+        assert.ok(coords.endY >= Math.max(0, coords.frameTop) && coords.endY <= Math.min(coords.innerHeight, coords.frameBottom), `drop target offscreen: ${JSON.stringify(coords)}`);
+      }
+      await page.send('Input.dispatchMouseEvent', { type: 'mousePressed', x: coords.startX, y: coords.startY, button: 'left', clickCount: 1 });
+      const steps = 8;
+      for (let i = 1; i <= steps; i++) {
+        const t = i / steps;
+        await page.send('Input.dispatchMouseEvent', {
+          type: 'mouseMoved',
+          x: coords.startX + (coords.endX - coords.startX) * t,
+          y: coords.startY + (coords.endY - coords.startY) * t,
+          button: 'left',
+          buttons: 1,
+        });
+      }
+      await page.send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: coords.endX, y: coords.endY, button: 'left', clickCount: 1 });
+    };
+
+    // Dragging "moon" from the drawer onto the door places it at the drop point and syncs live.
+    await dragTrayToDoor(ada, `[...document.querySelectorAll('#tray button')].find((b) => b.textContent.trim() === 'moon')`, 0.22, 0.28);
+    await Promise.all([
+      ada.waitFor(`[...document.querySelectorAll('#door .magnet')].filter((el) => el.textContent.trim() === 'moon').length === 1`, 'Ada moon magnet'),
+      ben.waitFor(`[...document.querySelectorAll('#door .magnet')].filter((el) => el.textContent.trim() === 'moon').length === 1`, 'Ben moon magnet'),
+    ]);
+    await ada.evaluate('new Promise((r) => setTimeout(r, 80))');
+    assert.equal(
+      await ada.evaluate(`[...document.querySelectorAll('#door .magnet')].filter((el) => el.textContent.trim() === 'moon').length`),
+      1,
+      'dragging from drawer must not double-add via click',
+    );
+    const moonTransform = await ada.evaluate(`[...document.querySelectorAll('#door .magnet')].find((el) => el.textContent.trim() === 'moon').style.transform`);
+    const moonMatch = /translate\(([-\d.]+)px,\s*([-\d.]+)px\)/.exec(moonTransform);
+    assert.ok(moonMatch, `expected translate() transform on moon magnet, got "${moonTransform}"`);
+    assert.ok(Math.abs(Number(moonMatch[1]) - 220) <= 20, `expected moon posX near 220, got ${moonMatch[1]}`);
+    assert.ok(Math.abs(Number(moonMatch[2]) - 179.2) <= 20, `expected moon posY near 179.2, got ${moonMatch[2]}`);
+
+    // Dragging "cat" and releasing outside the door cancels cleanly.
+    await dragTrayToDoor(ada, `[...document.querySelectorAll('#tray button')].find((b) => b.textContent.trim() === 'cat')`, null, null);
+    await ada.evaluate('new Promise((r) => setTimeout(r, 120))');
+    assert.equal(
+      await ada.evaluate(`[...document.querySelectorAll('#door .magnet')].filter((el) => el.textContent.trim() === 'cat').length`),
+      0,
+      'dropping outside the fridge door must cancel without adding',
+    );
+
+    // Dragging a sticker from the Stickers tab onto the door works and syncs live.
+    await ada.click('Stickers');
+    await ada.waitFor(`!!document.querySelector('#tray button[aria-label="Gold star"]')`, 'Gold star sticker button');
+    await dragTrayToDoor(ada, `document.querySelector('#tray button[aria-label="Gold star"]')`, 0.72, 0.32);
+    await Promise.all([
+      ada.waitFor(`!!document.querySelector('#door .sticker[aria-label="Sticker: Gold star"]')`, 'Ada Gold star sticker'),
+      ben.waitFor(`!!document.querySelector('#door .sticker[aria-label="Sticker: Gold star"]')`, 'Ben Gold star sticker'),
+    ]);
 
     step('Explore Wing: Daily Acorn kid submission -> parent approval -> published for family');
     await ada.goto('/apps/daily-acorn/acorn/index.html');

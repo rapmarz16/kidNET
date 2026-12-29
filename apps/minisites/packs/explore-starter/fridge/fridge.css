@@ -3,6 +3,8 @@ body { background: #ecd6b8; }
 .fridge-page { max-width: 1240px; margin: 0 auto; padding: 0.75rem; }
 
 .door-scroll { width: fit-content; max-width: 100%; margin: 0 auto; overflow: auto; border: 4px solid #7fa9b0; border-radius: 22px; background: #cfe5e8; }
+.door-scroll.is-drop-ready { border-color: #2b6cab; }
+.door-scroll.is-drop-over { border-color: #1769c2; box-shadow: 0 0 0 4px rgba(23, 105, 194, 0.28); }
 .door-size { position: relative; margin: 0 auto; overflow: hidden; }
 .door {
   position: absolute;
@@ -109,3 +111,17 @@ body { background: #ecd6b8; }
 .swatches { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-top: 0.9rem; }
 .swatch { width: var(--target); height: var(--target); border: 2px solid var(--tile-edge); border-radius: 12px; background: var(--tile); color: var(--tile-ink); }
 .swatch[aria-pressed='true'] { outline: 3px solid var(--ink); outline-offset: 2px; }
+.tray-pick { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.tray-pick.is-dragging { opacity: 0.45; cursor: grabbing; }
+body.is-dragging-tray, body.is-dragging-tray * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.drag-ghost {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1000;
+  pointer-events: none;
+  opacity: 0.94;
+  filter: drop-shadow(0 8px 16px rgba(15, 34, 48, 0.28));
+  will-change: transform;
+}
+.drag-ghost .item { position: static; transform: none; transition: none; }

@@ -5,6 +5,7 @@ const DOOR = { width: 1000, height: 640 };
 /** Below this the words are too small to read, so the door scrolls instead. */
 const MIN_SCALE = 0.62;
 const FRAME_BORDER = 4;
+const DRAG_THRESHOLD = 6;
 const MOVE_INTERVAL_MS = 160;
 const RECONNECT_MS = 2000;
 const CLOSED = 4401;
@@ -29,6 +30,7 @@ let socket;
 let scale = 1;
 let chosenId = null;
 let heldId = null;
+let trayDragActive = false;
 let myProfileId = null;
 
 // --- The door ------------------------------------------------------------------------
@@ -123,14 +125,14 @@ function sendMove({ id, posX, posY, rotationDeg, zIndex }) {
 
 const topmost = () => Math.max(0, ...[...placed.values()].map(({ item }) => item.zIndex));
 
-function add(kind, payload) {
+function add(kind, payload, at = null) {
   const spread = (size) => size * (0.25 + Math.random() * 0.5);
   send({
     type: 'add',
     kind,
     payload,
-    posX: Math.round(spread(DOOR.width)),
-    posY: Math.round(spread(DOOR.height)),
+    posX: at ? within(at.posX, DOOR.width) : Math.round(spread(DOOR.width)),
+    posY: at ? within(at.posY, DOOR.height) : Math.round(spread(DOOR.height)),
     rotationDeg: Math.round(Math.random() * 12 - 6),
     zIndex: topmost() + 1,
   });
@@ -288,7 +290,7 @@ function tidy() {
 
 // --- The drawer ----------------------------------------------------------------------
 
-function writeNote(existing) {
+function writeNote(existing, at = null) {
   let color = existing?.payload.color ?? 'yellow';
   const words = el('textarea', { id: 'note-words', maxlength: '240', rows: '5' });
   words.value = existing?.payload.text ?? '';
@@ -315,7 +317,7 @@ function writeNote(existing) {
     }
     if (existing) {
       if (!send({ type: 'edit', id: existing.id, payload: { text, color } })) return;
-    } else add('note', { text, color });
+    } else add('note', { text, color }, at);
     close();
   };
   const close = openDialog(
@@ -328,8 +330,127 @@ function writeNote(existing) {
   words.focus();
 }
 
+function doorPoint(clientX, clientY) {
+  const frameRect = byId('door-scroll').getBoundingClientRect();
+  const doorRect = door.getBoundingClientRect();
+  if (
+    clientX < frameRect.left || clientX > frameRect.right ||
+    clientY < frameRect.top || clientY > frameRect.bottom ||
+    doorRect.width <= 0 || doorRect.height <= 0
+  ) {
+    return null;
+  }
+  return {
+    posX: within(((clientX - doorRect.left) / doorRect.width) * DOOR.width, DOOR.width),
+    posY: within(((clientY - doorRect.top) / doorRect.height) * DOOR.height, DOOR.height),
+  };
+}
+
+function makeGhost(previewNode) {
+  return el('div', { class: 'drag-ghost', 'aria-hidden': 'true' }, previewNode);
+}
+
+/** Lets a drawer button be either clicked to add or dragged straight onto the fridge door. */
+function draggablePick(button, { preview, onDrop, onClick }) {
+  let skipClick = false;
+  button.classList.add('tray-pick');
+  button.setAttribute('draggable', 'false');
+  button.addEventListener('dragstart', (event) => event.preventDefault());
+  button.addEventListener('click', (event) => {
+    if (skipClick) {
+      skipClick = false;
+      event.preventDefault();
+      event.stopPropagation();
+      return;
+    }
+    onClick();
+  });
+  button.addEventListener('pointerdown', (startEvent) => {
+    if (startEvent.button !== 0 || heldId !== null || trayDragActive) return;
+    const { pointerId, clientX: startX, clientY: startY } = startEvent;
+    const doorScroll = byId('door-scroll');
+    let dragging = false;
+    let finished = false;
+    let ghost = null;
+
+    const placeGhost = (x, y) => {
+      ghost.style.transform = `translate(${x}px, ${y}px) translate(-50%, -50%) scale(${scale})`;
+    };
+
+    const onMove = (event) => {
+      if (event.pointerId !== pointerId) return;
+      if (!dragging) {
+        if (Math.hypot(event.clientX - startX, event.clientY - startY) < DRAG_THRESHOLD) return;
+        dragging = true;
+        trayDragActive = true;
+        skipClick = true;
+        button.classList.add('is-dragging');
+        document.body.classList.add('is-dragging-tray');
+        doorScroll.classList.add('is-drop-ready');
+        ghost = makeGhost(preview());
+        document.body.append(ghost);
+        try {
+          button.setPointerCapture(pointerId);
+        } catch {
+          // Pointer capture may fail on synthetic events; window listeners still finish the drag.
+        }
+      }
+      placeGhost(event.clientX, event.clientY);
+      doorScroll.classList.toggle('is-drop-over', Boolean(doorPoint(event.clientX, event.clientY)));
+      if (event.clientY < 56) scrollBy(0, -12);
+    };
+
+    const finish = (event, cancelled) => {
+      if (finished) return;
+      if (!cancelled && event.pointerId !== pointerId) return;
+      finished = true;
+      removeEventListener('pointermove', onMove);
+      removeEventListener('pointerup', onUp);
+      removeEventListener('pointercancel', onCancel);
+      removeEventListener('keydown', onKeyDown);
+      try {
+        button.releasePointerCapture(pointerId);
+      } catch {
+        // Ignore if capture was never acquired or already released.
+      }
+      if (!dragging) return;
+      ghost?.remove();
+      ghost = null;
+      button.classList.remove('is-dragging');
+      document.body.classList.remove('is-dragging-tray');
+      doorScroll.classList.remove('is-drop-ready', 'is-drop-over');
+      trayDragActive = false;
+      setTimeout(() => {
+        skipClick = false;
+      }, 0);
+      if (!cancelled) {
+        const at = doorPoint(event.clientX, event.clientY);
+        if (at) onDrop(at);
+      }
+    };
+
+    const onUp = (event) => finish(event, false);
+    const onCancel = (event) => finish(event, true);
+    const onKeyDown = (event) => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      finish(event, true);
+    };
+
+    addEventListener('pointermove', onMove);
+    addEventListener('pointerup', onUp);
+    addEventListener('pointercancel', onCancel);
+    addEventListener('keydown', onKeyDown);
+  });
+  return button;
+}
+
 const wordTile = (text, color) =>
-  el('button', { type: 'button', class: 'magnet', 'data-color': color, onclick: () => add('magnet_word', { text, color }) }, text);
+  draggablePick(el('button', { type: 'button', class: 'magnet', 'data-color': color }, text), {
+    preview: () => el('div', { class: 'item magnet', 'data-color': color }, text),
+    onClick: () => add('magnet_word', { text, color }),
+    onDrop: (at) => add('magnet_word', { text, color }, at),
+  });
 
 async function showCreations(tray) {
   tray.replaceChildren(el('p', {}, 'Looking for your masterpieces…'));
@@ -345,12 +466,11 @@ async function showCreations(tray) {
   }
   tray.replaceChildren(
     ...creations.map(({ id, title }) =>
-      el(
-        'button',
-        { type: 'button', class: 'creation-pick', onclick: () => add('creation_pin', { creationId: id }) },
-        picture(id),
-        title,
-      ),
+      draggablePick(el('button', { type: 'button', class: 'creation-pick' }, picture(id), title), {
+        preview: () => el('div', { class: 'item pin' }, picture(id), el('strong', {}, title)),
+        onClick: () => add('creation_pin', { creationId: id }),
+        onDrop: (at) => add('creation_pin', { creationId: id }, at),
+      }),
     ),
   );
 }
@@ -365,17 +485,24 @@ const TABS = {
   Stickers: (tray) =>
     tray.replaceChildren(
       ...Object.entries(STICKERS).map(([stickerKey, [label, art]]) =>
-        el(
-          'button',
-          { type: 'button', class: 'sticker-pick', 'aria-label': label, onclick: () => add('sticker', { stickerKey }) },
-          drawing(art, '0 0 100 100'),
+        draggablePick(
+          el('button', { type: 'button', class: 'sticker-pick', 'aria-label': label }, drawing(art, '0 0 100 100')),
+          {
+            preview: () => el('div', { class: 'item sticker' }, drawing(art, '0 0 100 100')),
+            onClick: () => add('sticker', { stickerKey }),
+            onDrop: (at) => add('sticker', { stickerKey }, at),
+          },
         ),
       ),
     ),
   Notes: (tray) =>
     tray.replaceChildren(
       el('p', {}, 'Leave a message for your family. Your name goes on it.'),
-      el('button', { type: 'button', class: 'kn-button', onclick: () => writeNote() }, 'Write a note'),
+      draggablePick(el('button', { type: 'button', class: 'kn-button' }, 'Write a note'), {
+        preview: () => el('div', { class: 'item note', 'data-color': 'yellow' }, 'New note'),
+        onClick: () => writeNote(),
+        onDrop: (at) => writeNote(null, at),
+      }),
     ),
   Masterpieces: showCreations,
 };
