@@ -1,0 +1,426 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "slug": "play-deluxe",
+    "title": "Deluxe Arcade & Brain Games",
+    "version": "1.0.0",
+    "license": "MIT License",
+    "attribution": "KidNet-Pi Originals"
+  },
+  "items": [
+    {
+      "slug": "meadow-music-pond",
+      "title": "Meadow Music Pond",
+      "summary": "Play a lily-pad marimba, call up a rain shower and echo the frogs’ little tunes.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "music",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 8,
+      "ageTiers": [
+        1,
+        2
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "frogs",
+        "pentatonic",
+        "echo",
+        "free play"
+      ],
+      "entryPath": "meadow-music-pond/index.html",
+      "zimId": null,
+      "thumbnail": "meadow-music-pond/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "animal-tracks-safari",
+      "title": "Animal Tracks Safari",
+      "summary": "Follow tracks across four habitats and collect illustrated animal sightings in your field journal.",
+      "wing": "explore",
+      "type": "game_html5",
+      "genre": "nature",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 8,
+      "ageTiers": [
+        1,
+        2
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "wildlife",
+        "habitats",
+        "tracks",
+        "matching"
+      ],
+      "entryPath": "animal-tracks-safari/index.html",
+      "zimId": null,
+      "thumbnail": "animal-tracks-safari/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "harbor-physics-blocks",
+      "title": "Harbor Crane & Balance",
+      "summary": "Swing cargo onto a rocking beam and balance twelve loads using weight and distance.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "physics",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 5,
+      "maxAge": 12,
+      "ageTiers": [
+        1,
+        2,
+        3
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "crane",
+        "balance",
+        "torque"
+      ],
+      "entryPath": "harbor-physics-blocks/index.html",
+      "zimId": null,
+      "thumbnail": "harbor-physics-blocks/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "water-pipes-garden",
+      "title": "Botanical Pipe Flow",
+      "summary": "Turn brass pipes to water the greenhouse in twenty gardens and an endless stream of new layouts.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 6,
+      "maxAge": 16,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "rotation",
+        "logic",
+        "flowers"
+      ],
+      "entryPath": "water-pipes-garden/index.html",
+      "zimId": null,
+      "thumbnail": "water-pipes-garden/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "code-rover-mars",
+      "title": "Mars Code Rover",
+      "summary": "Build and run rover programs with turns, loops and conditions to collect Martian rock samples.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "coding",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 15,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "programming",
+        "loops",
+        "robot"
+      ],
+      "entryPath": "code-rover-mars/index.html",
+      "zimId": null,
+      "thumbnail": "code-rover-mars/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "lunar-lander-pro",
+      "title": "Lunar Lander Precision",
+      "summary": "Manage fuel and thrust for a soft touchdown on four worlds with different gravity.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "space",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "flight",
+        "gravity",
+        "simulation"
+      ],
+      "entryPath": "lunar-lander-pro/index.html",
+      "zimId": null,
+      "thumbnail": "lunar-lander-pro/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "orbit-slingshot",
+      "title": "Gravity Slingshot",
+      "summary": "Aim a probe and bend its flight around planets to gather stars in fifteen orbital challenges.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "physics",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 10,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "space",
+        "gravity",
+        "trajectory"
+      ],
+      "entryPath": "orbit-slingshot/index.html",
+      "zimId": null,
+      "thumbnail": "orbit-slingshot/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "nonogram-gallery",
+      "title": "Pixel Picross Gallery",
+      "summary": "Use row and column clues to reveal eighteen pieces of pixel art, from 5 by 5 to 10 by 10.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "logic",
+        "pixel art",
+        "nonograms"
+      ],
+      "entryPath": "nonogram-gallery/index.html",
+      "zimId": null,
+      "thumbnail": "nonogram-gallery/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "sky-balloon-voyage",
+      "title": "Hot Air Balloon Voyage",
+      "summary": "Ride the winds past four landmarks and collect compass badges and facts along the way.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "geography",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 15,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "wind",
+        "landmarks",
+        "balloon"
+      ],
+      "entryPath": "sky-balloon-voyage/index.html",
+      "zimId": null,
+      "thumbnail": "sky-balloon-voyage/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "hex-territory",
+      "title": "Hexagon Connection",
+      "summary": "Link opposite sides with a chain of stones against three levels of computer play.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "strategy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 10,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "hex",
+        "connection",
+        "board game"
+      ],
+      "entryPath": "hex-territory/index.html",
+      "zimId": null,
+      "thumbnail": "hex-territory/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "chess-tactics-club",
+      "title": "Chess Tactics Club",
+      "summary": "Learn piece movement and tactics, find checkmates and challenge a chess bot.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "strategy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "chess",
+        "forks",
+        "checkmate"
+      ],
+      "entryPath": "chess-tactics-club/index.html",
+      "zimId": null,
+      "thumbnail": "chess-tactics-club/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "rhythm-fireflies",
+      "title": "Firefly Rhythm Meadow",
+      "summary": "Catch musical fireflies in four lantern lanes with three original tunes and three speeds.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "rhythm",
+        "music",
+        "timing"
+      ],
+      "entryPath": "rhythm-fireflies/index.html",
+      "zimId": null,
+      "thumbnail": "rhythm-fireflies/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    }
+  ]
+}
