@@ -2,7 +2,7 @@
 
 # KidNET
 
-**KidNet-Pi** is a research and specification project for building an open-source, **strictly offline mini-internet** on a Raspberry Pi — inspired by the KidNet Kickstarter concept.
+**KidNet-Pi** is an open-source, **strictly offline mini-internet** for families running on a Raspberry Pi, Radxa ROCK Pi, or Debian appliance — inspired by the KidNet Kickstarter concept.
 
 The Raspberry Pi broadcasts its own air-gapped Wi-Fi network (`kid.net`, zero open-internet routing) where existing family tablets, phones, and laptops connect in a normal web browser with no app install. Children explore four curated wings (**Explore**, **Learn**, **Play**, **Create**) gated by age tiers, access levels, daily/wing quotas, bedtime schedules, and gentle wind-downs. Parents manage everything locally from `http://kid.net/parent`.
 
@@ -79,3 +79,7 @@ Start at [docs/README.md](docs/README.md) for the locked design decisions and re
 3. [03 — System, Network, Security & Data Architecture](docs/03-system-architecture.md)
 4. [04 — Content Ecosystem, 4 Wings & `.kidpack` Specification](docs/04-content-and-wings-spec.md)
 5. [05 — Phased Implementation Plan & Verification Matrix](docs/05-implementation-plan.md)
+
+## License
+
+KidNET is licensed under the [MIT License](LICENSE).

@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "description": "KidNet-Pi: a strictly offline mini-internet for families",
+  "license": "MIT",
   "engines": {
     "node": ">=22.13.0"
   },
