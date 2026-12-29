@@ -84,8 +84,20 @@ export async function buildGeoPhotoPack(folder: string, options: GeoPhotoOptions
   });
   const locations = photos.map((p) => p.data);
   const licenses = [...new Set(locations.map((p) => p.licenseSpdx))];
-  // Keep the personal-only gate on the manifest even for mixed collections.
-  const licenseSpdx = PERSONAL_NON_COMMERCIAL_LICENSES.find((id) => licenses.includes(id)) ??
+  // Preserve the strictest license across mixed collections (never downgrade ShareAlike or NC to MIT).
+  const LICENSE_PRECEDENCE = [
+    ...PERSONAL_NON_COMMERCIAL_LICENSES,
+    'AGPL-3.0',
+    'GPL-3.0',
+    'GPL-2.0',
+    'EUPL-1.2',
+    'CC-BY-SA-4.0',
+    'CC-BY-SA-3.0',
+    'CC-BY-4.0',
+    'CC0-1.0',
+  ];
+  const licenseSpdx =
+    LICENSE_PRECEDENCE.find((id) => licenses.includes(id)) ??
     (licenses.length === 1 ? licenses[0]! : 'MIT');
   const attribution = locations.map((p) => `${p.title} — ${p.author} (${p.licenseSpdx}). ${p.attribution}`).join('\n');
   return buildViewer({
@@ -229,7 +241,9 @@ function connect() {
   const socket = new WebSocket(url);
   let timer;
   const beat = () => {
-    socket.send(JSON.stringify({type:'heartbeat',wing:'explore',itemId,active:active && !document.hidden}));
+    if (socket.readyState === WebSocket.OPEN) {
+      socket.send(JSON.stringify({type:'heartbeat',wing:'explore',itemId,active:active && !document.hidden}));
+    }
     active = false;
   };
   socket.onmessage = e => {
@@ -555,7 +569,7 @@ $('guess').onclick = () => {
   }
   frame = requestAnimationFrame(tick);
 };
-function start() {
+function startRound() {
   cancelAnimationFrame(frame);
   place = places[index];
   pin = null;
@@ -583,12 +597,12 @@ $('clue').onclick = () => {
   $('clue').disabled = clues===3;
   $('clue').textContent = clues===3 ? 'All clues shown' : 'Show clue '+(clues+1);
 };
-$('mode').onclick = () => { browsing = !browsing; start(); };
-$('places').onchange = e => { index=e.target.selectedIndex; start(); };
-$('next').onclick = () => { index=(index+1)%places.length; start(); };
-fetch('./locations.json').then(r => r.json()).then(data => {
+$('mode').onclick = () => { browsing = !browsing; startRound(); };
+$('places').onchange = e => { index=e.target.selectedIndex; startRound(); };
+$('next').onclick = () => { index=(index+1)%places.length; startRound(); };
+fetch('./locations.json').then(r => { if (!r.ok) throw new Error('Could not load locations.'); return r.json(); }).then(data => {
   places = data;
   for (const item of places) $('places').add(new Option(item.title));
-  start();
+  startRound();
 }).catch(fail);
 `;

@@ -1,0 +1,89 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "slug": "geo-explorer",
+    "title": "GeoScout & World Landmarks",
+    "version": "1.0.0",
+    "license": "MIT License",
+    "attribution": "KidNet-Pi Originals"
+  },
+  "items": [
+    {
+      "slug": "geoscout-3d",
+      "title": "GeoScout 360°",
+      "summary": "Look around 360° scenes from across the globe, use progressive clues and drop your pin on the offline world map.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "geography",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "geography",
+        "360",
+        "world",
+        "landmarks",
+        "map",
+        "solo"
+      ],
+      "entryPath": "geoscout-3d/index.html",
+      "zimId": null,
+      "thumbnail": "geoscout-3d/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "world-landmarks-3d",
+      "title": "World Landmarks 360°",
+      "summary": "Explore 36 interactive 360° wonders, toggle world map layers, discover hotspots and stamp your passport.",
+      "wing": "explore",
+      "type": "atlas",
+      "genre": "geography",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "atlas",
+        "landmarks",
+        "360",
+        "world",
+        "passport",
+        "maps"
+      ],
+      "entryPath": "world-landmarks-3d/index.html",
+      "zimId": null,
+      "thumbnail": "world-landmarks-3d/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    }
+  ]
+}

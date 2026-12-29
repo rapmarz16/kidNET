@@ -17,6 +17,7 @@ import { onCleanup, tempDir, testApp } from './helpers.js';
 const BUILTIN_PACKS_DIR = fileURLToPath(new URL('../../minisites/packs', import.meta.url));
 const STAGE_SCRIPT = fileURLToPath(new URL('../../../scripts/stage-builtin-packs.mjs', import.meta.url));
 const PLAY_SOURCES = fileURLToPath(new URL('../../../tools/pack-builder/play-sources.lock.json', import.meta.url));
+const GEO_SOURCES = fileURLToPath(new URL('../../../tools/pack-builder/geo-sources.lock.json', import.meta.url));
 const BUILTIN_PACK_SLUGS = [
   'create-studios',
   'explore-starter',
@@ -26,6 +27,7 @@ const BUILTIN_PACK_SLUGS = [
   'labs-3d-learn',
   'learn-academy',
   'play-deluxe',
+  'geo-explorer',
 ] as const;
 
 function tinyPng(): string {
@@ -266,7 +268,7 @@ describe('Phase 5 WebSocket enforcement & policy revocation', () => {
   });
 });
 
-describe('all 8 built-in packs offline hygiene & staging', () => {
+describe('all 9 built-in packs offline hygiene & staging', () => {
   it.each(BUILTIN_PACK_SLUGS)('%s passes scanPack with 0 errors and 0 external URLs', async (slug) => {
     const { manifest, issues } = await scanPack(join(BUILTIN_PACKS_DIR, slug));
     expect(manifest?.pack.slug).toBe(slug);
@@ -274,7 +276,7 @@ describe('all 8 built-in packs offline hygiene & staging', () => {
     expect(issues.filter((issue) => issue.code === 'external-url')).toEqual([]);
   });
 
-  it('has 0 global slug collisions across all 8 built-in packs and source locks', async () => {
+  it('has 0 global slug collisions across all 9 built-in packs and all 3 source locks', async () => {
     const seen = new Map<string, string>();
     const collisions: string[] = [];
     const record = (slug: string, source: string) => {
@@ -292,14 +294,16 @@ describe('all 8 built-in packs offline hygiene & staging', () => {
         record(item.slug, packSlug);
       }
     }
-    expect(builtinItems).toBe(66);
+    expect(builtinItems).toBe(68);
 
     for (const source of await loadSources()) record(source.slug, 'sources.lock.json');
     for (const source of await loadSources(PLAY_SOURCES)) record(source.slug, 'play-sources.lock.json');
+    const geoLock = JSON.parse(readFileSync(GEO_SOURCES, 'utf8')) as { sources: Array<{ slug: string }> };
+    for (const source of geoLock.sources) record(source.slug, 'geo-sources.lock.json');
     expect(collisions).toEqual([]);
   });
 
-  it('stage-builtin-packs.mjs syncs all 8 built-in packs idempotently without removing user packs', () => {
+  it('stage-builtin-packs.mjs syncs all 9 built-in packs idempotently without removing user packs', () => {
     const target = join(tempDir(), 'packs');
     const customDir = join(target, 'family-custom-pack');
     mkdirSync(customDir, { recursive: true });

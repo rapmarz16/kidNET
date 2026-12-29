@@ -347,7 +347,7 @@ function zoomBy(amount) {
   zoom=clamp(zoom+amount,0,maxViewZoom());
   draw();
 }
-fetch('./pmtiles-meta.json').then(r => r.json()).then(data => {
+fetch('./pmtiles-meta.json').then(r => { if (!r.ok) throw new Error('Could not load atlas metadata.'); return r.json(); }).then(data => {
   header=data.header;
   const meta=data.metadata;
   const layers=Array.isArray(meta.vector_layers) ? meta.vector_layers : [];

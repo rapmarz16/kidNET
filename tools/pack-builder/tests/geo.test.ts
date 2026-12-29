@@ -140,6 +140,13 @@ describe('build-geo-pack', () => {
     expect(getElementById('answer').hidden).toBe(false);
   });
 
+  it('preserves strictest ShareAlike SPDX license on mixed redistributable packs', async () => {
+    const cc0 = { ...place, slug: 'cc0-place', licenseSpdx: 'CC0-1.0' };
+    const input = writeFiles(folder(), { 'locations.json': JSON.stringify([place, cc0]) });
+    const result = await buildGeoPhotoPack(input, { outDir: tempDir() });
+    expect(result.manifest.items[0]?.licenseSpdx).toBe('CC-BY-SA-4.0');
+  });
+
   it('keeps personal licensing on a mixed pack and enforces the flag at verify time', async () => {
     const restricted = { ...place, slug: 'private', licenseSpdx: 'CC-BY-NC-SA-4.0' };
     const input = writeFiles(folder(), { 'locations.json': JSON.stringify([place, restricted]) });

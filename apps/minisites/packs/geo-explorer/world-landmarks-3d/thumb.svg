@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 640 400" role="img" aria-label="World Landmarks 360 degree illustrated globe with pyramids, torii gate, tower and passport stamps">
+<defs>
+  <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#0d4a63"/>
+    <stop offset="0.55" stop-color="#1e8099"/>
+    <stop offset="1" stop-color="#87d8d0"/>
+  </linearGradient>
+  <radialGradient id="halo" cx="0.5" cy="0.5" r="0.5">
+    <stop offset="0" stop-color="#fff8d6" stop-opacity="0.72"/>
+    <stop offset="0.6" stop-color="#ffd269" stop-opacity="0.22"/>
+    <stop offset="1" stop-color="#ffd269" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="ocean" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#69cbe0"/>
+    <stop offset="0.65" stop-color="#1e7d9d"/>
+    <stop offset="1" stop-color="#0b4156"/>
+  </linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ffe794"/>
+    <stop offset="1" stop-color="#d18b24"/>
+  </linearGradient>
+  <linearGradient id="coral" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#ff7959"/>
+    <stop offset="1" stop-color="#b52d25"/>
+  </linearGradient>
+  <linearGradient id="jade" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#8de08b"/>
+    <stop offset="1" stop-color="#22754f"/>
+  </linearGradient>
+  <clipPath id="earthClip"><circle cx="320" cy="242" r="144"/></clipPath>
+</defs>
+
+<rect x="0" y="0" width="640" height="400" fill="url(#bg)"/>
+<circle cx="320" cy="215" r="215" fill="url(#halo)"/>
+<circle cx="80" cy="52" r="2.2" fill="#ffffff" opacity="0.85"/>
+<circle cx="148" cy="36" r="1.6" fill="#ffffff" opacity="0.7"/>
+<circle cx="496" cy="42" r="2" fill="#ffffff" opacity="0.8"/>
+<circle cx="566" cy="68" r="2.4" fill="#ffffff" opacity="0.85"/>
+<circle cx="596" cy="146" r="1.8" fill="#ffffff" opacity="0.65"/>
+<path d="M52 104c14-14 38-14 52 0 11-5 24-2 30 9H36c2-8 8-12 16-9z" fill="#ffffff" opacity="0.4"/>
+<path d="M482 102c15-13 39-13 52 0 10-5 22-1 28 9H468c2-8 7-12 14-9z" fill="#ffffff" opacity="0.4"/>
+
+<!-- Iconic landmarks ringing the horizon of the globe -->
+<!-- Pyramids (left) -->
+<path d="M126 196L172 132L218 196Z" fill="url(#gold)"/>
+<path d="M172 132L218 196L184 196Z" fill="#b3721b"/>
+<path d="M178 196L212 152L246 196Z" fill="#f5cf78"/>
+<path d="M212 152L246 196L222 196Z" fill="#c7882c"/>
+
+<!-- Eiffel-style lattice tower (center-left) -->
+<path d="M262 128L276 46L290 128H280L276 92L272 128Z" fill="#3a5263"/>
+<rect x="266" y="88" width="20" height="4" rx="2" fill="#ffc845"/>
+<rect x="262" y="106" width="28" height="5" rx="2" fill="#ffc845"/>
+<path d="M268 128q8-12 16 0" fill="none" stroke="#ffc845" stroke-width="3"/>
+
+<!-- Snow-capped Andean peak (center) -->
+<path d="M294 128L334 56L374 128Z" fill="#356e78"/>
+<path d="M334 56L354 92L340 86L332 96L320 84Z" fill="#f3fbfe"/>
+
+<!-- Torii gate (center-right) -->
+<path d="M380 74Q408 66 436 74L432 82Q408 76 384 82Z" fill="url(#coral)"/>
+<rect x="387" y="86" width="42" height="6" rx="2" fill="#d94230"/>
+<rect x="392" y="80" width="7" height="48" fill="#c73224"/>
+<rect x="417" y="80" width="7" height="48" fill="#c73224"/>
+<rect x="405" y="76" width="6" height="12" fill="#ffd66b"/>
+
+<!-- Opera / Sydney sails (right) -->
+<path d="M446 196Q454 148 488 134Q478 168 486 196Z" fill="#f7fbfb" stroke="#9ec3cf" stroke-width="2"/>
+<path d="M476 196Q488 156 516 146Q508 174 514 196Z" fill="#e6f2f5" stroke="#9ec3cf" stroke-width="2"/>
+<path d="M504 196Q514 166 536 160Q530 180 534 196Z" fill="#f7fbfb" stroke="#9ec3cf" stroke-width="2"/>
+
+<!-- Illustrated Globe -->
+<circle cx="320" cy="242" r="150" fill="none" stroke="#ffe49e" stroke-width="7" opacity="0.85"/>
+<circle cx="320" cy="242" r="144" fill="url(#ocean)"/>
+
+<g clip-path="url(#earthClip)">
+  <ellipse cx="320" cy="242" rx="94" ry="144" fill="none" stroke="#c8f0f7" stroke-width="1.5" opacity="0.38"/>
+  <ellipse cx="320" cy="242" rx="46" ry="144" fill="none" stroke="#c8f0f7" stroke-width="1.5" opacity="0.38"/>
+  <path d="M170 242H470M184 186H456M184 298H456" fill="none" stroke="#c8f0f7" stroke-width="1.5" opacity="0.38"/>
+  <path d="M188 202q30-26 68-16 18 10 14 32-12 20-30 28 18 22 10 54-20 14-36-8-14-26-26-46-12-20 0-44z" fill="url(#jade)" stroke="#1b5941" stroke-width="2"/>
+  <path d="M294 172q36-18 82-8 34 16 40 44-16 20-38 24 18 24 10 58-22 26-46 18-16-18-18-48-18-14-12-38-26-14-18-50z" fill="url(#jade)" stroke="#1b5941" stroke-width="2"/>
+  <path d="M314 202q22-8 40 6 10 16-4 28-22 8-36-6-10-14 0-28z" fill="#ecd084" opacity="0.85"/>
+  <path d="M402 276q24-10 40 6 10 18-8 32-20 8-32-10-8-14 0-28z" fill="#e6be72" stroke="#1b5941" stroke-width="2"/>
+  <!-- Discovery hotspot pins on the globe -->
+  <circle cx="242" cy="214" r="10" fill="#ffc845" stroke="#ffffff" stroke-width="3.5"/>
+  <circle cx="332" cy="210" r="10" fill="#ffc845" stroke="#ffffff" stroke-width="3.5"/>
+  <circle cx="394" cy="232" r="10" fill="#3fc486" stroke="#ffffff" stroke-width="3.5"/>
+  <circle cx="352" cy="284" r="9" fill="#ffc845" stroke="#ffffff" stroke-width="3"/>
+</g>
+
+<!-- World Passport Stamp Badge (bottom-left) -->
+<g transform="translate(96 296) rotate(-11)">
+  <rect x="-56" y="-44" width="112" height="88" rx="14" fill="#fff9f2" stroke="#9c2b3b" stroke-width="3.5"/>
+  <circle cx="0" cy="0" r="31" fill="none" stroke="#9c2b3b" stroke-width="2.5" stroke-dasharray="5 3"/>
+  <path d="M0-17l4.8 9.8 10.8 1.5-7.8 7.6 1.8 10.7L0 7.6-9.6 12.6l1.8-10.7-7.8-7.6 10.8-1.5z" fill="#9c2b3b"/>
+</g>
+
+<!-- Compass Medallion (bottom-right) -->
+<g transform="translate(544 300)">
+  <circle cx="0" cy="0" r="48" fill="#0d3b4d" stroke="#ffc845" stroke-width="5"/>
+  <circle cx="0" cy="0" r="38" fill="none" stroke="#b9e3ed" stroke-width="1.5" stroke-dasharray="3 5"/>
+  <path d="M0-30L8 0H-8Z" fill="#ff6b57"/>
+  <path d="M0 30L8 0H-8Z" fill="#d4eef5"/>
+  <path d="M30 0L0-7V7Z" fill="#ffc845"/>
+  <path d="M-30 0L0-7V7Z" fill="#ffc845"/>
+  <circle cx="0" cy="0" r="5" fill="#ffffff"/>
+</g>
+
+<!-- Accent sparkles -->
+<circle cx="176" cy="296" r="4.5" fill="#ffc845"/>
+<circle cx="468" cy="294" r="4.5" fill="#ffc845"/>
+<circle cx="482" cy="272" r="3" fill="#ffffff" opacity="0.85"/>
+<circle cx="158" cy="264" r="3" fill="#ffffff" opacity="0.85"/>
+</svg>
