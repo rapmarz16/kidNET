@@ -1,0 +1,414 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "slug": "learn-academy",
+    "title": "KidNet Learning Academy",
+    "version": "1.0.0",
+    "license": "MIT License",
+    "attribution": "KidNet-Pi Originals"
+  },
+  "items": [
+    {
+      "slug": "phonics-meadow",
+      "title": "Phonics Meadow",
+      "summary": "Blend sounds on garden stepping stones to help little words bloom.",
+      "wing": "learn",
+      "type": "game_html5",
+      "genre": "literacy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 7,
+      "ageTiers": [
+        1,
+        2
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "sounds",
+        "reading",
+        "words"
+      ],
+      "entryPath": "phonics-meadow/index.html",
+      "thumbnail": "phonics-meadow/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "counting-bakery",
+      "title": "Counting Bakery",
+      "summary": "Fill five and ten frames with treats for woodland friends.",
+      "wing": "learn",
+      "type": "game_html5",
+      "genre": "math",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 7,
+      "ageTiers": [
+        1,
+        2
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "counting",
+        "addition",
+        "subtraction"
+      ],
+      "entryPath": "counting-bakery/index.html",
+      "thumbnail": "counting-bakery/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "pattern-caterpillar",
+      "title": "Pattern Caterpillar",
+      "summary": "Complete repeating, growing and mirrored patterns in the garden.",
+      "wing": "learn",
+      "type": "game_html5",
+      "genre": "logic",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 4,
+      "maxAge": 8,
+      "ageTiers": [
+        1,
+        2
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "sequences",
+        "symmetry",
+        "shapes"
+      ],
+      "entryPath": "pattern-caterpillar/index.html",
+      "thumbnail": "pattern-caterpillar/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "fraction-pizzeria",
+      "title": "Fraction Pizzeria",
+      "summary": "Slice and top two pizzas to explore equivalent fractions and mixed numbers.",
+      "wing": "learn",
+      "type": "html5_app",
+      "genre": "math",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 7,
+      "maxAge": 11,
+      "ageTiers": [
+        2,
+        3
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "fractions",
+        "equivalence",
+        "comparison"
+      ],
+      "entryPath": "fraction-pizzeria/index.html",
+      "thumbnail": "fraction-pizzeria/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "clockwork-town",
+      "title": "Clockwork Town",
+      "summary": "Move the clock hands, follow the sun and work out how much time passes.",
+      "wing": "learn",
+      "type": "html5_app",
+      "genre": "math",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 5,
+      "maxAge": 9,
+      "ageTiers": [
+        1,
+        2
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "time",
+        "clocks",
+        "elapsed"
+      ],
+      "entryPath": "clockwork-town/index.html",
+      "thumbnail": "clockwork-town/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "word-smithy",
+      "title": "Word Smithy",
+      "summary": "Forge new words from roots, prefixes and suffixes and collect their meanings.",
+      "wing": "learn",
+      "type": "game_html5",
+      "genre": "literacy",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 12,
+      "ageTiers": [
+        2,
+        3
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "vocabulary",
+        "prefixes",
+        "suffixes"
+      ],
+      "entryPath": "word-smithy/index.html",
+      "thumbnail": "word-smithy/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "circuit-workbench",
+      "title": "Circuit Workbench",
+      "summary": "Wire a series or parallel circuit and investigate voltage, resistance and current.",
+      "wing": "learn",
+      "type": "html5_app",
+      "genre": "science",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 8,
+      "maxAge": 16,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "electricity",
+        "circuits",
+        "motors"
+      ],
+      "entryPath": "circuit-workbench/index.html",
+      "thumbnail": "circuit-workbench/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "optics-prism-lab",
+      "title": "Optics & Prism Lab",
+      "summary": "Aim beams through lenses, mirrors and prisms to light up twelve targets.",
+      "wing": "learn",
+      "type": "html5_app",
+      "genre": "science",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 8,
+      "maxAge": 16,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "light",
+        "reflection",
+        "refraction"
+      ],
+      "entryPath": "optics-prism-lab/index.html",
+      "thumbnail": "optics-prism-lab/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "algebra-balance",
+      "title": "Algebra Balance Scale",
+      "summary": "Keep two brass pans balanced while solving linear equations one operation at a time.",
+      "wing": "learn",
+      "type": "html5_app",
+      "genre": "math",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 10,
+      "maxAge": 16,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "equations",
+        "variables",
+        "algebra"
+      ],
+      "entryPath": "algebra-balance/index.html",
+      "thumbnail": "algebra-balance/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "eco-food-web",
+      "title": "Ecosystem Food Web Sim",
+      "summary": "Change the weather and bring back wildlife to see a food web respond.",
+      "wing": "learn",
+      "type": "html5_app",
+      "genre": "science",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 8,
+      "maxAge": 15,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "ecology",
+        "habitats",
+        "populations"
+      ],
+      "entryPath": "eco-food-web/index.html",
+      "thumbnail": "eco-food-web/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "logic-gate-forge",
+      "title": "Logic Gate Forge",
+      "summary": "Wire logic gates and test truth tables from a single switch to a two-bit comparator.",
+      "wing": "learn",
+      "type": "html5_app",
+      "genre": "coding",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 11,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "logic",
+        "electronics",
+        "binary"
+      ],
+      "entryPath": "logic-gate-forge/index.html",
+      "thumbnail": "logic-gate-forge/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    },
+    {
+      "slug": "cipher-detective",
+      "title": "Cipher Detective Lab",
+      "summary": "Explore historical alphabets and send Morse signals in ten dispatches.",
+      "wing": "learn",
+      "type": "html5_app",
+      "genre": "coding",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 10,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "encoding",
+        "history",
+        "morse"
+      ],
+      "entryPath": "cipher-detective/index.html",
+      "thumbnail": "cipher-detective/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null,
+      "zimId": null
+    }
+  ]
+}
