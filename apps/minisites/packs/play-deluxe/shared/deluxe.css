@@ -1,0 +1,260 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --target: 48px;
+  --gold: #ffdd88;
+  --line: #ffffff21;
+  --ink: #132238;
+}
+.junior {
+  --target: 64px;
+}
+body {
+  margin: 0;
+  color: #fff8e7;
+  font:
+    600 17px/1.45 'Trebuchet MS',
+    system-ui,
+    sans-serif;
+  min-height: 100vh;
+  background:
+    radial-gradient(ellipse at 20% 8%, #27505e, transparent 64%),
+    linear-gradient(132deg, #132839, #15162c) fixed;
+}
+.readable {
+  letter-spacing: 0.04em;
+  word-spacing: 0.12em;
+  font-family: Verdana, sans-serif;
+}
+header,
+.row,
+.controls,
+.hud,
+.banner {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+header {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  padding: 8px max(12px, calc((100% - 1360px) / 2));
+  background: #101d31f5;
+  border-bottom: 1px solid var(--line);
+}
+header button:first-of-type {
+  margin-left: auto;
+}
+button,
+a,
+summary,
+select {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  cursor: pointer;
+  min-height: var(--target);
+  min-width: var(--target);
+  padding: 6px 15px;
+  color: inherit;
+  background: linear-gradient(#364b61, #293b53);
+  border: 1px solid #ffffff29;
+  border-radius: 15px;
+  text-decoration: none;
+  font: inherit;
+  box-shadow: 0 3px 0 #09172a;
+  touch-action: manipulation;
+  user-select: none;
+}
+header a {
+  background: transparent;
+  box-shadow: none;
+  border-color: transparent;
+}
+button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+button:enabled:hover,
+a:hover,
+summary:hover {
+  filter: brightness(1.22);
+  border-color: #ffedab;
+}
+button:active {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+:focus-visible {
+  outline: 3px solid #65ffdd;
+  outline-offset: 2px;
+}
+.primary,
+[aria-pressed='true'] {
+  color: #372310;
+  background: linear-gradient(#ffe8a3, #ffbe55);
+  box-shadow: 0 3px 0 #a56228;
+}
+[hidden],
+:is(.banner, .lock, .status, .best, .controls):empty {
+  display: none;
+}
+.banner {
+  justify-content: center;
+  color: #182441;
+  background: var(--gold);
+  padding: 6px;
+  position: sticky;
+  top: calc(var(--target) + 17px);
+  z-index: 4;
+}
+.banner button {
+  color: white;
+}
+.lock {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  display: grid;
+  place-content: center;
+  text-align: center;
+  background: #0a1a32eb;
+  backdrop-filter: blur(10px);
+}
+main {
+  width: min(1360px, 96%);
+  margin: 0 auto 32px;
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(306px, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.hud {
+  grid-column: 1/-1;
+  justify-content: space-between;
+  margin-top: 20px;
+}
+h1 {
+  margin: 0;
+  font:
+    900 clamp(24px, 3vw, 42px)/1.12 Georgia,
+    serif;
+  letter-spacing: -0.035em;
+  text-shadow: 0 3px 2px #0003;
+}
+select {
+  background: #15263b;
+  color: var(--gold);
+  max-width: 100%;
+  text-align: left;
+}
+.stage,
+aside {
+  border: 1px solid #ffffff30;
+  border-radius: 26px;
+  box-shadow:
+    0 16px 40px #0003,
+    0 3px 0 #0b1828;
+  background: #122239;
+  overflow: hidden;
+}
+.stage.pan {
+  overflow: auto;
+  max-height: 75vh;
+  scrollbar-color: #80aeaf #132238;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  touch-action: none;
+}
+.pan canvas {
+  touch-action: pan-x pan-y;
+}
+aside {
+  padding: 22px;
+  display: grid;
+  gap: 16px;
+  background: linear-gradient(140deg, #213950, #192539);
+}
+p {
+  margin: 0;
+}
+.controls > *,
+.row > * {
+  flex: auto;
+}
+.controls {
+  align-items: stretch;
+}
+.status {
+  padding: 13px 15px;
+  background: #09192b88;
+  border-radius: 14px;
+  color: #96f3da;
+  white-space: pre-line;
+}
+.next {
+  grid-row: auto;
+  order: -1;
+}
+.controls.finished button:disabled {
+  display: none;
+}
+.best {
+  color: var(--gold);
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+summary {
+  margin: 8px 0;
+  color: white;
+  width: 100%;
+}
+@media (max-width: 920px) {
+  main {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .hud {
+    margin-top: 10px;
+  }
+  aside {
+    padding: 14px;
+    gap: 12px;
+  }
+}
+@media (max-width: 600px) {
+  body {
+    font-size: 15px;
+  }
+  header {
+    gap: 4px;
+    padding: 6px 4px;
+    font-size: 13px;
+  }
+  header :is(a, button) {
+    padding: 3px 5px;
+    flex: auto;
+  }
+  .hud select {
+    flex: auto;
+  }
+  .stage,
+  aside {
+    border-radius: 17px;
+  }
+  .row,
+  .controls {
+    gap: 8px;
+  }
+  button {
+    padding: 5px 10px;
+  }
+}
