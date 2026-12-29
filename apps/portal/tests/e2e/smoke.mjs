@@ -396,6 +396,18 @@ async function runFlow(browser, [width, height], dataDir) {
     await kid.click('Pickle Quest 42: favorite');
     await kid.fill('Search Play', '');
     await kid.see('Your favorites');
+    await kid.fill('Search everything', 'quest 42');
+    await kid.at('/search');
+    await kid.see('Search: quest 42');
+    await look(kid, '23b-search');
+    assert.equal(await kid.evaluate('document.activeElement.value'), 'quest 42', 'typing keeps the focus');
+    await kid.evaluate('document.activeElement.blur()');
+    await look(kid, '23c-search-results');
+    await kid.goto('/search?q=no-such-thing');
+    await kid.see('Nothing matches');
+    await kid.click('Learn');
+    await kid.at('/wing/learn');
+    assert.equal(await kid.evaluate(`e2e.control('Search everything').value`), '', 'leaving clears the search');
     await kid.click('Credits');
     await kid.see('Many kind people');
     await parent.click('Family Board');

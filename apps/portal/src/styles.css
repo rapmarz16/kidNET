@@ -610,7 +610,7 @@ pre {
   display: flex;
   align-items: center;
   gap: 0.5rem 0.75rem;
-  max-width: 68rem;
+  max-width: 80rem;
   margin: 0 auto;
   padding: 0.5rem 1rem;
 }
@@ -630,7 +630,7 @@ pre {
 
 .topbar nav {
   display: flex;
-  flex: 1;
+  flex: none;
   gap: 0.375rem;
 }
 
@@ -651,6 +651,26 @@ pre {
 
 .wing-tab-art {
   width: 38px;
+}
+
+.topbar-search {
+  position: relative;
+  flex: 1 1 8rem;
+  min-width: 0;
+}
+
+.topbar-search svg {
+  position: absolute;
+  top: calc(50% - 12px);
+  left: 0.75rem;
+  color: var(--muted);
+  pointer-events: none;
+}
+
+.topbar-search input {
+  width: 100%;
+  padding: 0 0.75rem 0 2.75rem;
+  border-radius: 14px;
 }
 
 .topbar-end {
@@ -1599,7 +1619,8 @@ h4 {
 
 /* --- Small screens and preferences --------------------------------------------------- */
 
-@media (max-width: 60rem) {
+/* The tabs move to a row of their own, below the search box. */
+@media (max-width: 75rem) {
   .topbar-inner {
     flex-wrap: wrap;
     justify-content: space-between;
@@ -1631,10 +1652,52 @@ h4 {
   }
 
   .topbar-inner {
+    column-gap: 0.25rem;
     padding: 0.5rem 0.75rem;
   }
 
   .pill-word {
+    display: none;
+  }
+
+  /* A round button beside the tabs, which takes over their row while typing. */
+  .topbar nav {
+    flex: 1 1 0;
+    gap: 0.125rem;
+  }
+
+  .topbar-search {
+    order: 2;
+    flex: 0 0 var(--target);
+  }
+
+  .topbar-search svg {
+    left: calc(50% - 12px);
+  }
+
+  .topbar-search:not(:focus-within) input {
+    padding: 0;
+    color: transparent;
+    cursor: pointer;
+  }
+
+  .topbar-search:not(:focus-within) input::placeholder {
+    color: transparent;
+  }
+
+  .topbar-search:not(:focus-within) input::-webkit-search-cancel-button {
+    display: none;
+  }
+
+  .topbar-search:focus-within {
+    flex: 1 0 100%;
+  }
+
+  .topbar-search:focus-within svg {
+    left: 0.75rem;
+  }
+
+  .topbar-inner:has(.topbar-search:focus-within) nav {
     display: none;
   }
 
@@ -1649,7 +1712,8 @@ h4 {
   .wing-tab {
     flex-direction: column;
     gap: 0;
-    padding: 0.25rem;
+    min-width: var(--target);
+    padding: 0.25rem 0;
     font-size: 0.9375rem;
   }
 

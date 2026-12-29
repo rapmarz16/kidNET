@@ -80,7 +80,8 @@ export function registerAppsRoutes(app: FastifyInstance, ctx: AppContext): void 
       ctx.tracker.heartbeat(child.id, { wing: item.wing, itemId: item.id, active: true });
     }
     reply
-      .header('cache-control', 'private, max-age=86400')
+      // In development, edited games must show up on the next open instead of a day later.
+      .header('cache-control', config.devSim && !config.useXAccel ? 'no-store' : 'private, max-age=86400')
       .header('x-content-type-options', 'nosniff')
       .header('content-security-policy', appCsp)
       .type(mimeType(file.path));

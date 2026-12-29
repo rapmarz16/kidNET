@@ -16,7 +16,7 @@ import {
 } from '../lib/catalog.js';
 import { localParts } from '../lib/time.js';
 import { ITEM_TYPE_LABELS, WING_COPY } from '../lib/wings.js';
-import { linkTo, navigate } from '../navigation.js';
+import { linkTo, navigate, useSearchQuery } from '../navigation.js';
 
 const PAGE_SIZE = 48;
 
@@ -167,6 +167,40 @@ export function KidHome(props: KidPageProps) {
       <Shelf title="Your favorites" items={shelves.favorites} actions={actions} />
       <Shelf title="Recently played" items={shelves.recent} actions={actions} />
       <Shelf title="Featured today" items={shelves.featured} actions={actions} />
+    </main>
+  );
+}
+
+/** Results from every wing the child may use. The words come from the search box in the top bar. */
+export function SearchPage(props: KidPageProps) {
+  const q = useSearchQuery().trim().slice(0, 120);
+  const results = useCatalog({ q });
+  const { actions, error } = useItemActions(props);
+  // A new search starts from its first page again.
+  const [more, setMore] = useState({ q, shown: PAGE_SIZE });
+  const shown = more.q === q ? more.shown : PAGE_SIZE;
+  const items = results.data?.items ?? [];
+
+  return (
+    <main className="page">
+      <h1>{q === '' ? 'Everything on KidNet' : `Search: ${q}`}</h1>
+      <ErrorText>{error ?? results.error}</ErrorText>
+      {results.data && (
+        <section className="shelf">
+          <h2 aria-live="polite">Found ({items.length})</h2>
+          {items.length === 0 && <p className="lead">Nothing matches. Try another word.</p>}
+          <ul className="tiles">
+            {items.slice(0, shown).map((item) => (
+              <ItemTile key={item.id} item={item} actions={actions} />
+            ))}
+          </ul>
+          {items.length > shown && (
+            <button type="button" onClick={() => setMore({ q, shown: shown + PAGE_SIZE })}>
+              Show more
+            </button>
+          )}
+        </section>
+      )}
     </main>
   );
 }

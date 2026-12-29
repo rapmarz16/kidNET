@@ -42,6 +42,7 @@ it('explains an unreachable server', async () => {
 it('routes every page', () => {
   expect(parseRoute('/')).toEqual({ page: 'home' });
   expect(parseRoute('/setup/')).toEqual({ page: 'setup' });
+  expect(parseRoute('/search')).toEqual({ page: 'search' });
   expect(parseRoute('/wing/play')).toEqual({ page: 'wing', wing: 'play' });
   expect(parseRoute('/story/moon-fox')).toEqual({ page: 'story', slug: 'moon-fox' });
   for (const { id } of PARENT_TABS) expect(parseRoute(parentPath(id))).toEqual({ page: 'parent', tab: id });
@@ -54,6 +55,7 @@ it('routes every page', () => {
     '/story/%zz',
     '/parent/nope',
     '/credits/x',
+    '/search/x',
     '/parent/system/x',
     '/huh',
   ]) {

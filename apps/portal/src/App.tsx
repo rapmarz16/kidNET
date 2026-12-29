@@ -18,7 +18,7 @@ import {
 import { currentWindDown, effectiveRemaining, isWingCapReached, windDownCopy } from './lib/session-view.js';
 import { WING_COPY } from './lib/wings.js';
 import { linkTo, navigate, parseRoute, usePathname, type Route } from './navigation.js';
-import { KidHome, WingPage } from './pages/Catalog.js';
+import { KidHome, SearchPage, WingPage } from './pages/Catalog.js';
 import { Credits } from './pages/Credits.js';
 import { Gate } from './pages/Gate.js';
 import { ParentPage } from './pages/parent/ParentPage.js';
@@ -253,6 +253,7 @@ function KidPages({
     if (route.page === 'story') {
       return <StoryReader key={route.slug} slug={route.slug} session={session} onLoaded={onStoryLoaded} />;
     }
+    if (route.page === 'search') return <SearchPage me={me} session={session} timezone={timezone} />;
     if (wing === null) return <KidHome me={me} session={session} timezone={timezone} />;
     if (!profile.enabledWings.includes(wing)) {
       return (
@@ -270,7 +271,13 @@ function KidPages({
 
   return (
     <div className={`kid tier-${profile.ageTier} ${accessibility.dyslexiaFont ? 'easy-read' : ''}`}>
-      <TopBar me={me} route={route} left={left} onSwitchKid={isOwnDevice ? undefined : onSwitchKid} />
+      <TopBar
+        me={me}
+        route={route}
+        left={left}
+        canSearch={status === 'active'}
+        onSwitchKid={isOwnDevice ? undefined : onSwitchKid}
+      />
       {level && level !== 'grace_2m' && (
         <WindDownToast key={level} level={level} hideDigits={accessibility.hideTimerDigits} />
       )}

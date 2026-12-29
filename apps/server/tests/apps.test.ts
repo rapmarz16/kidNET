@@ -51,7 +51,7 @@ describe('/apps/:slug/*', () => {
     expect(page.body).toBe('<h1>Maze</h1>');
     expect(page.headers).toMatchObject({
       'content-type': 'text/html; charset=utf-8',
-      'cache-control': 'private, max-age=86400',
+      'cache-control': 'no-store',
       'x-content-type-options': 'nosniff',
       'content-security-policy': devCsp,
     });
