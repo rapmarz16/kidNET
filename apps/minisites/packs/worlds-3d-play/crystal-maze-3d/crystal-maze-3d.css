@@ -1,0 +1,20 @@
+.compass {
+  position: absolute;
+  z-index: 1;
+  top: 3.4rem;
+  right: 0.7rem;
+  width: clamp(104px, 22vmin, 176px);
+  aspect-ratio: 1;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: rgb(10 12 34 / 70%);
+  pointer-events: none;
+}
+
+.compass.is-map {
+  border-radius: 18px;
+}
+
+body:not([data-state='playing']) .compass {
+  visibility: hidden;
+}

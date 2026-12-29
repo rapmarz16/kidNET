@@ -1,0 +1,309 @@
+{
+  "schemaVersion": 1,
+  "pack": {
+    "slug": "worlds-3d-play",
+    "title": "3D Worlds Arcade",
+    "version": "1.0.0",
+    "license": "MIT License",
+    "attribution": "KidNet-Pi Originals"
+  },
+  "items": [
+    {
+      "slug": "marble-sky-run-3d",
+      "title": "Marble Sky Run 3D",
+      "summary": "Roll a shiny glass marble along floating sky tracks with moving bridges, speed pads and star rings.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "arcade",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "3d",
+        "marble",
+        "sky",
+        "rolling",
+        "5 courses"
+      ],
+      "entryPath": "marble-sky-run-3d/index.html",
+      "zimId": null,
+      "thumbnail": "marble-sky-run-3d/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "voxel-island-quest-3d",
+      "title": "Voxel Island Quest 3D",
+      "summary": "Explore four sunny block islands, hop over bridges and jump pads, and find every glowing crystal.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "adventure",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 16,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "3d",
+        "voxel",
+        "exploring",
+        "crystals",
+        "islands"
+      ],
+      "entryPath": "voxel-island-quest-3d/index.html",
+      "zimId": null,
+      "thumbnail": "voxel-island-quest-3d/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "nebula-racer-3d",
+      "title": "Nebula Ring Racer 3D",
+      "summary": "Fly a starfighter through glowing hoops, dodge tumbling asteroids and build up a combo.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "space",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "3d",
+        "space",
+        "flying",
+        "racing",
+        "reflexes"
+      ],
+      "entryPath": "nebula-racer-3d/index.html",
+      "zimId": null,
+      "thumbnail": "nebula-racer-3d/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "crystal-maze-3d",
+      "title": "Crystal Labyrinth 3D",
+      "summary": "Carry a lantern through a glowing crystal garden, find the key gems and open the gate on five floors.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "maze",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "3d",
+        "maze",
+        "crystals",
+        "map",
+        "exploring"
+      ],
+      "entryPath": "crystal-maze-3d/index.html",
+      "zimId": null,
+      "thumbnail": "crystal-maze-3d/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "mini-golf-meadow-3d",
+      "title": "Meadow Mini-Golf 3D",
+      "summary": "Putt around nine meadow holes with windmills, ramps, bumpers and ponds.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "sports",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 5,
+      "maxAge": 18,
+      "ageTiers": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "3d",
+        "golf",
+        "aiming",
+        "meadow",
+        "9 holes"
+      ],
+      "entryPath": "mini-golf-meadow-3d/index.html",
+      "zimId": null,
+      "thumbnail": "mini-golf-meadow-3d/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "dino-fossil-dig-3d",
+      "title": "3D Fossil Dig & Assemble",
+      "summary": "Chisel and brush the sandstone away, find buried bones and build four dinosaur skeletons.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse"
+      ],
+      "minAge": 5,
+      "maxAge": 12,
+      "ageTiers": [
+        1,
+        2,
+        3
+      ],
+      "accessLevelDefault": "guided",
+      "tags": [
+        "3d",
+        "dinosaurs",
+        "fossils",
+        "digging",
+        "science"
+      ],
+      "entryPath": "dino-fossil-dig-3d/index.html",
+      "zimId": null,
+      "thumbnail": "dino-fossil-dig-3d/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "stack-towers-3d",
+      "title": "3D Origami Tower",
+      "summary": "Stack folded paper shapes into a tall tower, and keep it balanced when the wind blows.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "puzzle",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 7,
+      "maxAge": 18,
+      "ageTiers": [
+        2,
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "3d",
+        "stacking",
+        "balance",
+        "origami",
+        "building"
+      ],
+      "entryPath": "stack-towers-3d/index.html",
+      "zimId": null,
+      "thumbnail": "stack-towers-3d/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    },
+    {
+      "slug": "cubic-puzzle-3d",
+      "title": "3D Cube Circuit",
+      "summary": "Turn a gleaming cube and guide light beams over all six faces with mirrors, splitters and prisms.",
+      "wing": "play",
+      "type": "game_html5",
+      "genre": "logic",
+      "executionModel": "client_static",
+      "inputModes": [
+        "touch",
+        "mouse",
+        "keyboard"
+      ],
+      "minAge": 10,
+      "maxAge": 18,
+      "ageTiers": [
+        3,
+        4
+      ],
+      "accessLevelDefault": "standard",
+      "tags": [
+        "3d",
+        "logic",
+        "mirrors",
+        "light",
+        "12 puzzles"
+      ],
+      "entryPath": "cubic-puzzle-3d/index.html",
+      "zimId": null,
+      "thumbnail": "cubic-puzzle-3d/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi Originals",
+      "sourceUrl": null
+    }
+  ]
+}
