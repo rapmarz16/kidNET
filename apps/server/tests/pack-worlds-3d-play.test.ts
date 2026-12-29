@@ -137,6 +137,78 @@ describe('the worlds-3d-play pack in the catalog', () => {
 });
 
 describe('the levels of the 3D games', () => {
+  it('can finish every meadow hole within par using legal putts', async () => {
+    const { BALL, COURSES, HOLES, NINE, STEP, launchSpeed, layHole } = await load('mini-golf-meadow-3d/holes.js');
+    // Replay from the tee. Each pair is degrees clockwise from up the course and power in percent.
+    // Wait one second before each shot so moving sails are tested at a repeatable phase.
+    const routes: Record<string, [number, number][]> = {
+      'First Putt': [[0, 52]],
+      'Daisy Corner': [[315, 97]],
+      'Windmill Way': [[0, 85]],
+      'Hilltop': [[0, 73]],
+      'Duck Pond': [[330, 79], [-4.7, 22]],
+      'Mushroom Patch': [[345, 61], [-19.6, 25]],
+      'Rainbow Bend': [[0, 88]],
+      'Leapfrog': [[0, 73]],
+      'Royal Meadow': [[75, 91], [315, 100], [30, 76]],
+      'Petal Path': [[12.5, 55]],
+      'Skipping Stones': [[60, 91], [-34.5, 28]],
+      'Secret Tunnel': [[0, 52]],
+      'Willow Walk': [[345, 94], [315, 88]],
+      'Blossom Bowl': [[0, 67]],
+      'Pinwheel': [[345, 97], [-132.1, 25]],
+      'Lily Launch': [[3.8, 76]],
+      'Paper Fan': [[15, 94]],
+      'Hidden Garden': [[30, 91], [-121.7, 22]],
+      'Tailwind': [[0, 67]],
+      'Acorn Alley': [[30, 97], [144.4, 31]],
+      'Copper Canyon': [[330, 94]],
+      'Twin Towers': [[0, 61]],
+      'Golden Arch': [[32.2, 52], [137.3, 22]],
+      'Switchback': [[150, 100], [63.3, 40]],
+      'Big Air': [[0, 70]],
+      'Maple Spiral': [[195, 94], [30, 94], [-37.9, 85]],
+      'Harvest Run': [[315, 88], [315, 97]],
+      'Moon Crater': [[0, 61]],
+      'Stargate': [[0, 61]],
+      'Night Flight': [[6.7, 76], [-40.4, 22]],
+      'Milky Way': [[15, 85], [-140.7, 31]],
+      'Comet Trail': [[330, 85]],
+      'Meteor Shower': [[30, 76]],
+      'Aurora Pass': [[0, 67]],
+      'Shooting Star': [[0, 73]],
+      'Grand Finale': [[0, 70]],
+    };
+    expect(COURSES).toHaveLength(4);
+    expect(HOLES).toHaveLength(COURSES.length * NINE);
+    expect(Object.keys(routes)).toHaveLength(HOLES.length);
+    for (let i = 0; i < HOLES.length; i++) {
+      const hole = layHole(i);
+      const [x, z] = hole.start;
+      const ball = { pos: [x, hole.height(x, z) + BALL, z], velocity: [0, 0, 0], isResting: true };
+      const shots = routes[hole.name]!;
+      expect(shots.length, hole.name).toBeLessThanOrEqual(hole.par);
+      let time = 0;
+      let event = null;
+      for (const [degrees, power] of shots) {
+        const angle = degrees * Math.PI / 180;
+        const speed = launchSpeed(power / 100);
+        ball.velocity = [Math.sin(angle) * speed, 0, -Math.cos(angle) * speed];
+        ball.isResting = false;
+        time += 1;
+        for (let tick = 0; tick < 14 / STEP; tick++) {
+          time += STEP;
+          event = hole.step(ball, STEP, time);
+          if (event === 'splash' || event === 'cup' || ball.isResting) break;
+        }
+        expect(event, hole.name).not.toBe('splash');
+        if (event === 'cup') break;
+        expect(ball.isResting, hole.name).toBe(true);
+      }
+      expect(event, hole.name).toBe('cup');
+    }
+  });
+
   it('has twelve cubes that start unlit and can each be solved with the mirrors given', async () => {
     const { PUZZLES } = await load('cubic-puzzle-3d/puzzles.js');
     const { readCube, trace } = await load('cubic-puzzle-3d/circuit.js');

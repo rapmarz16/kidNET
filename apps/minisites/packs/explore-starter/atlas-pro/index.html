@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>World Atlas Pro · KidNet</title>
+    <link rel="stylesheet" href="../shared/explore.css">
+    <link rel="stylesheet" href="atlas-pro.css">
+    <script type="module" src="atlas-pro.js"></script>
+  </head>
+  <body>
+    <main class="page">
+      <div class="pro-header">
+        <div id="pro-title-wrap" class="pro-title-wrap">
+          <h1>World Atlas Pro</h1>
+          <span class="pro-badge">176 Nations · Data &amp; Games</span>
+        </div>
+        <div class="search-wrap">
+          <input id="country-search" class="search-input" type="search" placeholder="Search country or capital (e.g. Tokyo, Brazil)…" autocomplete="off" aria-label="Search country or capital">
+          <div id="search-results" class="search-results" hidden></div>
+        </div>
+      </div>
+
+      <div class="control-ribbon">
+        <div id="choropleth-bar" class="pill-group" role="group" aria-label="Data heatmap layer"></div>
+        <div id="overlay-bar" class="pill-group" role="group" aria-label="Map overlays"></div>
+      </div>
+
+      <div id="night-controls" class="sub-bar" hidden>
+        <strong>◐ Solar Day / Night:</strong>
+        <input id="night-slider" type="range" min="0" max="23.75" step="0.25" aria-label="UTC time of day">
+        <span id="night-readout">12:00 UTC</span>
+        <button id="night-play" type="button" class="mini-btn">▶ Rotate Sun</button>
+        <button id="night-now" type="button" class="mini-btn">Live Now</button>
+      </div>
+
+      <div id="measure-banner" class="sub-bar" hidden></div>
+
+      <div class="atlas-workspace">
+        <div class="map-shell">
+          <div id="map-status" class="map-status-pill" hidden aria-live="polite"></div>
+          <div id="map-canvas"></div>
+          <div id="map-tooltip" class="map-tooltip" hidden></div>
+          <div class="map-zoom" role="group" aria-label="Zoom controls">
+            <button type="button" id="zoom-in" aria-label="Zoom in">+</button>
+            <button type="button" id="zoom-out" aria-label="Zoom out">−</button>
+            <button type="button" id="zoom-reset" aria-label="Reset view">All</button>
+          </div>
+          <div id="map-legend" class="map-legend"></div>
+        </div>
+
+        <aside class="side-panel" aria-live="polite">
+          <div class="side-tabs" role="tablist" aria-label="Atlas tools">
+            <button type="button" class="side-tab" role="tab" data-tab="dossier" aria-selected="true">Dossier</button>
+            <button type="button" class="side-tab" role="tab" data-tab="compare" aria-selected="false">Compare</button>
+            <button type="button" class="side-tab" role="tab" data-tab="rankings" aria-selected="false">Rankings</button>
+            <button type="button" class="side-tab" role="tab" data-tab="games" aria-selected="false">Games</button>
+          </div>
+          <div id="panel-body" class="panel-body"></div>
+        </aside>
+      </div>
+    </main>
+  </body>
+</html>

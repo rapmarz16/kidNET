@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 620 280" role="img" aria-label="Meadow Mini-Golf 3D">
+  <defs>
+    <linearGradient id="cream" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset=".7" stop-color="#fffce8"/><stop offset="1" stop-color="#bdecd2"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#fff99b"/><stop offset=".52" stop-color="#ffda3c"/><stop offset="1" stop-color="#ffac11"/>
+    </linearGradient>
+    <path id="meadow" d="M42 114V44H45L76 91 107 44H110V114
+      M187 42H140V113H187M142 77H180
+      M212 113L240 42H250L277 113M222 94H266
+      M303 42V113H326C375 113 375 42 326 42Z
+      M423 40C375 40 375 115 423 115S471 40 423 40Z
+      M480 42L496 113H500L525 60 548 113H552L569 42"/>
+    <path id="golf" d="M43 227V157H46L71 200 97 157H100V227
+      M130 157V227
+      M160 227V157H162L214 227H216V157
+      M246 157V227
+      M275 192H292
+      M375 165C349 142 317 161 317 192S348 239 378 221V196H356
+      M438 155C392 155 392 229 438 229S484 155 438 155Z
+      M499 157V227H541
+      M564 227V157H605M565 191H598"/>
+    <g id="both"><use href="#meadow"/><use href="#golf"/></g>
+  </defs>
+  <g transform="translate(15 1) skewX(-5) scale(.98 1)" stroke-linejoin="round" stroke-linecap="round" fill="none">
+    <use href="#both" stroke="#123f43" stroke-width="48" transform="translate(0 13)"/>
+    <use href="#both" stroke="#123f43" stroke-width="48"/>
+    <use href="#meadow" stroke="#4eafa0" stroke-width="25" transform="translate(0 7)"/>
+    <use href="#golf" stroke="#e97716" stroke-width="25" transform="translate(0 7)"/>
+    <use href="#meadow" stroke="url(#cream)" stroke-width="24"/>
+    <use href="#golf" stroke="url(#gold)" stroke-width="23"/>
+  </g>
+  <g transform="translate(545 89) rotate(10)">
+    <rect width="70" height="52" rx="15" fill="#133f42"/>
+    <rect x="3" y="-2" width="64" height="46" rx="12" fill="#fa5542" stroke="#133f42" stroke-width="5"/>
+    <path d="M14 12Q31 5 27 17Q26 20 19 20Q30 20 28 27Q26 34 14 30M39 11V31H43C59 31 59 11 43 11Z" stroke="#fffceb" stroke-width="6" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+  </g>
+</svg>

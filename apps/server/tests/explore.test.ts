@@ -471,7 +471,7 @@ describe('/api/gazette', () => {
 
 describe('the explore-starter pack', () => {
   const SLUGS = [
-    'daily-acorn', 'family-fridge', 'offline-atlas', 'pocket-museum-dinosaurs', 'pocket-museum-ocean', 'pocket-museum-space',
+    'daily-acorn', 'family-fridge', 'offline-atlas', 'pocket-museum-dinosaurs', 'pocket-museum-ocean', 'pocket-museum-space', 'world-atlas-pro',
   ];
 
   it('passes the pack-builder scan without a single external URL', async () => {
@@ -523,6 +523,22 @@ describe('the explore-starter pack', () => {
     family.ctx.db.prepare("UPDATE content_items SET is_enabled_global = 0 WHERE slug = 'family-fridge'").run();
     expect(await kid.outcome('GET', '/api/fridge')).toEqual([403, 'global_disabled']);
     expect(await kid.outcome('GET', '/api/gazette')).toEqual([200, undefined]);
+  });
+
+  it('serves all World Atlas Pro modules to older kids while keeping Tier 1 on the junior atlas', async () => {
+    const packs = tempDir();
+    cpSync(PACK_DIR, join(packs, 'explore-starter'), { recursive: true });
+    const family = await home({ KIDNET_PACKS_DIR: packs });
+    await family.patch(family.ada, { ageTier: 1 });
+    const junior = await family.signIn(MAC.ipad, family.ada);
+    const older = await family.signIn(MAC.tablet, family.ben, BEN.pin);
+
+    expect((await junior.get('/apps/offline-atlas/atlas/index.html')).statusCode).toBe(200);
+    expect(await junior.outcome('GET', '/apps/world-atlas-pro/atlas-pro/index.html')).toEqual([403, 'age_gated']);
+
+    for (const file of ['index.html', 'atlas-pro.css', 'atlas-pro.js', 'geo-data.js', 'countries-data.js', 'flags.js', 'map-engine.js', 'games.js', 'thumb.svg']) {
+      expect((await older.get(`/apps/world-atlas-pro/atlas-pro/${file}`)).statusCode, file).toBe(200);
+    }
   });
 });
 

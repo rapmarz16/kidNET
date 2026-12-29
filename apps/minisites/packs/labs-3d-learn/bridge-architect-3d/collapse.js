@@ -15,7 +15,7 @@ export class Collapse {
     this.floor = floor;
     this.width = bridge.level.panels * bridge.level.step;
     this.points = bridge.joints.map(({ x, y, fixed }) => ({ x, y, px: x, py: y, holdsX: fixed.includes('x'), holdsY: fixed.includes('y') }));
-    this.links = bridge.members.map(({ id, a, b, length }) => ({ id, a, b, length, isBroken: broken.includes(id) }));
+    this.links = bridge.members.map(({ id, kind, a, b, length }) => ({ id, a, b, length, isCable: kind === 'cable', isBroken: broken.includes(id) }));
     // Broken beams let go of both ends and fall by themselves.
     this.loose = this.links.filter(({ isBroken }) => isBroken).map((link) => this.#letGo(link));
     this.cars = cars.map(({ middle, ...car }) => ({ ...car, x: middle, y: 0, angle: 0, vx: speed, vy: 0, spin: 0, isFalling: false, hasLanded: false }));
@@ -59,6 +59,8 @@ export class Collapse {
         const [p, q] = [points[link.a], points[link.b]];
         const [dx, dy] = [q.x - p.x, q.y - p.y];
         const now = Math.hypot(dx, dy) || 1e-6;
+        // A slack cable does not push back.
+        if (link.isCable && now <= link.length) continue;
         const movers = (p.holdsX ? 0 : 1) + (q.holdsX ? 0 : 1);
         if (movers === 0) continue;
         const push = (now - link.length) / now / movers;

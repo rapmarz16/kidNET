@@ -292,7 +292,7 @@ describe('all 8 built-in packs offline hygiene & staging', () => {
         record(item.slug, packSlug);
       }
     }
-    expect(builtinItems).toBe(66);
+    expect(builtinItems).toBe(67);
 
     for (const source of await loadSources()) record(source.slug, 'sources.lock.json');
     for (const source of await loadSources(PLAY_SOURCES)) record(source.slug, 'play-sources.lock.json');

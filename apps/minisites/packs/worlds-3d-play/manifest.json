@@ -161,7 +161,7 @@
     {
       "slug": "mini-golf-meadow-3d",
       "title": "Meadow Mini-Golf 3D",
-      "summary": "Putt around nine meadow holes with windmills, ramps, bumpers and ponds.",
+      "summary": "Play 36 holes across four courses with windmills, jumps, speed pads and magic portals.",
       "wing": "play",
       "type": "game_html5",
       "genre": "sports",
@@ -185,7 +185,7 @@
         "golf",
         "aiming",
         "meadow",
-        "9 holes"
+        "36 holes"
       ],
       "entryPath": "mini-golf-meadow-3d/index.html",
       "zimId": null,

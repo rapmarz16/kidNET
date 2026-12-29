@@ -281,4 +281,13 @@ view.x = (WORLD.width - widest()) / 2;
 draw();
 card.append(el('h2', {}, 'Where to?'), el('p', {}, 'Tap a continent or a pin. Switch on more layers above the map to find habitats, capital cities and landmarks.'));
 
-void startExplore({ slug: 'offline-atlas', title: 'Offline World Atlas' });
+void startExplore({ slug: 'offline-atlas', title: 'Offline World Atlas' }).then((items) => {
+  if (!items.some((item) => item.slug === 'world-atlas-pro')) return;
+  byId('layers')?.after(
+    el(
+      'a',
+      { class: 'pro-upgrade-link', href: '/apps/world-atlas-pro/' },
+      'Want country borders, GDP, military stats & geo-games? Open World Atlas Pro →',
+    ),
+  );
+});

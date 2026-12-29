@@ -223,12 +223,65 @@ describe('what the labs teach', () => {
   });
 
   it('can be solved: every canyon has a three-star bridge, and none holds without beams', async () => {
-    const { testBridge } = await load('bridge-architect-3d/truss.js');
-    const { LEVELS } = await load('bridge-architect-3d/levels.js');
-    expect(LEVELS).toHaveLength(6);
+    const { MATERIALS, beamsBetween, testBridge } = await load('bridge-architect-3d/truss.js');
+    const { LEVELS, WORLDS } = await load('bridge-architect-3d/levels.js');
+    expect(LEVELS).toHaveLength(20);
+    expect(new Set(LEVELS.map(({ id }: { id: string }) => id)).size).toBe(LEVELS.length);
+    const met = new Set<string>(['wood']);
     for (const level of LEVELS) {
-      expect(testBridge(level, level.example), level.id).toMatchObject({ isStable: true, isSafe: true, stars: 3 });
+      expect(WORLDS.map(({ id }: { id: string }) => id), level.id).toContain(level.world);
+      expect(testBridge(level, level.example), level.id).toMatchObject({ isStable: true, isFloppy: false, isSafe: true, stars: 3 });
       expect(testBridge(level, {}).isSafe, level.id).toBeFalsy();
+      // A child can draw every beam of the example, with the materials that are on offer.
+      for (const [id, kind] of Object.entries(level.example as Record<string, string>)) {
+        expect(level.materials, `${level.id} ${id}`).toContain(kind);
+        expect(beamsBetween(level, ...id.split('|'), kind), `${level.id} ${id}`).toEqual([id]);
+      }
+      // Every material is introduced once, before it is needed.
+      if (level.gift) met.add(level.gift);
+      for (const kind of level.materials) expect(met, `${level.id} ${kind}`).toContain(kind);
+    }
+    expect([...met, 'road'].sort()).toEqual(Object.keys(MATERIALS).sort());
+  });
+
+  it('tells wobbly, weak and strong bridges apart before a train leaves', async () => {
+    const { limitOf, prepare, suggestFix, testBridge } = await load('bridge-architect-3d/truss.js');
+    const { LEVELS } = await load('bridge-architect-3d/levels.js');
+    const [hop, creek] = LEVELS;
+    expect(testBridge(hop, {}).looseJoints).toEqual(['1,0']);
+    // A loose end carries nothing, and does not make a good bridge fall.
+    expect(testBridge(hop, { ...hop.example, '0,1|1,1': 'wood' })).toMatchObject({ isSafe: true, idle: ['0,1|1,1'] });
+    // Without its slanted beams a truss is a row of squares.
+    const squares = Object.fromEntries(Object.entries(creek.example).filter(([id]) => !['1,1|2,0', '2,0|3,1'].includes(id)));
+    expect(testBridge(creek, squares)).toMatchObject({ isStable: false, isSafe: false });
+
+    const mill = LEVELS.find(({ id }: { id: string }) => id === 'mill');
+    const allWood = Object.fromEntries(Object.keys(mill.example).map((id) => [id, 'wood']));
+    const weak = testBridge(mill, allWood);
+    expect(weak).toMatchObject({ isStable: true, isSafe: false });
+    expect(weak.worst[weak.weakest].ratio).toBeGreaterThan(1);
+    expect(suggestFix(mill, allWood)).toMatchObject({ kind: 'steel', was: 'wood' });
+    expect(suggestFix(mill, mill.example)).toBeNull();
+
+    expect(limitOf({ kind: 'cable', slender: 1 }, -1)).toBe(0);
+    expect(limitOf({ kind: 'stone', slender: 1 }, -1)).toBeGreaterThan(limitOf({ kind: 'stone', slender: 1 }, 1) * 10);
+    // A cable goes slack instead of pushing.
+    const ropes = LEVELS.find(({ id }: { id: string }) => id === 'ropes');
+    const bridge = prepare(ropes, ropes.example);
+    expect(Math.min(...bridge.solve([]).forces.filter((_: number, i: number) => bridge.members[i].kind === 'cable'))).toBeGreaterThanOrEqual(0);
+  });
+
+  it('helps out: following the tips finishes every early bridge', async () => {
+    const { suggestFix, testBridge } = await load('bridge-architect-3d/truss.js');
+    const { LEVELS } = await load('bridge-architect-3d/levels.js');
+    for (const level of LEVELS.slice(0, 10)) {
+      let beams: Record<string, string> = {};
+      for (let i = 0; i < 40; i++) {
+        const fix = suggestFix(level, beams);
+        if (!fix) break;
+        beams = { ...beams, [fix.id]: fix.kind };
+      }
+      expect(testBridge(level, beams).isSafe, level.id).toBe(true);
     }
   });
 

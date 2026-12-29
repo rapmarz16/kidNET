@@ -149,7 +149,7 @@
     {
       "slug": "bridge-architect-3d",
       "title": "3D Bridge & Truss Lab",
-      "summary": "Design a truss bridge, send a train across, and watch every beam push and pull.",
+      "summary": "Build bridges from wood, cable, stone and steel, check their strength, and send the train across 20 canyons.",
       "wing": "learn",
       "type": "html5_app",
       "genre": "engineering",

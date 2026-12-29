@@ -1,3 +1,184 @@
+/* Meadow's controls sit on the picture, leaving the course edge to edge. */
+:root.kn-young {
+  --target: 50px;
+  --ink: #124240;
+  --muted: #49665c;
+  --edge: #bad9b5;
+  --glass: #103e3deb;
+  --cream: #fffced;
+  --shadow: 0 4px #123f43, 0 8px 16px #122d3952;
+  font-family: "Trebuchet MS", system-ui, sans-serif;
+  color-scheme: light;
+}
+.kn-bar {
+  position: absolute;
+  inset: max(16px, env(safe-area-inset-top)) 18px auto;
+  justify-content: space-between;
+  pointer-events: none;
+  padding: 0;
+  background: none;
+  border: 0;
+  gap: 10px;
+}
+.kn-link, .kn-tool, .kn-pad, .lobby button:not(.tee) {
+  background: var(--cream);
+  color: var(--ink);
+  border-radius: 50px;
+  box-shadow: var(--shadow);
+  border: 3px solid var(--ink);
+  pointer-events: auto;
+  padding: 0;
+}
+.kn-link span:not(.kn-icon), .kn-title, [data-state="ready"] .kn-tool:not(:first-child) { display: none; }
+.kn-tools { margin-left: auto; gap: 10px; }
+button, .kn-link, .kn-button {
+  font-weight: 900;
+  transition: transform .14s, filter .14s;
+  background: #e4f2da;
+}
+:is(button, .kn-link):hover { background: var(--cream); filter: brightness(1.06); transform: translateY(-2px); }
+:is(button, .kn-link):active { transform: translateY(3px); }
+:focus-visible { outline: 4px solid #0c76dc; outline-offset: 5px; }
+button.primary, .kn-button.primary {
+  border: 3px solid #123f43;
+  color: #143f3d;
+  background: linear-gradient(#ffe963, #ffc329);
+  box-shadow: inset 0 4px #fff899, inset 0 -5px #ef9512, var(--shadow);
+  border-radius: 99px;
+}
+button.primary:hover, .kn-button.primary:hover {
+  background: linear-gradient(#fff07d, #ffce3b);
+}
+.kn-overlay { background: #082e3959; }
+.kn-card, .club-panel {
+  background: var(--cream);
+  border: 4px solid var(--ink);
+  box-shadow: var(--shadow);
+  border-radius: 32px;
+  padding: 1.5rem;
+}
+.kn-card h2 { font-weight: 950; }
+.kn-best { color: #b2520d; }
+.kn-stars { color: #cedbc1; }
+.kn-stars .is-lit { color: #ffba15; text-shadow: 0 2px #cc7300; }
+.kn-board li { background: #e8f4de; }
+.kn-cozy[aria-pressed="true"] { background: #c3ecc4; }
+.kn-banner:not(:empty) { position: relative; z-index: 5; }
+[data-state="ready"] .kn-overlay { background: none; padding: 0; }
+[data-state="ready"] .kn-card {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: none;
+  padding: 0;
+  background: none;
+  box-shadow: none;
+}
+.clubhouse { position: absolute; inset: 0; display: grid; align-items: center; justify-items: start; }
+.lobby {
+  width: min(46vw, 88vh, 750px);
+  margin-left: 5vw;
+  display: grid;
+  justify-items: center;
+  gap: clamp(14px, 2.6vh, 32px);
+}
+.logo { width: 100%; transform: rotate(-5deg); filter: drop-shadow(0 9px 0 #113a4628); margin-bottom: 3%; }
+button.tee {
+  width: 62%;
+  min-height: clamp(65px, 10.6vh, 105px);
+  font-size: clamp(1.7rem, 4.7vh, 3.1rem);
+  border-width: 4px;
+  gap: 0.8rem;
+  text-shadow: 0 2px #fff895;
+}
+.tee:focus-visible { outline: 3px solid #fff7bb; outline-offset: 3px; }
+.tee .kn-icon, .tee svg { width: 1em; height: 1em; }
+.extras { display: flex; justify-content: center; gap: 12px; width: 62%; }
+.lobby .extras button:first-child { flex: 1; white-space: nowrap; padding: 0 .6em; }
+.lobby .extras button { min-height: 56px; min-width: 56px; font-size: clamp(16px, 1.38vw, 23px); }
+.trophy { position: fixed; top: max(16px, env(safe-area-inset-top)); right: calc(max(18px, env(safe-area-inset-right)) + 60px); }
+.club-panel {
+  position: relative;
+  margin-left: 7vw;
+  width: min(425px, 86vw);
+  max-height: calc(100dvh - 112px);
+  overflow: auto;
+}
+.club-panel > button { position: absolute; top: 12px; left: 12px; min-width: 42px; min-height: 42px; padding: 0; border-radius: 50%; }
+.chooser, .guide, .scores { display: grid; gap: 1rem; }
+.guide p { text-align: left; }
+.chooser { padding-top: 1.9rem; }
+.arrows, .selection { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.arrows h2 { font-size: 1.25rem; }
+.arrows button { min-width: 44px; min-height: 44px; padding: 0; }
+.kn-levels { display: grid; grid-template-columns: repeat(3, 1fr); }
+.kn-level { min-height: 60px; position: relative; font-size: 1.25rem; }
+.kn-level b { background: none; }
+.kn-level.complete::after { content: "✓"; position: absolute; top: 0; right: 6px; font-size: .9rem; }
+.kn-level[aria-pressed="true"] { background: #14725e; color: white; border-color: var(--ink); }
+.selection { font-weight: 800; }
+.kn-chips { top: 19px; gap: 6px; }
+.kn-chip, .kn-toast, .power { color: var(--cream); background: var(--glass); border: 2px solid #ffffff80; box-shadow: 0 4px 12px #153a3a22; }
+.kn-chip { padding: 10px 16px; }
+.kn-score { color: #ffe868; }
+.kn-toast { top: 14%; font-size: 1.12rem; }
+.kn-tray .power { border-radius: 50px; padding: 10px 18px; font-weight: 800; pointer-events: none; }
+.power .gauge { display: flex; align-items: center; gap: 10px; }
+.gauge > div { width: min(200px, 32vw); height: 14px; background: #061f2b; border-radius: 20px; overflow: hidden; }
+.gauge span { display: block; width: 100%; height: 100%; background: linear-gradient(90deg, #7ded68, #ffe52b, #ff6f3b); }
+.gauge strong { width: 3em; text-align: right; }
+.power:not(.aiming) .gauge, .power.aiming .hint { display: none; }
+.kn-pad { font-size: 1.65rem; }
+.kn-pad:hover { background: #e6fada; }
+.kn-pad:active, .kn-pad[aria-pressed="true"] { background: #ffda32; border-color: var(--ink); }
+@media (max-width: 900px), (max-height: 550px) {
+  :root.kn-young { --target: 44px; }
+  .kn-bar { inset: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) auto max(10px, env(safe-area-inset-left)); gap: 6px; }
+  .kn-tools { gap: 6px; }
+  .trophy { top: max(10px, env(safe-area-inset-top)); right: calc(max(10px, env(safe-area-inset-right)) + 50px); }
+  .lobby { margin-left: 3vw; width: min(53vw, 92vh); }
+  .extras, button.tee { width: max(72%, 232px); }
+  .lobby .extras button, .kn-pad { min-height: 48px; min-width: 48px; }
+  .kn-chips { top: 12px; }
+  .kn-chip { padding: 7px 10px; font-size: .94rem; }
+  .club-panel { padding: 1.1rem; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .clubhouse { justify-items: center; }
+  .lobby { width: min(90vw, 55vh); margin: 0; position: absolute; top: max(69px, 10%); gap: 1.6vh; }
+  .logo { margin-bottom: 0; }
+  button.tee { min-height: clamp(52px, 8vh, 68px); font-size: 1.7rem; }
+  .club-panel { margin: 0; }
+}
+@media (max-width: 650px) {
+  .kn-chips { top: 68px; }
+  .kn-card .scorecard { font-size: .79rem; }
+  .kn-card .scorecard th, .kn-card .scorecard td { min-width: 0; padding: 2px; }
+  .kn-toast { top: 123px; }
+  .kn-left { gap: 4px; left: 6px; }
+  .kn-right { right: 6px; }
+  .kn-tray { left: 60px; }
+  .kn-tray .power { font-size: 14px; padding: 9px 11px; }
+  .gauge > div { width: 23vw; }
+  .kn-card { padding: 1rem; }
+  .arrows h2 { font-size: 1.07rem; }
+}
+@media (max-height: 550px) {
+  .lobby { margin-top: 6vh; gap: 10px; }
+  .logo { width: 88%; margin: 0; }
+  button.tee { min-height: 52px; font-size: 1.42rem; }
+  .club-panel { justify-self: center; margin: 0; max-height: calc(100dvh - 30px); }
+  .chooser, .guide { gap: .5rem; }
+  .kn-level { min-height: 42px; padding: 2px; }
+}
+@media (orientation: landscape) and (max-height: 410px) {
+  .club-panel { width: min(470px, 76vw); padding: 10px 16px; }
+  .chooser { padding: 0; gap: 5px; }
+  .chooser .arrows { margin-left: 48px; }
+  .chooser .kn-levels { gap: 5px; }
+  .chooser .primary { min-height: 46px; font-size: 1rem; }
+}
+
 .scorecard {
   border-collapse: collapse;
   font-size: 0.92rem;
@@ -6,8 +187,8 @@
 
 .scorecard th,
 .scorecard td {
-  min-width: 1.6rem;
-  padding: 0.15rem 0.35rem;
+  min-width: 1.25rem;
+  padding: 0.15rem 0.2rem;
   border: 1px solid var(--edge);
 }
 

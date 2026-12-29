@@ -176,7 +176,7 @@ function startSession({ banner, onRest }) {
  */
 export function createGame({
   title, emblem, accent, how, levels, levelWord = 'Level', isJourney = false, isYoung = false,
-  load, start, onPause = () => {},
+  load, start, onPause = () => {}, startScreen,
 }) {
   document.title = `${title} · KidNet`;
   document.documentElement.style.setProperty('--accent', accent);
@@ -287,6 +287,10 @@ export function createGame({
   function showStart() {
     setState('ready');
     load(level);
+    if (startScreen) {
+      show(startScreen({ picker: levelPicker(), board: boardView(), begin: () => begin({ isLoaded: true }) }));
+      return;
+    }
     show(
       el('p', { className: 'kn-emblem', 'aria-hidden': 'true' }, emblem),
       el('h2', {}, title),

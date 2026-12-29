@@ -1,6 +1,18 @@
 :root { --accent: #1b5f7d; --ground: #f3ead6; --line: #d5c39c; --art-ground: #e2f0f4; }
 .page { max-width: 1320px; }
-.toolbar { margin: 1rem 0; }
+.toolbar { margin: 1rem 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; justify-content: space-between; }
+.pro-upgrade-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target);
+  padding: 0 1rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #0f5e8c, #1d8a7b);
+  color: #ffffff;
+  font-weight: 700;
+  text-decoration: none;
+}
+.pro-upgrade-link:hover { filter: brightness(1.08); }
 .chip .key { width: 14px; height: 14px; border: 2px solid #ffffff; border-radius: 50%; }
 .atlas { display: grid; grid-template-columns: minmax(0, 1fr) 20rem; gap: 1rem; align-items: start; }
 .map-frame { position: relative; overflow: hidden; border: 5px solid #8a6a3a; border-radius: 16px; background: #a9d5e3; }

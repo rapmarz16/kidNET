@@ -133,6 +133,27 @@
       "licenseSpdx": "MIT",
       "license": "MIT License",
       "attribution": "KidNet-Pi contributors. Original text, code and artwork."
+    },
+    {
+      "slug": "world-atlas-pro",
+      "title": "World Atlas Pro",
+      "summary": "Explore 176 countries with real borders, flags, capitals, population, GDP, military stats, heatmaps, country showdowns and geo-games.",
+      "wing": "explore",
+      "type": "atlas",
+      "genre": "geography",
+      "executionModel": "client_static",
+      "inputModes": ["touch", "mouse", "keyboard"],
+      "minAge": 8,
+      "maxAge": 18,
+      "ageTiers": [2, 3, 4],
+      "accessLevelDefault": "guided",
+      "tags": ["map", "atlas", "countries", "borders", "capitals", "gdp", "population", "military", "flags", "games"],
+      "entryPath": "atlas-pro/index.html",
+      "thumbnail": "atlas-pro/thumb.svg",
+      "offlineVerified": true,
+      "licenseSpdx": "MIT",
+      "license": "MIT License",
+      "attribution": "KidNet-Pi contributors. Country borders from Natural Earth (Public Domain); statistics from World Bank Open Data."
     }
   ]
 }
