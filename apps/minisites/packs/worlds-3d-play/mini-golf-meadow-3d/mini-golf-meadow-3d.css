@@ -1,0 +1,22 @@
+.scorecard {
+  border-collapse: collapse;
+  font-size: 0.92rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.scorecard th,
+.scorecard td {
+  min-width: 1.6rem;
+  padding: 0.15rem 0.35rem;
+  border: 1px solid var(--edge);
+}
+
+.scorecard th {
+  text-align: left;
+}
+
+.scorecard caption {
+  caption-side: bottom;
+  padding-top: 0.3rem;
+  color: var(--muted);
+}

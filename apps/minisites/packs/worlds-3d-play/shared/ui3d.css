@@ -1,0 +1,583 @@
+/* The look of the 3D Worlds Arcade: a full-size 3D picture with glassy panels floating over it. */
+:root {
+  color-scheme: dark;
+  --accent: #ff8a1f;
+  --ink: #f4f8ff;
+  --muted: #b9c6dc;
+  --glass: rgb(17 26 48 / 72%);
+  --edge: rgb(255 255 255 / 22%);
+  --target: 48px;
+  font-family: ui-rounded, 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.4;
+  color: var(--ink);
+  background: #0c1428;
+}
+
+/* Games that the youngest children can open have larger things to press. */
+:root.kn-young {
+  --target: 64px;
+}
+
+:root.kn-dyslexia {
+  font-family: OpenDyslexic, 'Atkinson Hyperlegible', 'Comic Sans MS', Verdana, sans-serif;
+  letter-spacing: 0.03em;
+  word-spacing: 0.1em;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+h1,
+h2,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+[hidden] {
+  display: none !important;
+}
+
+.only-read {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+button,
+.kn-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0.4rem 1.1rem;
+  border: 2px solid var(--edge);
+  border-radius: 16px;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: none;
+  color: var(--ink);
+  background: rgb(255 255 255 / 10%);
+  cursor: pointer;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:hover {
+  background: rgb(255 255 255 / 18%);
+}
+
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+button.primary,
+.kn-button.primary {
+  border-color: rgb(255 255 255 / 55%);
+  color: #14182a;
+  background: linear-gradient(rgb(255 255 255 / 45%), rgb(255 255 255 / 0%) 55%) var(--accent);
+  box-shadow: 0 6px 22px rgb(0 0 0 / 35%);
+}
+
+.big {
+  min-height: 64px;
+  padding-inline: 1.8rem;
+  border-radius: 22px;
+  font-size: 1.25rem;
+}
+
+:focus-visible {
+  outline: 3px solid #ffe27a;
+  outline-offset: 2px;
+}
+
+/* Bar */
+.kn-bar {
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  padding: 0.25rem 0.6rem;
+  border-bottom: 1px solid var(--edge);
+  background: #131d36;
+}
+
+.kn-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: var(--target);
+  min-height: var(--target);
+  padding: 0 0.6rem;
+  border-radius: 14px;
+  font-weight: 650;
+  white-space: nowrap;
+  text-decoration: none;
+  color: #cfe4ff;
+}
+
+.kn-link:hover {
+  background: rgb(255 255 255 / 10%);
+}
+
+.kn-title {
+  flex: 1;
+  overflow: hidden;
+  font-size: 1.1rem;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.kn-tools {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.kn-tool {
+  padding: 0;
+  border-radius: 14px;
+}
+
+.kn-icon,
+.kn-icon svg {
+  display: block;
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.kn-banner:not(:empty) {
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 1rem;
+  padding: 0.3rem 1rem;
+  font-weight: 700;
+  color: #3a2600;
+  background: #ffd98a;
+}
+
+.kn-banner button {
+  border-color: #3a2600;
+  color: inherit;
+}
+
+/* Picture */
+.kn-play {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.kn-surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.kn-surface canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.kn-chips {
+  position: absolute;
+  z-index: 1;
+  top: 0.6rem;
+  right: 0.6rem;
+  left: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.4rem;
+  pointer-events: none;
+}
+
+.kn-chip {
+  padding: 0.25rem 0.9rem;
+  border: 1px solid var(--edge);
+  border-radius: 99px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background: var(--glass);
+}
+
+.kn-toast {
+  position: absolute;
+  z-index: 1;
+  top: 24%;
+  left: 50%;
+  width: max-content;
+  max-width: 92%;
+  padding: 0.35rem 1.4rem;
+  border-radius: 99px;
+  font-size: clamp(1.2rem, 4vmin, 1.9rem);
+  font-weight: 800;
+  text-align: center;
+  background: var(--glass);
+  opacity: 0;
+  transform: translate(-50%, 12px) scale(0.92);
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+}
+
+.kn-toast.is-shown {
+  opacity: 1;
+  transform: translate(-50%, 0) scale(1);
+}
+
+/* Controls */
+.kn-side {
+  position: absolute;
+  z-index: 1;
+  bottom: max(0.8rem, env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  gap: 0.6rem;
+}
+
+.kn-left {
+  left: max(0.8rem, env(safe-area-inset-left));
+}
+
+.kn-right {
+  right: max(0.8rem, env(safe-area-inset-right));
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  max-width: 55%;
+}
+
+.kn-tray {
+  position: absolute;
+  z-index: 1;
+  right: 0.6rem;
+  bottom: max(0.8rem, env(safe-area-inset-bottom));
+  left: 0.6rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.kn-tray > * {
+  pointer-events: auto;
+}
+
+.kn-pad {
+  min-width: max(var(--target), 60px);
+  min-height: max(var(--target), 60px);
+  padding: 0.3rem 0.9rem;
+  border-radius: 22px;
+  font-size: 1.35rem;
+  background: var(--glass);
+  touch-action: none;
+}
+
+.kn-pad:hover {
+  background: rgb(36 50 84 / 82%);
+}
+
+.kn-pad:active,
+.kn-pad[aria-pressed='true'] {
+  border-color: #fff;
+  color: #14182a;
+  background: var(--accent);
+}
+
+.kn-pad.wide {
+  min-width: 96px;
+  min-height: 96px;
+  border-radius: 50%;
+  font-size: 1.9rem;
+}
+
+.kn-pad.text {
+  font-size: 1.05rem;
+}
+
+.kn-stick {
+  position: relative;
+  width: 136px;
+  height: 136px;
+  border: 2px solid var(--edge);
+  border-radius: 50%;
+  background: radial-gradient(rgb(255 255 255 / 16%), rgb(17 26 48 / 55%) 70%);
+  cursor: grab;
+  touch-action: none;
+}
+
+.kn-knob {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 62px;
+  height: 62px;
+  margin: -31px;
+  border: 2px solid rgb(255 255 255 / 60%);
+  border-radius: 50%;
+  background: linear-gradient(rgb(255 255 255 / 55%), rgb(255 255 255 / 5%)) var(--accent);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 40%);
+  pointer-events: none;
+}
+
+body:not([data-state='playing']) .kn-side,
+body:not([data-state='playing']) .kn-tray,
+body:not([data-state='playing']) .kn-chips,
+body:not([data-state='playing']) .kn-toast {
+  visibility: hidden;
+}
+
+/* Screens */
+.kn-overlay,
+.kn-rest {
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+  display: grid;
+  padding: 1rem;
+  overflow: auto;
+  background: linear-gradient(rgb(8 14 32 / 25%), rgb(8 14 32 / 55%));
+}
+
+.kn-rest {
+  position: fixed;
+  z-index: 30;
+  background: #16213f;
+}
+
+.kn-card {
+  display: grid;
+  gap: 0.8rem;
+  justify-items: center;
+  width: min(32rem, 100%);
+  margin: auto;
+  padding: 1.2rem 1.4rem;
+  border: 1px solid var(--edge);
+  border-radius: 28px;
+  text-align: center;
+  background: rgb(17 26 48 / 84%);
+  box-shadow: 0 20px 60px rgb(0 0 0 / 45%);
+}
+
+.kn-card h2 {
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+
+.kn-emblem {
+  font-size: 2.6rem;
+  line-height: 1;
+}
+
+.kn-how {
+  display: grid;
+  gap: 0.35rem;
+  text-align: left;
+}
+
+.kn-how li {
+  display: grid;
+  grid-template-columns: 2rem 1fr;
+  gap: 0.4rem;
+}
+
+.kn-row,
+.kn-levels {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 0.5rem;
+}
+
+.kn-level {
+  padding: 0.3rem 0.8rem;
+  font-size: 0.98rem;
+}
+
+.kn-chosen {
+  font-weight: 700;
+}
+
+.kn-level b {
+  display: grid;
+  width: 1.6rem;
+  height: 1.6rem;
+  place-items: center;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 16%);
+}
+
+.kn-level[aria-pressed='true'],
+.kn-cozy[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: rgb(255 255 255 / 22%);
+}
+
+.kn-stars {
+  display: flex;
+  gap: 0.4rem;
+  font-size: 3rem;
+  line-height: 1;
+  color: rgb(255 255 255 / 18%);
+}
+
+.kn-stars .is-lit {
+  color: #ffd23f;
+  text-shadow: 0 0 22px rgb(255 200 60 / 70%);
+}
+
+.kn-final {
+  font-size: 2.6rem;
+  font-weight: 800;
+  line-height: 1;
+}
+
+.kn-final small {
+  font-size: 1.1rem;
+  font-weight: 500;
+}
+
+.kn-best {
+  font-weight: 700;
+  color: #ffe27a;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+.muted:empty {
+  display: none;
+}
+
+.kn-board {
+  display: grid;
+  gap: 0.6rem;
+  justify-items: center;
+  width: 100%;
+}
+
+.kn-board ol {
+  display: grid;
+  gap: 0.3rem;
+  width: min(20rem, 100%);
+}
+
+.kn-board li {
+  display: flex;
+  justify-content: space-between;
+  padding: 0.2rem 0.8rem;
+  border-left: 6px solid transparent;
+  border-radius: 8px;
+  background: rgb(255 255 255 / 9%);
+}
+
+.kn-cozy {
+  font-size: 0.95rem;
+}
+
+@media (max-width: 860px) {
+  .kn-link span:not(.kn-icon) {
+    display: none;
+  }
+
+  .kn-link {
+    padding: 0;
+  }
+}
+
+@media (max-width: 480px) {
+  /* There is no room for the name, which the start screen shows too. */
+  .kn-title {
+    height: 1px;
+    clip-path: inset(50%);
+  }
+
+  .kn-stick {
+    width: 116px;
+    height: 116px;
+  }
+
+  .kn-pad.wide {
+    min-width: 80px;
+    min-height: 80px;
+  }
+}
+
+/* Phones held sideways: keep as much of the picture as possible. */
+@media (max-height: 460px) {
+  .kn-emblem,
+  .kn-emblem + h2 {
+    display: none;
+  }
+
+  .kn-overlay {
+    padding: 0.5rem;
+  }
+
+  .kn-card {
+    gap: 0.5rem;
+    width: min(50rem, 100%);
+    padding: 0.7rem 1rem;
+  }
+
+  .kn-how {
+    grid-template-columns: 1fr 1fr;
+    gap: 0.2rem 0.8rem;
+    font-size: 0.9rem;
+  }
+
+  .kn-level {
+    padding-inline: 0.6rem;
+  }
+
+  .kn-chips {
+    top: 0.3rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+  }
+}
