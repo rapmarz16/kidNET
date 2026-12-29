@@ -6,12 +6,10 @@
  * sky, then land walked outwards one compass direction at a time, then landmarks from far to near,
  * then water that mirrors everything above it.
  */
-import { Ink, RAD, chance, clamp, css, fbm, mix, mixColor, noise, polar, rgb, smooth } from './paint-kit.js';
+import { Ink, Pacer, RAD, chance, clamp, css, fbm, mix, mixColor, noise, polar, rgb, smooth } from './paint-kit.js';
 import { SCENES } from './scenes.js';
 
 const FAR = 60_000;
-/** The painter lets the page breathe after this long, so buttons and spinners keep moving. */
-const SLICE_MS = 28;
 
 export const canvasOf = (width, height) => {
   const canvas = document.createElement('canvas');
@@ -19,27 +17,6 @@ export const canvasOf = (width, height) => {
   canvas.height = height;
   return canvas;
 };
-
-/** Unlike a timer, a message is not held back while the page is in the background. */
-const bell = globalThis.MessageChannel ? new MessageChannel() : null;
-const breathe = () => new Promise((resolve) => {
-  bell.port1.onmessage = () => resolve();
-  bell.port2.postMessage(0);
-});
-
-class Pacer {
-  constructor(signal) {
-    this.signal = signal;
-    this.since = performance.now();
-  }
-
-  async rest() {
-    if (performance.now() - this.since < SLICE_MS) return;
-    await breathe();
-    this.signal?.throwIfAborted();
-    this.since = performance.now();
-  }
-}
 
 /** Fills in whatever a scene does not say about its light and air. */
 function lightOf(scene) {
@@ -264,7 +241,9 @@ async function paintWater(scene, light, eye, land, mirror, width, pacer) {
       const [x, y] = [Math.sin(yaw) * d, Math.cos(yaw) * d];
       // Close by, waves have a shape. Far away they only shake the picture up and down.
       const near = noise(x * 1.7 + y * 0.4, y * 2.6) - 0.5 + (noise(x * 5, y * 6.5) - 0.5) * 0.5;
-      const broad = noise(column * 0.012, row * 0.55 + 40) - 0.5 + (noise(x * 0.12, y * 0.16) - 0.5) * 0.6;
+      // Towards the right edge they turn into what the left edge starts with, so that they meet in the south.
+      const long = mix(noise(column * 0.012 + 50, row * 0.55 + 40), noise((column - width) * 0.012 + 50, row * 0.55 + 40), smooth(width * 0.9, width, column));
+      const broad = long - 0.5 + (noise(x * 0.12, y * 0.16) - 0.5) * 0.6;
       const wave = (near * fade + broad * (1 - fade * 0.7)) * ripple * (1 - still);
       const lookUp = clamp(down + wave * 0.09 * (0.35 + down), 0, 1.5);
       const lookYaw = yaw + near * fade * 0.05 * ripple * (1 - still);
@@ -583,23 +562,37 @@ export class Brush {
   /** Draws everything that was added. Land nearer than a cover distance hides what is behind it. */
   async paint(covers, land, pacer) {
     const waiting = [...covers].sort((a, b) => b - a);
+    let drawn = 0;
     for (const { distance, draw } of this.queue.sort((a, b) => b.distance - a.distance)) {
-      while (waiting.length > 0 && distance < waiting[0]) this.#cover(waiting.shift(), land);
+      while (waiting.length > 0 && distance < waiting[0]) await this.#cover(waiting.shift(), land, pacer);
       this.g.save();
       draw();
       this.g.restore();
-      await pacer.rest();
+      drawn += 1;
+      if (drawn % 24 === 0) {
+        // The browser puts drawing off until somebody looks at it. Hundreds of trees at once would freeze the page.
+        this.g.getImageData(0, 0, 1, 1);
+        await pacer.pause();
+      } else await pacer.rest();
     }
-    for (const distance of waiting) this.#cover(distance, land);
+    for (const distance of waiting) await this.#cover(distance, land, pacer);
   }
 
-  #cover(distance, { pixels, wet }) {
-    const layer = new ImageData(new Uint8ClampedArray(pixels.data), pixels.width, pixels.height);
-    for (let i = 0; i < this.depth.length; i++) {
-      if (this.depth[i] >= distance || wet[i] > 0) layer.data[i * 4 + 3] = 0;
+  async #cover(distance, { pixels, wet }, pacer) {
+    const { width, height } = pixels;
+    const canvas = canvasOf(width, height);
+    const context = canvas.getContext('2d');
+    const band = 128;
+    for (let top = 0; top < height; top += band) {
+      const rows = Math.min(band, height - top);
+      const from = top * width;
+      const layer = new ImageData(pixels.data.slice(from * 4, (from + rows * width) * 4), width, rows);
+      for (let i = 0; i < rows * width; i++) {
+        if (this.depth[from + i] >= distance || wet[from + i] > 0) layer.data[i * 4 + 3] = 0;
+      }
+      context.putImageData(layer, 0, top);
+      await pacer.rest();
     }
-    const canvas = canvasOf(layer.width, layer.height);
-    canvas.getContext('2d').putImageData(layer, 0, 0);
     this.g.drawImage(canvas, 0, 0, this.width, this.height);
   }
 }
@@ -673,7 +666,13 @@ export async function paintScene(id, { width = 2048, signal, onProgress = () => 
     putLand();
     const mirror = canvasOf(width / 2, height / 2);
     const small = mirror.getContext('2d', { willReadFrequently: true });
-    for (const layer of [canvas, landCanvas, brush.canvas]) small.drawImage(layer, 0, 0, mirror.width, mirror.height);
+    for (const layer of [canvas, landCanvas, brush.canvas]) {
+      await pacer.pause();
+      small.drawImage(layer, 0, 0, mirror.width, mirror.height);
+      // Drawing is put off until somebody looks. Looking now keeps the work in three small steps.
+      small.getImageData(0, 0, 1, 1);
+    }
+    await pacer.pause();
     await paintWater(scene, light, eye, land, mirror, width, pacer);
   }
   putLand();

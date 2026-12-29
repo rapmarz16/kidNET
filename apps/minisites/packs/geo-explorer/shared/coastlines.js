@@ -818,5 +818,22 @@ function decode([startX, startY, steps]) {
   return ring;
 }
 
+/**
+ * The outlines were cut at the 180° line. The far east of Russia came out as two parts joined by a line
+ * right across the Arctic. This puts such a ring together again, so its longitudes run on past 180.
+ * Antarctica, which goes all the way round, gets the South Pole as its lower side.
+ */
+function mend(ring) {
+  const count = ring.length / 2;
+  const isEast = (i) => ring[i * 2] > 179.5;
+  if (ring[0] > -180 || !isEast(count - 1)) return ring;
+  let from = 1;
+  while (from < count && ring[from * 2] > -180) from++;
+  if (from === count) return [...ring, 180, ring[1], 180, -90, -180, -90];
+  let to = from;
+  while (!isEast(to)) to++;
+  return [...ring.slice(to * 2), ...ring.slice(0, (from + 1) * 2).map((part, i) => (i % 2 ? part : part + 360))];
+}
+
 /** Flat `[longitude, latitude, longitude, latitude...]` rings in degrees, the largest first. */
-export const COASTLINES = RINGS.map(decode);
+export const COASTLINES = RINGS.map(decode).map(mend);

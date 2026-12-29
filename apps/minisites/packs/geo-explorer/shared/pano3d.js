@@ -161,7 +161,7 @@ class GlRenderer {
 
 /** How many pixels it may work out in one go, so that dragging stays smooth. */
 const MOVING_PIXELS = 90_000;
-const STILL_PIXELS = 700_000;
+const STILL_PIXELS = 1_000_000;
 const SLICE_MS = 9;
 const STEP = 8;
 
@@ -435,15 +435,25 @@ export class PanoViewer {
     this.canvas.setAttribute('aria-label', `${label}. Use the arrow keys to look around and plus or minus to zoom.`);
   }
 
-  /** Shows a picture. `look` turns to a new direction at once; without it the view stays as it is. */
+  /**
+   * Shows a picture. `look` turns to a new direction at once; without it the view stays as it is. With
+   * `look.isArriving` the view also settles in gently.
+   */
   setPicture(picture, look = null) {
     this.picture = picture;
     this.renderer.setPicture(picture);
     if (look) {
-      this.glide = null;
+      this.#stopGlide();
       this.speed = [0, 0];
       this.home = { yaw: look.yaw ?? 0, pitch: look.pitch ?? 0, fov: look.fov ?? 85 };
+      // Upright screens are narrow, so they open a little wider to show enough of the place.
+      if (this.height > this.width) this.home.fov = Math.min(MAX_FOV, this.home.fov + 12);
       Object.assign(this.view, this.home);
+      // Arriving: the view settles in from a little further back.
+      if (look.isArriving && !prefersCalm()) {
+        this.view.fov = Math.min(MAX_FOV, this.home.fov + 14);
+        void this.lookAt(this.home, { time: 1100 });
+      }
       this.sector = Math.round(this.view.yaw / 45);
     }
     this.needsPicture = true;
@@ -470,7 +480,7 @@ export class PanoViewer {
       button.append(mark, name);
       button.addEventListener('click', () => onOpen(spot, i));
       this.spots.append(button);
-      return { spot, button };
+      return { spot, button, name, half: 0 };
     });
     this.#wake();
   }
@@ -485,26 +495,48 @@ export class PanoViewer {
   }
 
   /** Turns to a direction. Resolves when it is there. */
-  lookAt({ yaw = this.view.yaw, pitch = this.view.pitch, fov = this.view.fov }, { isInstant = prefersCalm() } = {}) {
+  lookAt({ yaw = this.view.yaw, pitch = this.view.pitch, fov = this.view.fov }, { isInstant = prefersCalm(), time = null } = {}) {
     this.speed = [0, 0];
-    this.glide?.done();
+    this.#stopGlide();
     return new Promise((resolve) => {
       const from = { ...this.view };
       const turn = turnBetween(from.yaw, yaw);
       this.glide = {
-        from, turn, pitch: clamp(pitch, -MAX_PITCH, MAX_PITCH), fov: clamp(fov, MIN_FOV, MAX_FOV),
-        start: performance.now(), time: isInstant ? 1 : 420 + Math.abs(turn) * 5, done: resolve,
+        from, turn, goal: { yaw, pitch, fov }, pitch: clamp(pitch, -MAX_PITCH, MAX_PITCH), fov: clamp(fov, MIN_FOV, MAX_FOV),
+        start: performance.now(), time: isInstant ? 1 : time ?? 420 + Math.abs(turn) * 5, done: resolve,
       };
       this.#wake();
     });
+  }
+
+  /**
+   * Turns so that a spot in the picture lands `down` of the way from the top of the view to the bottom.
+   * That keeps it in sight above a card that covers the lower part.
+   */
+  showSpot({ yaw, pitch }, down = 0.5) {
+    const above = Math.atan(((0.5 - down) * this.height) / this.#focal) / DEG;
+    return this.lookAt({ yaw, pitch: pitch - above });
   }
 
   goHome() {
     return this.lookAt(this.home);
   }
 
-  zoom(factor) {
+  /** Gives up a glide, but never leaves anybody waiting for its end. */
+  #stopGlide() {
+    const { glide } = this;
     this.glide = null;
+    glide?.done();
+  }
+
+  /** One press of a zoom button. Quick presses add up. */
+  stepZoom(factor) {
+    const goal = this.glide?.goal ?? this.view;
+    return this.lookAt({ ...goal, fov: clamp(goal.fov / factor, MIN_FOV, MAX_FOV) }, { time: 220 });
+  }
+
+  zoom(factor) {
+    this.#stopGlide();
     this.view.fov = clamp(this.view.fov / factor, MIN_FOV, MAX_FOV);
     this.#wake();
   }
@@ -559,7 +591,7 @@ export class PanoViewer {
       this.canvas.setPointerCapture(event.pointerId);
       this.canvas.focus({ preventScroll: true });
       pointers.set(event.pointerId, [event.clientX, event.clientY, event.timeStamp]);
-      this.glide = null;
+      this.#stopGlide();
       this.speed = [0, 0];
       container.classList.add('is-turning');
       this.#wake();
@@ -670,10 +702,22 @@ export class PanoViewer {
   }
 
   #place() {
-    for (const { spot, button } of this.hotspots) {
+    const names = [];
+    for (const hotspot of this.hotspots) {
+      const { spot, button, name } = hotspot;
       const { x, y, visible } = this.project(spot.yaw, spot.pitch);
       button.classList.toggle('is-away', !visible);
-      if (visible) button.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      if (!visible) continue;
+      button.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+      hotspot.half ||= name.offsetWidth / 2;
+      const { half } = hotspot;
+      // A name stays inside the view, and moves above its spot when another name is already below it.
+      const middle = clamp(x, half + 4, Math.max(half + 4, this.width - half - 4));
+      const isFree = (top) => !names.some(([left, right, high]) => left < middle + half && right > middle - half && Math.abs(high - top) < 28);
+      const isAbove = !isFree(y + 21) && isFree(y - 49);
+      names.push([middle - half, middle + half, isAbove ? y - 49 : y + 21]);
+      button.classList.toggle('is-above', isAbove);
+      name.style.translate = `${(middle - x).toFixed(1)}px`;
     }
   }
 }

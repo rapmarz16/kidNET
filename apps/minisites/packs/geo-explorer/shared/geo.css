@@ -66,7 +66,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .kn-link:hover { border-color: var(--ink); }
 .kn-mute { padding: 0; }
 .kn-bar svg { width: 24px; height: 24px; flex: none; }
-.kn-title { flex: 1; min-width: 0; overflow: hidden; font-size: 1.15rem; text-align: center; text-overflow: ellipsis; white-space: nowrap; }
+.kn-title { flex: 1; min-width: 0; overflow: hidden; font-size: 1.15rem; line-height: 1.15; text-align: center; text-wrap: balance; }
 .kn-time { display: inline-flex; align-items: center; gap: 0.3rem; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .kn-banner { grid-row: 2; }
 .kn-banner:not(:empty) { padding: 0.6rem 1rem; text-align: center; font-weight: 650; color: #2d2100; background: #ffe2a6; }
@@ -87,6 +87,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .chip.primary { min-height: var(--primary); padding-inline: 1.3rem; border-color: #d99c10; color: var(--signal-ink); background: var(--signal); font-weight: 750; font-size: 1.125rem; }
 .chip.quiet { border-color: transparent; background: transparent; }
 .chip.round { padding: 0; border-radius: 50%; }
+.is-short { display: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 
 /* --- The 360° view ------------------------------------------------------------------ */
@@ -105,9 +106,10 @@ button:disabled { cursor: default; opacity: 0.5; }
 .pano-spot i { display: block; width: 30px; height: 30px; border: 4px solid #ffffff; border-radius: 50%; background: var(--signal); box-shadow: 0 0 0 2px rgb(10 40 52 / 0.55), 0 3px 10px rgb(0 0 0 / 0.4); }
 .pano-spot.is-found i { background: #3fc486; }
 .pano-spot span {
-  position: absolute; top: calc(50% + 21px); padding: 0.1rem 0.6rem; border-radius: 9px; color: #ffffff; background: rgb(9 38 49 / 0.8);
+  position: absolute; top: calc(50% + 21px); padding: 0.1rem 0.6rem; border-radius: 9px; color: #ffffff; background: rgb(9 38 49 / 0.86);
   font-size: 0.95rem; font-weight: 650; white-space: nowrap; pointer-events: none;
 }
+.pano-spot.is-above span { top: auto; bottom: calc(50% + 21px); }
 .pano-spot:hover i { transform: scale(1.12); }
 .pano-compass {
   position: absolute; z-index: 3; top: 0.75rem; right: 0.75rem; display: grid; justify-items: center; gap: 0.2rem;
@@ -122,7 +124,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 .pano-rose text { fill: #ffffff; font-size: 13px; font-weight: 700; text-anchor: middle; }
 .pano-rose .is-north { fill: #ff9a88; }
 .pano-lubber { fill: var(--signal); }
-.pano-bearing { min-width: 76px; padding: 0.05rem 0.5rem; border-radius: 9px; background: rgb(9 38 49 / 0.78); font-size: 0.95rem; font-weight: 650; font-variant-numeric: tabular-nums; text-align: center; }
+.pano-bearing { min-width: 76px; white-space: nowrap; padding: 0.05rem 0.4rem; border-radius: 9px; background: rgb(9 38 49 / 0.84); font-size: 0.95rem; font-weight: 650; font-variant-numeric: tabular-nums; text-align: center; }
 
 .pano-cover {
   position: absolute; z-index: 4; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.9rem;
@@ -130,6 +132,7 @@ button:disabled { cursor: default; opacity: 0.5; }
 }
 .pano-cover svg { width: 84px; height: 84px; color: var(--signal); animation: geo-sway 2.6s ease-in-out infinite; }
 .pano-cover progress { width: 220px; height: 10px; accent-color: var(--signal); }
+.pano-cover.is-broken { pointer-events: none; }
 .pano-cover.is-gone { opacity: 0; pointer-events: none; }
 @keyframes geo-sway { 50% { transform: rotate(38deg); } }
 .view-tools { position: absolute; z-index: 3; display: grid; gap: 0.4rem; }
@@ -173,16 +176,17 @@ button:disabled { cursor: default; opacity: 0.5; }
 .fact-card { display: grid; gap: 0.7rem; }
 .fact-head { display: flex; align-items: start; gap: 0.6rem; }
 .fact-head > div { flex: 1; min-width: 0; }
-.fact-head p { color: var(--muted); }
+.fact-head p { color: var(--muted); text-wrap: balance; }
 .fact-list { display: grid; grid-template-columns: auto 1fr; gap: 0.3rem 0.9rem; }
 .fact-list > div { display: contents; }
 .fact-list dt { color: var(--muted); }
 .fact-list dd { font-weight: 600; }
-.geo-toast { position: fixed; z-index: 20; right: 1rem; bottom: 1.2rem; left: 1rem; display: grid; justify-items: center; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
+.geo-toast { position: fixed; z-index: 20; right: 1rem; top: var(--toast-top, 9.5rem); left: 1rem; display: grid; justify-items: center; pointer-events: none; opacity: 0; transition: opacity 0.2s; }
 .geo-toast.is-visible { opacity: 1; }
 .geo-toast span { max-width: 40rem; padding: 0.7rem 1.2rem; border-radius: 13px; color: #ffffff; background: var(--sea-deep); box-shadow: 0 6px 24px rgb(0 0 0 / 0.3); font-weight: 600; }
 
 dialog { width: min(760px, calc(100vw - 1.5rem)); max-height: calc(100dvh - 1.5rem); padding: 1.2rem; border: 0; border-radius: 18px; color: var(--ink); background: var(--panel); }
+dialog .chip { flex: none; }
 dialog::backdrop { background: rgb(8 34 44 / 0.62); }
 
 #kn-rest { position: fixed; z-index: 50; inset: 0; display: grid; place-content: center; justify-items: center; gap: 0.8rem; padding: 1.5rem; color: #ffffff; background: #103543; text-align: center; }
@@ -201,8 +205,9 @@ dialog::backdrop { background: rgb(8 34 44 / 0.62); }
 @media (max-width: 720px) {
   .kn-link span, .kn-time span { display: none; }
   .kn-link { padding: 0; }
-  .kn-title { font-size: 1rem; }
-  .pano-compass { width: 64px; }
+  .kn-title { font-size: 0.86rem; }
+  .kn-bar { padding-inline: 0.5rem; }
+  .pano-compass { right: 0.5rem; width: 78px; }
   .pano-compass svg { width: 58px; height: 58px; }
 }
 @media (prefers-reduced-motion: reduce) {

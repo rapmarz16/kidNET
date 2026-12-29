@@ -199,6 +199,9 @@ export async function startFrame({ slug, wing, title, onWindDown = null, onRest 
       clearTimeout(toastTimer);
       toastTimer = setTimeout(() => toastBox.classList.remove('is-visible'), 4500);
     },
+    hideToast() {
+      toastBox.classList.remove('is-visible');
+    },
   };
 
   const showRest = (status) => {
@@ -276,6 +279,7 @@ export async function startFrame({ slug, wing, title, onWindDown = null, onRest 
 export function lookUp(term, frame, label = 'Read more in the library') {
   return el('a', {
     class: 'chip geo-lookup',
+    'aria-label': label,
     href: `/kiwix/search?pattern=${encodeURIComponent(term)}`,
     onclick: (event) => {
       if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey) return;

@@ -29,9 +29,10 @@ export function blocks(ink, along, up, row, wide, dark = 0.3) {
 
 /** Flat paving with joints. */
 export function paving(ink, x, y, size, dark = 0.22) {
-  const row = Math.floor(y / size);
-  const u = x / size + (row % 2) * 0.5;
-  const v = y / size;
+  // The visitor stands in the middle of a stone. On a joint, its line would run right through the view.
+  const v = y / size + 0.5;
+  const row = Math.floor(v);
+  const u = x / size + 0.5 + (row % 2) * 0.5;
   ink.light(0.9 + noise(Math.floor(u) * 4.7 + 3, row * 5.9) * 0.2);
   if (u - Math.floor(u) < 0.05 || v - row < 0.05) ink.light(1 - dark);
 }

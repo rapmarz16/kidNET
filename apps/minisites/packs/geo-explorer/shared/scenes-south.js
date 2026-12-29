@@ -1,6 +1,6 @@
 /** Oceania and Antarctica. */
 import { forest, grass, peak, snow, soil } from './ground.js';
-import { fbm, mixColor, noise, polar, ridged, smooth } from './paint-kit.js';
+import { fbm, mixColor, noise, polar, ridged, ringNoise, smooth, turnTo } from './paint-kit.js';
 import { mist } from './scenes-africa.js';
 import {
   acacia, area, bird, block, broadleaf, fern, ferry, fish, flower, kangaroo, leaves, line, manta, oval, palm, penguin,
@@ -28,9 +28,9 @@ const sydney = () => ({
       // You stand on a grassy point. The bay wraps round it from the west to the northeast.
       const bearing = (Math.atan2(x, y) * DEGREES + 360) % 360;
       const wet = smooth(208, 222, bearing + 360 * (bearing < 100 ? 1 : 0)) * smooth(444, 424, bearing + 360 * (bearing < 100 ? 1 : 0));
-      const shore = 17 + (noise(bearing * 0.08, 4) - 0.5) * 9;
+      const shore = 20 + (ringNoise(bearing, 0.05, 4) - 0.5) * 7;
       let z = (noise(x * 0.12, y * 0.12) - 0.5) * 0.4 - wet * smooth(shore - 7, shore + 4, d) * 7 + (1 - wet) * smooth(20, 300, d) * 9;
-      const far = d + (noise(bearing * 0.07, 11) - 0.5) * 500;
+      const far = d + (ringNoise(bearing, 0.07, 11) - 0.5) * 500;
       if (wet > 0) z = Math.max(z, -8 + smooth(1500, 1750, far) * (22 + fbm(x * 0.003, y * 0.003, 3) * 34) * wet);
       if (bearing > 205 && bearing < 268) z = Math.max(z, -8 + smooth(430, 480, d) * 16);
       return z;
@@ -114,7 +114,7 @@ const sydney = () => ({
     });
     for (const [bearing, distance, w, trim, flip] of [[306, 190, 34, '#2f6b4a', false], [345, 420, 36, '#2f6b4a', true], [12, 700, 40, '#1f4f8a', false]]) brush.sprite(bearing, distance, ferry(w, '#f0dfa8', trim), { z: -2.2, reach: 40, flip });
     for (const [bearing, distance, sail] of [[336, 260, '#ffffff'], [352, 330, '#f0c24a'], [24, 300, '#ffffff'], [40, 480, '#e8663c'], [302, 420, '#ffffff'], [58, 380, '#ffffff']]) brush.sprite(bearing, distance, sailboat(14, sail), { z: -2.2, reach: 10, mirror: 0.35 });
-    for (const [bearing, distance, h] of [[86, 18, 14], [104, 26, 17], [128, 22, 15], [150, 30, 18], [172, 24, 15], [192, 34, 18], [210, 28, 15], [68, 22, 13]]) brush.sprite(bearing, distance, gumTree(h), { reach: 9, shade: 3 });
+    for (const [bearing, distance, h] of [[86, 18, 14], [104, 26, 17], [128, 22, 15], [150, 30, 18], [172, 24, 15], [192, 34, 18], [210, 28, 15], [80, 25, 13]]) brush.sprite(bearing, distance, gumTree(h), { reach: 9, shade: 3 });
     brush.scatter(50, [44, 180], (bearing, distance) => brush.sprite(bearing, distance, brush.random() < 0.25 ? palm(brush.between(10, 15)) : broadleaf(brush.between(11, 17), brush.pick(['#4d8a45', '#3f7a40'])), { reach: 9, shade: 3 }), { from: 84, to: 206 });
     brush.sprite(274, 10, (g, t) => {
       block(g, -0.9, -0.48, 1.8, 0.09, t('#8a6a45', 0.9));
@@ -210,7 +210,7 @@ const milford = () => ({
       // The fjord runs away to the northwest between walls a mile high.
       const [ux, uy] = polar(312, 1);
       const [along, side] = [x * ux + y * uy, x * uy - y * ux];
-      const beach = 13 + (noise(bearing * 0.06, 2) - 0.5) * 7;
+      const beach = 13 + (ringNoise(bearing, 0.06, 2) - 0.5) * 7;
       const wide = 420 + along * 0.1 + (noise(along * 0.0016, side > 0 ? 4 : 9) - 0.5) * 420;
       const wet = along > -40 && Math.abs(side) < wide && d > beach;
       let z = d < 60 ? (noise(x * 0.4, y * 0.4) - 0.5) * 0.5 - smooth(beach - 5, beach + 6, d) * 4 * (along > -6 ? 1 : 0) + smooth(12, 60, -along) * 6 : wet ? -9 : 4;
@@ -280,7 +280,11 @@ const milford = () => ({
       area(g, 'M.15-.54Q.32-.5.27-.34Q.2-.42.14-.44Z', t('#3a3a3e', 0.5));
       oval(g, 0.08, -0.51, 0.02, 0.02, t('#1c1c20', 0.2));
     }, { reach: 0.6, shade: 0.2 });
-    brush.scatter(90, [4, 13], (bearing, distance) => brush.sprite(bearing, distance, brush.random() < 0.55 ? fern(brush.between(0.4, 0.9), '#4d8a45') : rock(brush.between(0.3, 1.1), '#7d827c'), { reach: 1.2, shade: 0.4 }), { from: 20, to: 250 });
+    brush.scatter(90, [4, 13], (bearing, distance) => {
+      const plant = brush.random() < 0.55 ? fern(brush.between(0.4, 0.9), '#4d8a45') : rock(brush.between(0.3, 1.1), '#7d827c');
+      // The kea stands in the open.
+      if (distance > 8 || Math.abs(turnTo(22, bearing)) > 9) brush.sprite(bearing, distance, plant, { reach: 1.2, shade: 0.4 });
+    }, { from: 20, to: 250 });
   },
 });
 
@@ -472,6 +476,8 @@ const reef = () => {
         const color = brush.pick(colors);
         const size = brush.between(0.8, 2.2);
         const kind = brush.random();
+        // Nothing grows in front of the clam or the anemone with its clownfish.
+        if ([172, 64].some((clear) => Math.abs(turnTo(clear, bearing)) < 13) && distance < 8.5) return;
         brush.sprite(bearing, distance, kind < 0.36 ? branching(size, color) : kind < 0.62 ? brain(size * 1.1, color) : kind < 0.82 ? fan(size * 1.1, color) : tubes(size * 0.9, color), { reach: 2.4, shade: size * 0.4 });
       });
       brush.sprite(64, 5.4, anemone, { reach: 1.4, shade: 0.8 });
@@ -508,7 +514,7 @@ const reef = () => {
         line(g, 'M.4-.14Q.8 .16 1.060-.02', t('#26303c', 0.9), 0.1);
         for (let i = 0; i < 12; i++) oval(g, 0.86 + Math.sin(i) * 0.12, -0.5 - i * 0.24, 0.04 + random() * 0.05, 0.04 + random() * 0.05, t('#e6fbff', 1.2, 0.7));
       }, { z: 5, reach: 4 });
-      brush.scatter(40, [5, 20], (bearing, distance) => brush.sprite(bearing, distance, (g, t, random) => {
+      brush.scatter(40, [5, 20], (bearing, distance) => (distance > 8.5 || Math.abs(turnTo(172, bearing)) > 13) && brush.sprite(bearing, distance, (g, t, random) => {
         for (let i = 0; i < 6; i++) line(g, `M${i * 0.09 - 0.25} 0q${0.14 * (i % 2 ? 1 : -1)}-.4 0-.8t0-${0.5 + random() * 0.5}`, t(i % 2 ? '#5fae5a' : '#3f8a52', 0.9), 0.06);
       }, { reach: 0.8 }));
     },
@@ -624,7 +630,7 @@ const rossIsland = () => {
         const inland = smooth(-60, 260, x + (noise(y * 0.006, 4) - 0.5) * 120);
         z = z * inland + inland * smooth(40, 900, x) * 40;
         z += 2150 * Math.exp(-((away / 3300) ** 1.12)) * smooth(200, 4000, d) + (ridged(x * 0.0009, y * 0.0009, 4) - 0.4) * 160 * smooth(900, 4000, d) * inland - smooth(330, 60, away) * 90;
-        if (x < 0) z += smooth(16_000, 24_000, d) * (500 + ridged(x * 0.00016, y * 0.00016, 5) * 2300);
+        if (x < 0) z += smooth(0, 8000, -x) * smooth(16_000, 24_000, d) * (500 + ridged(x * 0.00016, y * 0.00016, 5) * 2300);
         // Ridges where the sea ice has cracked and pushed up.
         if (x < -40 && d < 1500) z += smooth(0.9, 1, 1 - Math.abs(noise(x * 0.008, y * 0.008) * 2 - 1)) * 1.6;
         return z;

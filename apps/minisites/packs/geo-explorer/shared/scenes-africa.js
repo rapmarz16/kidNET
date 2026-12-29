@@ -7,18 +7,25 @@ import {
 
 /** A cloud of spray or steam. */
 export function mist(brush, bearing, distance, up, wide, high, strength = 0.5, color = '#ffffff') {
-  brush.sprite(bearing, distance, (g, t) => {
-    g.save();
-    g.translate(0, -up);
-    g.scale(wide, high);
-    const puff = g.createRadialGradient(0, 0, 0, 0, 0, 1);
-    puff.addColorStop(0, t(color, 1, strength));
-    puff.addColorStop(0.45, t(color, 1, strength * 0.55));
-    puff.addColorStop(1, t(color, 1, 0));
-    g.fillStyle = puff;
-    g.fillRect(-1, -1, 2, 2);
-    g.restore();
-  }, { reach: wide });
+  // One long, thin puff looks like a scratch in the sky, so long bands are made of several soft ones.
+  const count = wide / high > 9.5 ? 7 : 1;
+  brush.sprite(bearing, distance, (g, t, random) => {
+    for (let i = 0; i < count; i++) {
+      const along = count === 1 ? 0 : (i / (count - 1)) * 1.3 - 0.65 + (random() - 0.5) * 0.24;
+      const [w, h] = count === 1 ? [wide, high] : [wide * (0.26 + random() * 0.22), high * (2.3 - Math.abs(along) * 1.7) * (0.7 + random() * 0.5)];
+      const thick = count === 1 ? strength : strength * 0.55;
+      g.save();
+      g.translate(along * wide, -up + (count === 1 ? 0 : (random() - 0.5) * high * 1.5));
+      g.scale(w, h);
+      const puff = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      puff.addColorStop(0, t(color, 1, thick));
+      puff.addColorStop(0.45, t(color, 1, thick * 0.55));
+      puff.addColorStop(1, t(color, 1, 0));
+      g.fillStyle = puff;
+      g.fillRect(-1, -1, 2, 2);
+      g.restore();
+    }
+  }, { reach: count === 1 ? wide : wide * 1.2 });
 }
 
 /** A rainbow is always centered right opposite the sun. */
@@ -151,6 +158,7 @@ const serengeti = () => {
       brush.sprite(43, 56, giraffe(3), { reach: 3, shade: 1.2 });
       for (const [bearing, distance, h, isBaby] of [[336, 44, 3.2, false], [343, 47, 2.8, false], [329.5, 41, 1.4, true], [351, 52, 3, false]]) brush.sprite(bearing, distance, elephant(h, isBaby), { reach: 4, shade: h * 0.6 });
       brush.scatter(26, [70, 170], (bearing, distance) => brush.sprite(bearing, distance, zebra(1.4), { reach: 2, shade: 0.8, flip: brush.random() < 0.5 }), { from: 76, to: 108 });
+      for (const [bearing, distance, flip] of [[86, 25, false], [90.5, 28, true], [95, 24, false], [99, 31, true]]) brush.sprite(bearing, distance, zebra(1.4), { reach: 2, shade: 0.8, flip });
       brush.scatter(120, [130, 520], (bearing, distance) => brush.sprite(bearing, distance, grazer(1.35, 'wildebeest', '#5e5450'), { reach: 2, shade: 0.7, flip: brush.random() < 0.7 }), { from: 150, to: 236 });
       for (let i = 0; i < 9; i++) brush.sprite(109 + i * 2.1, 55 + (i % 3) * 4, flamingo(1.3), { reach: 1, z: -1.1, flip: i % 2 === 0, mirror: 0.35 });
       brush.scatter(330, [3.5, 40], (bearing, distance) => brush.sprite(bearing, distance, tuft(brush.between(0.4, 0.95), brush.pick(['#c2a04a', '#a88c3e', '#d9bd68'])), { reach: 1 }), { where: (x, y) => Math.hypot(x - pond[0], y - pond[1]) > 24 });
@@ -295,7 +303,7 @@ const tableMountain = () => {
         const shore = 11 + (noise(x * 0.05, 4) - 0.5) * 6 + Math.abs(x) * 0.05;
         // The sea starts south of the beach and ends at the city.
         let z = y > -shore ? (noise(x * 0.16, y * 0.16) - 0.3) * smooth(4, 26, y + 8) * 5 : (-y - shore) * -0.09;
-        if (y < 0 && d > 3300 && Math.abs(x - table[0]) < 5200) z = mix(-6, 14 + (d - 3500) * 0.05, smooth(3300, 3600, d + (noise(x * 0.002, 2) - 0.5) * 700));
+        if (y < 0 && d > 3300 && Math.abs(x - table[0]) < 5200) z = mix(-6, 14 + (d - 3500) * 0.05, smooth(3300, 3600, d + (noise(x * 0.002, 2) - 0.5) * 700) * smooth(0, -1500, y));
         const across = (x - table[0]) / 1750;
         const deep = (y - table[1]) / 900;
         const rough = (fbm(x * 0.0035, y * 0.0035, 5) - 0.5) * 0.3 + Math.sin(x * 0.012) * 0.035;

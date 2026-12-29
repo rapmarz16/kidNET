@@ -1,6 +1,6 @@
 /** What the map layers show: mountains, rivers, climates, seas and time zones, all worked out on the spot. */
 import { CLIMATES } from './locations.js';
-import { clamp, fbm, mixColor, noise, rgb, smooth } from './paint-kit.js';
+import { Pacer, clamp, fbm, mixColor, noise, rgb, smooth } from './paint-kit.js';
 
 const DEG = Math.PI / 180;
 
@@ -150,13 +150,33 @@ const canvasOf = (width, height) => {
   canvas.height = height;
   return canvas;
 };
-const saved = new Map();
-const once = (name, make) => {
-  if (!saved.has(name)) saved.set(name, make());
-  return saved.get(name);
-};
 
-function paintWorld(width, color) {
+/** Pictures of the whole world, made once: `{ canvas, readyAt, listeners }`. */
+const worlds = new Map();
+
+/**
+ * A picture takes up to a second to work out, so it is made in small steps between other work. Until it
+ * is there this returns `null`, and `onReady` is called once when there is something to draw.
+ */
+function world(name, width, prepare, onReady) {
+  let entry = worlds.get(name);
+  if (!entry) {
+    entry = { canvas: null, readyAt: 0, listeners: new Set() };
+    worlds.set(name, entry);
+    void paintWorld(width, prepare()).then((canvas) => {
+      Object.assign(entry, { canvas, readyAt: performance.now() });
+      for (const listen of entry.listeners) listen();
+      entry.listeners.clear();
+    });
+  }
+  if (entry.canvas) return entry;
+  if (onReady) entry.listeners.add(onReady);
+  return null;
+}
+
+async function paintWorld(width, color) {
+  const pacer = new Pacer();
+  await pacer.pause();
   const canvas = canvasOf(width, width / 2);
   const context = canvas.getContext('2d');
   const image = context.createImageData(width, width / 2);
@@ -170,13 +190,14 @@ function paintWorld(width, color) {
       image.data[at + 2] = b;
       image.data[at + 3] = 255;
     }
+    if (y % 4 === 3) await pacer.rest();
   }
   context.putImageData(image, 0, 0);
   return canvas;
 }
 
 /** Green forests, yellow deserts, brown mountains and white ice, lit from the northwest. */
-export const reliefLayer = () => once('relief', () => paintWorld(1080, (lon, lat) => {
+const relief = () => (lon, lat) => {
   const zone = climateAt(lon, lat);
   const rough = fbm(lon * 0.5 + 200, lat * 0.5 + 200, 3);
   let color = mixColor(GROUND[zone][0], GROUND[zone][1], smooth(0.3, 0.7, rough));
@@ -190,12 +211,14 @@ export const reliefLayer = () => once('relief', () => paintWorld(1080, (lon, lat
   const slope = up(lon + 0.35, lat - 0.35) - up(lon - 0.35, lat + 0.35);
   const light = clamp(1 - slope * 2.3 + (rough - 0.5) * 0.09, 0.62, 1.2);
   return color.map((part) => Math.min(255, part * light));
-}));
+};
+export const reliefLayer = (onReady) => world('relief', 1080, relief, onReady);
 
-export const climateLayer = () => once('climate', () => {
+const climates = () => {
   const colors = Object.fromEntries(Object.entries(CLIMATES).map(([key, [, , color]]) => [key, rgb(color)]));
-  return paintWorld(720, (lon, lat) => colors[climateAt(lon, lat)]);
-});
+  return (lon, lat) => colors[climateAt(lon, lat)];
+};
+export const climateLayer = (onReady) => world('climate', 1080, climates, onReady);
 
 /** Where the Sun is straight overhead at a moment, near enough for a map. */
 export function sunAt(now = new Date()) {
@@ -204,8 +227,15 @@ export function sunAt(now = new Date()) {
   return { lat: -23.44 * Math.cos(((day + 10) / 365.25) * Math.PI * 2), lon: (12 - hours) * 15 };
 }
 
-/** Darkness over the half of the world where it is night. */
+let night = null;
+/** Darkness over the half of the world where it is night. It is worked out again every minute. */
 export function nightLayer(now = new Date()) {
+  const minute = Math.floor(now.getTime() / 60_000);
+  if (night?.minute !== minute) night = { minute, canvas: paintNight(now) };
+  return night.canvas;
+}
+
+function paintNight(now) {
   const [width, height] = [180, 90];
   const canvas = canvasOf(width, height);
   const context = canvas.getContext('2d');

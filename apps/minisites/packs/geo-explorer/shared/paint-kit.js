@@ -92,6 +92,15 @@ export function noise(x, y) {
   return top + (bottom - top) * ty;
 }
 
+/**
+ * Noise by compass bearing, for shores and cliffs that go all the way round. It joins up at north, where
+ * plain noise of a bearing would jump. `detail` is how many bumps there are in one degree.
+ */
+export function ringNoise(bearing, detail, seed = 0) {
+  const reach = (detail * 180) / Math.PI;
+  return noise(seed * 7.3 + 40 + Math.sin(bearing * RAD) * reach, seed * 3.1 + 40 + Math.cos(bearing * RAD) * reach);
+}
+
 /** Hills with smaller hills on them. */
 export function fbm(x, y, octaves = 4) {
   let sum = 0;
@@ -126,4 +135,40 @@ export function ridged(x, y, octaves = 5) {
     x = next;
   }
   return sum / total;
+}
+
+// --- Taking turns with the page -----------------------------------------------------------------
+
+/** Painting lets the page breathe after this long, so buttons and spinners keep moving. */
+const SLICE_MS = 20;
+
+/** Unlike a timer, a message is not held back while the page is in the background. */
+let bell = null;
+const sleepers = [];
+const breathe = () => new Promise((resolve) => {
+  if (!bell) {
+    bell = new MessageChannel();
+    bell.port1.onmessage = () => sleepers.shift()?.();
+  }
+  sleepers.push(resolve);
+  bell.port2.postMessage(0);
+});
+
+export class Pacer {
+  constructor(signal = null) {
+    this.signal = signal;
+    this.since = performance.now();
+  }
+
+  /** Lets the page breathe when it is time to. */
+  async rest() {
+    if (performance.now() - this.since >= SLICE_MS) await this.pause();
+  }
+
+  /** Lets the page breathe right away, before one big step that cannot be cut up. */
+  async pause() {
+    await breathe();
+    this.signal?.throwIfAborted();
+    this.since = performance.now();
+  }
 }

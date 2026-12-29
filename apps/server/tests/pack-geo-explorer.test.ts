@@ -174,6 +174,45 @@ describe('geo-explorer data & math invariants', () => {
     expect(continents).toEqual(new Set(CONTINENTS));
   });
 
+  it('opens every scene level enough to see the horizon, with every hotspot in reach of the view', async () => {
+    const { LOCATIONS } = await load('shared/locations.js');
+    const { projectDirection } = await load('shared/pano3d.js');
+    for (const place of LOCATIONS) {
+      const tilt = place.tilt ?? 2;
+      expect(Math.abs(tilt), place.id).toBeLessThanOrEqual(20);
+      expect(place.heading, place.id).toBeGreaterThanOrEqual(0);
+      expect(place.heading, place.id).toBeLessThan(360);
+      for (const spot of place.hotspots) {
+        expect(Math.abs(spot.pitch), `${place.id}: ${spot.title}`).toBeLessThan(80);
+        const straight = projectDirection(spot.yaw, spot.pitch, { yaw: spot.yaw, pitch: spot.pitch, fov: 85 }, 1280, 740);
+        expect(straight.x).toBeCloseTo(640, 6);
+        expect(straight.y).toBeCloseTo(370, 6);
+        // The same bearing written past the south edge of the picture lands on the same pixel.
+        const wrapped = projectDirection(spot.yaw + 360, spot.pitch, { yaw: spot.yaw - 10, pitch: 0, fov: 85 }, 1280, 740);
+        const plain = projectDirection(spot.yaw, spot.pitch, { yaw: spot.yaw - 10, pitch: 0, fov: 85 }, 1280, 740);
+        expect(wrapped.x).toBeCloseTo(plain.x, 6);
+      }
+    }
+  });
+
+  it('has no seams: noise joins up at north, and no coastline runs across the whole map', async () => {
+    const { ringNoise } = await load('shared/paint-kit.js');
+    for (const detail of [0.05, 0.4, 2]) {
+      expect(ringNoise(0, detail, 3)).toBeCloseTo(ringNoise(360, detail, 3), 9);
+      expect(Math.abs(ringNoise(359.99, detail, 3) - ringNoise(0.01, detail, 3))).toBeLessThan(0.05);
+    }
+    const { COASTLINES } = await load('shared/coastlines.js');
+    expect(COASTLINES.length).toBeGreaterThan(700);
+    for (const [index, ring] of COASTLINES.entries()) {
+      for (let i = 0; i < ring.length; i += 2) {
+        const [lon, lat] = [ring[i], ring[i + 1]];
+        const [nextLon, nextLat] = [ring[(i + 2) % ring.length], ring[(i + 3) % ring.length]];
+        // Only Antarctica goes all the way round, and its long side lies at the pole.
+        if (Math.abs(nextLon - lon) > 60) expect(Math.min(lat, nextLat), `ring ${index}`).toBe(-90);
+      }
+    }
+  });
+
   it('computes accurate Haversine distances, scoring, hint multipliers and deterministic seeds', async () => {
     const {
       haversineKm,
