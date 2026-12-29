@@ -365,7 +365,9 @@ const moraineLake = () => {
         const [along, across] = [-x * 0.5 - y * 0.866, Math.abs(-x * 0.866 + y * 0.5)];
         const bank = 130 + along * 0.17 + (noise(along * 0.01, across > 0 ? 3 : 8) - 0.5) * 60;
         const lake = along > -20 && along < 1750 && across < bank * Math.sqrt(smooth(-30, 170, along));
-        let z = lake ? -8 - Math.min(bank - across, 60) * 0.12 : -6 + Math.max(0, (along > -20 ? across - bank * Math.sqrt(smooth(-30, 170, along)) : Math.hypot(x, y) - 40)) * (0.16 + 0.3 * smooth(-60, 260, along));
+        const ashore = across - bank * Math.sqrt(smooth(-30, 170, along));
+        const inland = d - 40;
+        let z = lake ? -8 - Math.min(bank - across, 60) * 0.12 : -6 + Math.max(0, inland + (ashore - inland) * smooth(-260, 0, along)) * (0.16 + 0.3 * smooth(-60, 260, along));
         z = Math.min(z, 220 + smooth(600, 2500, d) * 100);
         if (d < 60) z = Math.max(pile, lake ? -20 : z);
         let high = 0;
@@ -415,14 +417,22 @@ const moraineLake = () => {
         }, { reach: 4, z: -7 });
       }, { from: 170, to: 250 });
       for (const [bearing, coat] of [[238, '#d4574a'], [244, '#3f8fb0']]) brush.sprite(bearing, 7.5, person(coat, { pack: '#4d5a6b', hat: '#e8b23f' }), { reach: 1, shade: 0.35 });
-      brush.sprite(176, 4.4, (g, t) => {
-        // A golden-mantled ground squirrel.
+      const [lookX, lookY] = polar(176, 9.5);
+      const perch = brush.landHeight(lookX, lookY) - 0.3;
+      brush.sprite(176, 9.6, rock(3.6, '#a8a096'), { reach: 3, shade: 1.6, z: perch });
+      brush.sprite(176.6, 9.4, (g, t) => {
+        // A golden-mantled ground squirrel, on top of a boulder.
+        g.scale(2.1, 2.1);
         area(g, 'M-.18 0Q-.2-.16-.06-.2Q.02-.26.06-.36Q.1-.42.18-.36L.2-.3Q.14-.26.12-.18L.1 0Z', t('#c98a4c', 0.9));
         line(g, 'M-.12-.16Q-.02-.2.06-.28', t('#f3ead6', 1), 0.022);
         line(g, 'M-.16-.03Q-.36-.04-.34-.24', t('#8a6a45', 0.8), 0.07);
         oval(g, 0.14, -0.34, 0.013, 0.015, t('#1c1510', 0.2));
-      }, { reach: 0.5, shade: 0.14 });
-      brush.scatter(60, [3.6, 18], (bearing, distance) => brush.sprite(bearing, distance, rock(brush.between(0.5, 1.9), brush.pick(['#a39a90', '#8a837c', '#b5aca0'])), { reach: 1.4, shade: 0.7 }));
+      }, { reach: 1.4, z: perch + 1.86 });
+      brush.scatter(60, [3.6, 18], (bearing, distance) => {
+        const stone = rock(brush.between(0.5, 1.9), brush.pick(['#a39a90', '#8a837c', '#b5aca0']));
+        // Nothing stands between you and the squirrel.
+        if (distance > 11 || Math.abs(turnTo(176, bearing)) > 14) brush.sprite(bearing, distance, stone, { reach: 1.4, shade: 0.7 });
+      });
       brush.sprite(300, 60, condor(2.2), { z: 34, reach: 2 });
     },
   };
@@ -640,7 +650,8 @@ const rio = () => {
         if (-y > shore || bay < 0 || east > 0) z = Math.max(-22, 10 - Math.max(-y - shore, -bay, east) * 0.22);
         const cone = (at, radius, height, shape) => peak(x, y, at, radius, height, shape) * (1 + (noise(x * 0.01, y * 0.01) - 0.5) * 0.12);
         z = Math.max(z, cone(loaf, 330, 470, 0.42) - 20, cone(urca, 360, 250, 0.5) - 20, cone(polar(178, 2500), 420, 420, 0.7) - 20, cone(polar(192, 3300), 700, 640, 0.75) - 20, cone(polar(140, 1500), 300, 190, 0.8) - 20, cone(polar(60, 1900), 340, 180, 0.8) - 20);
-        if (x > 6000 || (y > 1400 && d > 3000)) z = Math.max(z, smooth(3000, 7000, d) * (120 + ridged(x * 0.0004, y * 0.0004, 4) * 620));
+        const inland = Math.max(smooth(6000, 7500, x), smooth(1400, 2800, y) * smooth(2800, 4200, d));
+        if (inland > 0) z = Math.max(z, inland * smooth(3000, 7000, d) * (120 + ridged(x * 0.0004, y * 0.0004, 4) * 620));
         if (x < -300) z += smooth(300, 1500, -x) * (180 + ridged(x * 0.0009, y * 0.0009, 4) * 420);
         return z;
       },
@@ -916,8 +927,9 @@ const torresDelPaine = () => {
         const shore = 48 + (noise(x * 0.02, 5) - 0.5) * 34;
         let z = (fbm(x * 0.02, y * 0.02, 3) - 0.5) * 5 * smooth(6, 50, d) - smooth(20, shore + 12, y) * 7;
         if (y > shore) z = Math.min(z, -5 - (y - shore) * 0.12);
-        if (y > 600) z = Math.max(z, -12 + smooth(1100, 1800, y + Math.abs(x) * 0.3 + (noise(x * 0.003, y * 0.003) - 0.5) * 500) * (40 + fbm(x * 0.002, y * 0.002, 4) * 120) + smooth(2200, 4600, d) * (260 + ridged(x * 0.0007, y * 0.0007, 5) * 520));
-        if (y < 0) z += smooth(60, 700, -y) * (24 + fbm(x * 0.004, y * 0.004, 3) * 60) + range(x, y, { near: 1500, full: 5200, height: 820, size: 2300 });
+        // Both sides fade out towards the east and the west, so that they meet without a cut.
+        if (y > 600) z = Math.max(z, -12 + smooth(600, 1500, y) * (smooth(1100, 1800, y + Math.abs(x) * 0.3 + (noise(x * 0.003, y * 0.003) - 0.5) * 500) * (40 + fbm(x * 0.002, y * 0.002, 4) * 120) + smooth(2200, 4600, d) * (260 + ridged(x * 0.0007, y * 0.0007, 5) * 520)));
+        if (y < 0) z += smooth(60, 700, -y) * (24 + fbm(x * 0.004, y * 0.004, 3) * 60) + range(x, y, { near: 1500, full: 5200, height: 820, size: 2300 }) * smooth(0, 1300, -y);
         for (const [[px, py], radius, height, shape] of towers) {
           const away = Math.hypot(x - px, y - py) / radius;
           if (away < 1) z = Math.max(z, height * (1 - away) ** shape * (0.9 + ridged(x * 0.0032, y * 0.0032, 4) * 0.24));

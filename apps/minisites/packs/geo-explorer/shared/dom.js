@@ -53,6 +53,13 @@ export const icon = (name) => drawing(ICONS[name]);
 export const button = (text, onclick, { icon: name, ...props } = {}) =>
   el('button', { type: 'button', class: 'chip', onclick, ...props }, name && icon(name), text && el('span', {}, text));
 
+/** A button with a long name, and a short one that takes over when there is little room. */
+export const shortButton = (text, short, onclick, props) => {
+  const made = button('', onclick, { 'aria-label': text, ...props });
+  made.append(el('span', { class: 'is-long' }, text), el('span', { class: 'is-short' }, short));
+  return made;
+};
+
 export class ApiFailure extends Error {
   constructor(status, code, message) {
     super(message);

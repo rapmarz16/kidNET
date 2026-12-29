@@ -345,12 +345,15 @@ const santorini = () => ({
         paving(ink, s.x + noise(s.x * 0.7, s.y * 0.7), s.y + noise(s.y * 0.7, s.x * 0.7), 0.9, -0.12);
         return;
       }
-      if (s.x > 0 && s.d < 700) {
-        soil(ink, s, ['#cdb698', '#b79c7e', '#8f9468'], 0.09);
-        return;
-      }
+      // Dry earth on top of the rim gives way to bands of red and black rock down the cliff.
+      const earth = s.d < 700 ? Math.max(smooth(-7, -0.5, s.z), smooth(-4, 6, s.x)) : 0;
       ink.set('#8d5a4c').mix('#5b4346', smooth(0.4, 0.65, noise(s.z * 0.09 + noise(s.x * 0.02, s.y * 0.02) * 2, 3))).mix('#cfae92', smooth(0.6, 0.8, noise(s.z * 0.16, 8)) * 0.8);
       ink.light(0.85 + noise(s.x * 0.1 + s.y * 0.1, s.z * 0.1) * 0.3);
+      if (earth > 0) {
+        const { r, g, b } = ink;
+        soil(ink, s, ['#cdb698', '#b79c7e', '#8f9468'], 0.09);
+        ink.mix([r, g, b], 1 - earth);
+      }
     },
   },
   water: { deep: '#27557f', shallow: '#4c8f9c', ripple: 0.8, foam: 0.6 },
@@ -407,6 +410,8 @@ const santorini = () => ({
         for (let i = 0; i < 20; i++) oval(g, (random() - 0.5) * 0.8, -0.44 - random() * 0.5, 0.055, 0.05, t('#e0457c', 1));
       }, { z: 0.85, reach: 0.8 });
     }
+    // A square post closes the wall at each end.
+    for (const bearing of [184, 0]) brush.box(...polar(bearing, 6.65), 0.62, 0.62, 0, 1.12, '#fbf6ee', { turn: bearing + 180, top: '#fffdf8', order: 6.3 });
     brush.sprite(292, 5.4, (g, t) => {
       // A cat enjoys the sunset.
       area(g, 'M-.18 0Q-.24-.3-.06-.36Q-.1-.5-.08-.58L-.03-.53H.04L.1-.58Q.12-.44.07-.36Q.22-.26.18 0Z', t('#e2934a', 0.8));
@@ -523,7 +528,8 @@ const auroraSky = (ink, { yaw, pitch, up }) => {
   const cell = 0.75;
   const [cx, cy] = [Math.floor((yaw * Math.cos(pitch * 0.01745)) / cell), Math.floor(pitch / cell)];
   const luck = noise(cx * 7.13 + 0.5, cy * 5.77 + 0.5);
-  if (luck > 0.8 && pitch > 2) {
+  // No star is cut in half where the picture's edges meet in the south.
+  if (luck > 0.8 && pitch > 2 && (180 - Math.abs(yaw)) * Math.cos(pitch * 0.01745) > cell) {
     const [ox, oy] = [(yaw * Math.cos(pitch * 0.01745)) / cell - cx - 0.5, pitch / cell - cy - 0.5];
     ink.mix('#ffffff', smooth(0.42, 0.05, Math.hypot(ox, oy) * (1.7 - luck * 0.9)) * (luck - 0.74) * 3.6);
   }
@@ -552,8 +558,9 @@ const iceland = () => ({
       const front = 58 + (noise(x * 0.05, 4) - 0.5) * 22 + Math.abs(x - 10) * 0.28;
       const stream = smooth(8.5, 4.5, Math.abs(x - 10 + Math.sin(y * 0.05) * 5 + smooth(20, -40, y) * 8));
       let z = (noise(x * 0.25, y * 0.25) - 0.5) * 0.3 + smooth(20, 90, Math.abs(x)) * 3 - stream * 1.8;
-      if (y > 0) z = Math.max(z, smooth(front, front + 9, y) * smooth(900, 520, Math.abs(x)) * (62 + noise(x * 0.03, y * 0.03) * 14 + (y - front) * 0.1));
-      if (y < 0) z += range(x, y, { near: 1800, full: 4800, height: 900, size: 2600, sharp: 1.3 });
+      // Only the cliff itself is lifted. In front of it the stream keeps its bed.
+      if (y > front) z = Math.max(z, smooth(front, front + 9, y) * smooth(900, 520, Math.abs(x)) * (62 + noise(x * 0.03, y * 0.03) * 14 + (y - front) * 0.1));
+      if (y < 0) z += range(x, y, { near: 1800, full: 4800, height: 900, size: 2600, sharp: 1.3 }) * smooth(0, 1500, -y);
       return z + smooth(900, 2600, y) * 420;
     },
     color(ink, s) {
@@ -574,7 +581,7 @@ const iceland = () => ({
       if (s.d > 1200) snow(ink, s, 260, 520, '#dfeaf6');
     },
   },
-  water: { deep: '#14283a', shallow: '#2c4a58', ripple: 0.7, foam: 0.6 },
+  water: { deep: '#14283a', shallow: '#2c4a58', ripple: 0.7, foam: 0.25 },
   landmarks(brush) {
     for (const [x, up, wide, high] of [[10, 5, 26, 9], [4, 10, 20, 13], [18, 13, 22, 15], [10, 2, 34, 5]]) mist(brush, (Math.atan2(x, 58) * 180) / Math.PI, 56, up, wide, high, 0.34, '#dcebf6');
     // Turf houses with warm windows.

@@ -132,10 +132,10 @@ const mountFuji = () => {
         const away = Math.hypot(x - fuji[0], y - fuji[1]);
         const shore = 9 + (noise(x * 0.04, 6) - 0.5) * 7 + Math.max(0, Math.abs(x) - 30) * 0.12 + smooth(26, 42, x) * smooth(100, 78, x) * 38;
         let z = y > -shore ? smooth(0, 6, y + shore) * 1.1 - 0.9 + (noise(x * 0.12, y * 0.12) - 0.5) * 0.4 : -1 - (-y - shore) * 0.1;
-        if (y < 0) z = Math.max(z, -6 + smooth(1500, 2300, d + (noise(x * 0.004, y * 0.004) - 0.5) * 700) * 14 + smooth(2100, 4200, d) * (30 + ridged(x * 0.0011, y * 0.0011, 4) * 330));
+        if (y < 0) z = Math.max(z, -6 + smooth(0, 900, -y) * (smooth(1500, 2300, d + (noise(x * 0.004, y * 0.004) - 0.5) * 700) * 14 + smooth(2100, 4200, d) * (30 + ridged(x * 0.0011, y * 0.0011, 4) * 330)));
         if (away < 6900) z = Math.max(z, 3200 * (Math.exp(-away / 2500) - 0.0633) - 5 - smooth(260, 60, away) * 130 + (ridged(Math.atan2(x - fuji[0], y - fuji[1]) * 9, away * 0.0003, 3) - 0.4) * 80 * smooth(6000, 1200, away) * smooth(0, 700, away));
         z += peak(x, y, hillock, 30, 6, 0.8);
-        if (y > 0) z += smooth(24, 160, y + x * 0.2) * 26 * (0.6 + fbm(x * 0.01, y * 0.01, 3)) + range(x, y, { near: 700, full: 2600, height: 620, size: 1500 });
+        if (y > 0) z += smooth(24, 160, y + x * 0.2) * 26 * (0.6 + fbm(x * 0.01, y * 0.01, 3)) + range(x, y, { near: 700, full: 2600, height: 620, size: 1500 }) * smooth(0, 900, y);
         return z;
       },
       color(ink, s) {
@@ -180,7 +180,7 @@ const mountFuji = () => {
         area(g, `M${-h * 0.05} 0Q${-h * 0.03} ${-h * 0.3} ${-h * 0.2} ${-h * 0.6}L${h * 0.2} ${-h * 0.6}Q${h * 0.03} ${-h * 0.3} ${h * 0.05} 0Z`, t('#5a4038', 0.45));
         for (const [x, y, w] of [[-0.26, 0.55, 0.24], [0.27, 0.56, 0.24], [0, 0.72, 0.32], [-0.12, 0.6, 0.22], [0.14, 0.62, 0.22]]) leaves(g, t, random, h * x, -h * y, h * w, h * w * 0.72, '#f4b9cd', { count: 60, dab: 0.2, from: 0.45, to: 1.2 });
       };
-      for (const [bearing, distance, h] of [[262, 15, 6], [284, 22, 7], [308, 19, 6.5], [92, 24, 7], [136, 27, 6], [330, 34, 7], [350, 26, 6.5], [12, 38, 7], [40, 30, 7], [66, 26, 6.5]]) brush.sprite(bearing, distance, cherry(h), { reach: 6, shade: h * 0.35 });
+      for (const [bearing, distance, h] of [[262, 15, 6], [284, 22, 7], [308, 19, 6.5], [92, 24, 7], [125, 47, 9], [330, 34, 7], [350, 26, 6.5], [12, 38, 7], [40, 30, 7], [66, 26, 6.5]]) brush.sprite(bearing, distance, cherry(h), { reach: 6, shade: h * 0.35 });
       blossomBranch(brush, 238, 32, 1.7, '#f6bfd2');
       blossomBranch(brush, 150, 36, 1.6, '#f9cfdd', true);
       brush.sprite(176, 210, (g, t) => {
@@ -423,6 +423,8 @@ const petra = () => {
       color(ink, s) {
         if (s.z > 0.5) {
           strata(ink, s.bearing * 0.6, s.z);
+          // The gorge itself is so narrow that hardly any sunlight gets in.
+          ink.light(1 - 0.72 * smooth(5.5, 3, Math.abs(s.bearing - 76.5)) * smooth(36, 44, s.d) * smooth(75, 45, s.z));
           return;
         }
         soil(ink, s, ['#d9a57c', '#c98f66', '#eac49d'], 0.15);

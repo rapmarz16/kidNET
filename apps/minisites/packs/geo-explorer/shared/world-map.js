@@ -16,6 +16,9 @@ export const MAX_ZOOM = 10;
 const SQUEEZE = 0.8;
 const TOP = 84;
 const BOTTOM = -86;
+const FADE_MS = 350;
+/** Russia ends a little east of the 180° line. */
+const EAST_END = 191;
 const clamp = (value, low, high) => Math.min(high, Math.max(low, value));
 const prefersCalm = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -24,12 +27,16 @@ const PALETTE = {
 };
 
 let shapes = null;
-/** The coastlines as paths in degrees, with y pointing down. Small islands only matter up close. */
+/**
+ * The coastlines as paths in degrees, with y pointing down: `fill` for the land and `shore` for its edge.
+ * Small islands only matter up close.
+ */
 function landShapes() {
   if (shapes) return shapes;
-  const [all, large] = [new Path2D(), new Path2D()];
+  const make = () => ({ fill: new Path2D(), shore: new Path2D() });
+  const [all, large] = [make(), make()];
   for (const ring of COASTLINES) {
-    let [west, east, south, north] = [180, -180, 90, -90];
+    let [west, east, south, north] = [360, -360, 90, -90];
     for (let i = 0; i < ring.length; i += 2) {
       west = Math.min(west, ring[i]);
       east = Math.max(east, ring[i]);
@@ -37,16 +44,22 @@ function landShapes() {
       north = Math.max(north, ring[i + 1]);
     }
     const size = Math.max(east - west, north - south);
-    const trace = (path, gap) => {
+    const trace = ({ fill, shore }, gap) => {
       let [lastX, lastY] = [NaN, NaN];
+      let isInland = false;
       for (let i = 0; i < ring.length; i += 2) {
         const [x, y] = [ring[i], -ring[i + 1]];
-        if (i > 0 && i < ring.length - 2 && Math.abs(x - lastX) + Math.abs(y - lastY) < gap) continue;
-        if (i === 0) path.moveTo(x, y);
-        else path.lineTo(x, y);
+        if (i > 0 && i < ring.length - 2 && y < 84 && Math.abs(x - lastX) + Math.abs(y - lastY) < gap) continue;
+        if (i === 0) fill.moveTo(x, y);
+        else fill.lineTo(x, y);
+        // Antarctica has no shore at the pole.
+        isInland = y > 89 || (y > 84 && Math.abs(x) === 180);
+        if (i === 0 || isInland) shore.moveTo(x, y);
+        else shore.lineTo(x, y);
         [lastX, lastY] = [x, y];
       }
-      path.closePath();
+      fill.closePath();
+      if (!isInland) shore.lineTo(ring[0], -ring[1]);
     };
     trace(all, 0);
     if (size > 0.9) trace(large, 0.4);
@@ -81,6 +94,7 @@ export class WorldMap {
     this.arcs = [];
     this.pointers = new Map();
     this.keys = new Set();
+    this.redraw = () => this.#wake();
     this.canvas = element('canvas', 'geomap-canvas');
     this.canvas.tabIndex = 0;
     this.canvas.setAttribute('role', 'application');
@@ -123,8 +137,15 @@ export class WorldMap {
     this.center.lat = half * 2 >= TOP - BOTTOM ? (TOP + BOTTOM) / 2 : clamp(this.center.lat, BOTTOM + half, TOP - half);
   }
 
-  setView({ lon = this.center.lon, lat = this.center.lat, zoom = this.zoom }, { isInstant = prefersCalm() } = {}) {
-    this.glide?.done();
+  /** Gives up a glide, but never leaves anybody waiting for its end. */
+  #stopGlide() {
+    const { glide } = this;
+    this.glide = null;
+    glide?.done();
+  }
+
+  setView({ lon = this.center.lon, lat = this.center.lat, zoom = this.zoom }, { isInstant = prefersCalm(), time = 700 } = {}) {
+    this.#stopGlide();
     this.speed = null;
     if (isInstant || !this.width) {
       this.center = { lon, lat };
@@ -135,8 +156,9 @@ export class WorldMap {
     }
     return new Promise((resolve) => {
       this.glide = {
+        goal: { lon, lat, zoom },
         from: { ...this.center, zoom: this.zoom }, turn: wrapLon(lon - this.center.lon), lat, zoom: clamp(zoom, MIN_ZOOM, MAX_ZOOM),
-        start: performance.now(), time: 700, done: resolve,
+        start: performance.now(), time, done: resolve,
       };
       this.#wake();
     });
@@ -161,8 +183,14 @@ export class WorldMap {
     return this.setView({ lon: (west + east) / 2, lat: (south + north) / 2, zoom }, options);
   }
 
+  /** One press of a zoom button. Quick presses add up. */
+  stepZoom(factor) {
+    const { lon = this.center.lon, lat = this.center.lat, zoom = this.zoom } = this.glide?.goal ?? {};
+    return this.setView({ lon, lat, zoom: clamp(zoom * factor, MIN_ZOOM, MAX_ZOOM) }, { time: 260 });
+  }
+
   zoomBy(factor, x = this.width / 2, y = this.height / 2) {
-    this.glide = null;
+    this.#stopGlide();
     const before = this.toPlace(x, y);
     this.zoom = clamp(this.zoom * factor, MIN_ZOOM, MAX_ZOOM);
     // The spot under the fingers stays under the fingers.
@@ -233,7 +261,9 @@ export class WorldMap {
     const km = haversineKm(guess, target);
     this.setArcs([]);
     this.setMarks([{ ...guess, kind: 'guess' }, { ...target, kind: 'target', isHidden: true }]);
-    await this.fit([guess, target], { room: 1.7 });
+    // The shortest way often swings far north or south of both places. All of it should be in view.
+    const way = greatCircle(guess, target).map(([lon, lat]) => ({ lon, lat }));
+    await this.fit(way, { room: 1.35 });
     onStart?.();
     this.setArcs([{ from: guess, to: target }]);
     const [arc] = this.arcs;
@@ -290,8 +320,7 @@ export class WorldMap {
       container.setPointerCapture(event.pointerId);
       pointers.set(event.pointerId, [...spot, event.timeStamp]);
       start = pointers.size === 1 ? { spot, time: event.timeStamp } : null;
-      this.glide?.done();
-      this.glide = null;
+      this.#stopGlide();
       this.speed = null;
       this.cross.classList.remove('is-on');
       if (event.target === this.canvas) this.canvas.focus({ preventScroll: true });
@@ -416,7 +445,7 @@ export class WorldMap {
     }
     this.#draw();
     this.#placePins();
-    if (isMoving) this.#wake();
+    if (isMoving || this.isFading) this.#wake();
     else this.lastStep = undefined;
   }
 
@@ -443,8 +472,11 @@ export class WorldMap {
 
     // One copy of the world for each turn round the globe that is in view.
     const copies = [];
-    for (let turn = -2; turn <= 2; turn++) if (toX(turn * 360 + 180) > 0 && toX(turn * 360 - 180) < width) copies.push(turn * 360);
-    const picture = layers.climate ? climateLayer() : layers.physical ? reliefLayer() : null;
+    for (let turn = -2; turn <= 2; turn++) if (toX(turn * 360 + EAST_END) > 0 && toX(turn * 360 - 180) < width) copies.push(turn * 360);
+    const picture = layers.climate ? climateLayer(this.redraw) : layers.physical ? reliefLayer(this.redraw) : null;
+    // A picture that has only just been made fades in.
+    const shown = !picture ? 0 : prefersCalm() ? 1 : clamp((performance.now() - picture.readyAt) / FADE_MS, 0, 1);
+    this.isFading = Boolean(picture) && shown < 1;
     for (const turn of copies) {
       g.save();
       g.translate(toX(turn), toY(0));
@@ -452,14 +484,16 @@ export class WorldMap {
       g.lineJoin = 'round';
       g.strokeStyle = 'rgba(255,255,255,0.45)';
       g.lineWidth = 6 / scale;
-      g.stroke(land);
+      g.stroke(land.shore);
       g.fillStyle = PALETTE.land;
-      g.fill(land, 'evenodd');
+      g.fill(land.fill, 'evenodd');
       if (picture) {
         g.save();
-        g.clip(land, 'evenodd');
+        g.clip(land.fill, 'evenodd');
+        g.globalAlpha = shown;
         g.imageSmoothingQuality = 'high';
-        g.drawImage(picture, -180, -90, 360, 180);
+        g.drawImage(picture.canvas, -180, -90, 360, 180);
+        g.drawImage(picture.canvas, 0, 0, (picture.canvas.width * (EAST_END - 180)) / 360, picture.canvas.height, 180, -90, EAST_END - 180, 180);
         g.restore();
       }
       if (layers.physical) {
@@ -472,23 +506,23 @@ export class WorldMap {
       }
       g.strokeStyle = PALETTE.coast;
       g.lineWidth = 0.9 / scale;
-      g.stroke(land);
+      g.stroke(land.shore);
       g.restore();
     }
     if (layers.time) this.#drawTime(toX, toY, copies);
-    this.#drawGrid(toX, toY);
+    this.#drawLines(toX, toY);
+    this.taken = layers.time ? [[0, 0, width, Math.max(0, toY(90)) + 40]] : [];
+    this.#keepClear();
     this.#drawNames(toX, toY, copies);
     this.#drawArcs();
     this.#drawMarks();
   }
 
-  #drawGrid(toX, toY) {
-    const { context: g, width, height, zoom, layers } = this;
+  #drawLines(toX, toY) {
+    const { context: g, width, height, zoom } = this;
     const step = zoom > 6 ? 5 : zoom > 2.6 ? 10 : 30;
     g.lineWidth = 1;
-    g.font = '600 11px system-ui, sans-serif';
-    g.textBaseline = 'middle';
-    const { lon: west } = { lon: this.center.lon - width / 2 / (SQUEEZE * this.scale) };
+    const west = this.center.lon - width / 2 / (SQUEEZE * this.scale);
     const east = this.center.lon + width / 2 / (SQUEEZE * this.scale);
     for (let lon = Math.ceil(west / step) * step; lon <= east; lon += step) {
       g.strokeStyle = wrapLon(lon) === 0 ? PALETTE.line : PALETTE.grid;
@@ -499,8 +533,6 @@ export class WorldMap {
       if (y < 0 || y > height) continue;
       g.strokeStyle = lat === 0 ? PALETTE.line : PALETTE.grid;
       line(g, 0, y, width, y);
-      if (layers.time || width < 300) continue;
-      this.#text(lat === 0 ? 'Equator' : `${Math.abs(lat)}°${lat > 0 ? 'N' : 'S'}`, 6, y - 8, 'left', 'rgba(20,60,80,0.75)');
     }
     // The tropics and polar circles.
     g.setLineDash([5, 5]);
@@ -514,29 +546,33 @@ export class WorldMap {
     const now = new Date();
     const night = nightLayer(now);
     const top = Math.max(0, toY(90));
+    const room = 15 * SQUEEZE * this.scale;
+    const every = room > 44 ? 1 : room > 22 ? 2 : room > 14.7 ? 3 : 4;
     for (const turn of copies) {
       for (let zone = -12; zone <= 12; zone++) {
         const [from, to] = [Math.max(-180, zone * 15 - 7.5), Math.min(180, zone * 15 + 7.5)];
         const x = toX(turn + from);
         const wide = toX(turn + to) - x;
+        const tall = Math.min(height, toY(-90)) - top;
         g.fillStyle = zone % 2 ? 'rgba(255,196,84,0.32)' : 'rgba(120,96,210,0.2)';
-        g.fillRect(x, top, wide, height);
-        if (Math.abs(zone) === 12) continue;
-        const middle = x + wide / 2;
-        const hour = (now.getUTCHours() + zone + 24) % 24;
-        if (wide > 34 || zone % 3 === 0) {
-          this.#text(`${hour}:${String(now.getUTCMinutes()).padStart(2, '0')}`, middle, top + 14, 'center', '#2b2157', 13);
-          this.#text(zone === 0 ? 'UTC' : `${zone > 0 ? '+' : '−'}${Math.abs(zone)}`, middle, top + 30, 'center', '#4c4380');
-        }
+        g.fillRect(x, top, wide, tall);
       }
       g.imageSmoothingEnabled = true;
       g.drawImage(night, toX(turn - 180), toY(90), toX(turn + 180) - toX(turn - 180), toY(-90) - toY(90));
+      // The clocks come last, so that they can be read at night too.
+      for (let zone = -11; zone <= 11; zone++) {
+        const middle = toX(turn + zone * 15);
+        const hour = (now.getUTCHours() + zone + 24) % 24;
+        if (zone % every !== 0) continue;
+        this.#text(`${hour}:${String(now.getUTCMinutes()).padStart(2, '0')}`, middle, top + 14, 'center', '#2b2157', 13, 'rgba(255,255,255,0.92)');
+        this.#text(zone === 0 ? 'UTC' : `${zone > 0 ? '+' : '−'}${Math.abs(zone)}`, middle, top + 30, 'center', '#40367a', 11, 'rgba(255,255,255,0.88)');
+      }
     }
   }
 
   #text(text, x, y, align, color, size = 11, halo = 'rgba(255,255,255,0.75)') {
     const { context: g } = this;
-    g.font = `650 ${size}px ui-rounded, "Segoe UI", system-ui, sans-serif`;
+    g.font = fontOf(size);
     g.textAlign = align;
     g.textBaseline = 'middle';
     g.lineJoin = 'round';
@@ -547,23 +583,72 @@ export class WorldMap {
     g.fillText(text, x, y);
   }
 
+  /** Pins, flags and their names are more important than the names on the map, so they keep their room. */
+  #keepClear() {
+    for (const { lon, lat } of this.pins) {
+      const [x, y] = this.toScreen(lon, lat);
+      this.taken.push([x - 11, y - 32, x + 11, y]);
+    }
+    for (const mark of this.marks) {
+      if (mark.isHidden) continue;
+      const [x, y] = this.toScreen(mark.lon, mark.lat);
+      this.taken.push([x - 14, y - 40, x + 14, y + 2]);
+    }
+    for (const mark of this.marks) {
+      if (mark.isHidden || !mark.label) continue;
+      const [x, y] = this.toScreen(mark.lon, mark.lat);
+      mark.at = this.#place(mark.label, x, [y + 13, y - 50, y + 29, y - 66], 13, true);
+    }
+  }
+
+  /**
+   * Finds room for a name on one of the lines `ys`, and keeps it. Returns the middle of the name, or `null`
+   * when every line is taken. With `isNeeded` it gets a place anyway, inside the edges of the map.
+   */
+  #place(text, x, ys, size, isNeeded = false) {
+    const { context: g, width, height } = this;
+    g.font = fontOf(size);
+    const half = g.measureText(text).width / 2 + 4;
+    if (isNeeded && x > -20 && x < width + 20) x = half * 2 > width ? width / 2 : clamp(x, half, width - half);
+    const boxAt = (y) => [x - half, y - size * 0.65, x + half, y + size * 0.65];
+    const isFree = ([left, top, right, bottom]) => (!isNeeded || (top > 0 && bottom < height))
+      && !this.taken.some(([l, t, r, b]) => left < r && right > l && top < b && bottom > t);
+    const y = ys.find((at) => isFree(boxAt(at))) ?? (isNeeded ? ys[0] : null);
+    if (y === null) return null;
+    this.taken.push(boxAt(y));
+    return [x, y];
+  }
+
   #drawNames(toX, toY, copies) {
-    const { layers, width, zoom } = this;
-    if (!layers.physical || width < 340) return;
-    const size = clamp(width / 70, 11, 17) + Math.min(5, zoom - 1);
-    for (const turn of copies) {
-      for (const [name, lon, lat] of CONTINENT_LABELS) this.#text(name, toX(lon + turn), toY(lat), 'center', '#23404b', size);
-      for (const [name, lon, lat] of OCEAN_LABELS) this.#text(name, toX(lon + turn), toY(lat), 'center', '#1c5f80', size * 0.82, 'rgba(255,255,255,0.4)');
-      if (zoom < 3) continue;
-      for (const [name, line] of RIVERS) {
+    const { layers, width, height, zoom } = this;
+    const write = (name, lon, lat, color, size, halo, moves) => {
+      const [x, y] = [toX(lon), toY(lat)];
+      if (x < -90 || x > width + 90 || y < -20 || y > height + 20) return;
+      const at = this.#place(name, x, moves.map((move) => y + move * size), size);
+      if (at) this.#text(name, ...at, 'center', color, size, halo);
+    };
+    if (layers.physical && width >= 300) {
+      const size = clamp(width / 70, 11, 17) + Math.min(5, zoom - 1);
+      for (const turn of copies) for (const [name, lon, lat] of CONTINENT_LABELS) write(name, lon + turn, lat, '#23404b', size, undefined, [0, 1.6, -1.6, 3, -3]);
+      for (const turn of copies) for (const [name, lon, lat] of OCEAN_LABELS) write(name, lon + turn, lat, '#14506f', Math.max(11, size * 0.82), 'rgba(255,255,255,0.5)', [0, 1.8, -1.8]);
+      if (zoom >= 3) for (const turn of copies) for (const [name, line] of RIVERS) {
         const middle = Math.floor(line.length / 4) * 2;
-        this.#text(name, toX(line[middle] + turn), toY(line[middle + 1]) - 8, 'center', '#1f6f98', 12);
+        write(name, line[middle] + turn, line[middle + 1], '#1a608a', 12, undefined, [-0.7, 0.9]);
       }
+    }
+    if (layers.time || width < 300) return;
+    const step = zoom > 6 ? 5 : zoom > 2.6 ? 10 : 30;
+    for (let lat = -90 + step; lat < 90; lat += step) {
+      const y = toY(lat);
+      if (y < 8 || y > height) continue;
+      const text = lat === 0 ? 'Equator' : `${Math.abs(lat)}°${lat > 0 ? 'N' : 'S'}`;
+      const half = lat === 0 ? 24 : 15;
+      if (this.#place(text, 6 + half, [y - 8], 11)) this.#text(text, 6, y - 8, 'left', 'rgba(20,60,80,0.85)');
     }
   }
 
   #drawArcs() {
-    const { context: g } = this;
+    const { context: g, width, height } = this;
     for (const { path, share, label } of this.arcs) {
       const last = share * (path.length - 1);
       const shown = path.slice(0, Math.floor(last) + 1);
@@ -572,41 +657,58 @@ export class WorldMap {
         const t = last - shown.length + 1;
         shown.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
       }
-      const spots = this.#along(shown, path);
-      for (const [color, thick, dash] of [['rgba(255,255,255,0.85)', 6, []], ['#c8352b', 3, [9, 6]]]) {
+      const lines = this.#copiesOf(shown);
+      for (const [color, thick, dash] of [['rgba(255,255,255,0.9)', 6.5, []], ['#c8352b', 3, [9, 6]]]) {
         g.strokeStyle = color;
         g.lineWidth = thick;
         g.lineCap = 'round';
+        g.lineJoin = 'round';
         g.setLineDash(dash);
-        g.beginPath();
-        for (const [x, y] of spots) g.lineTo(x, y);
-        g.stroke();
+        for (const spots of lines) {
+          g.beginPath();
+          for (const [x, y] of spots) g.lineTo(x, y);
+          g.stroke();
+        }
       }
       g.setLineDash([]);
       if (share < 1) {
-        const [x, y] = spots.at(-1);
-        g.fillStyle = '#c8352b';
-        g.beginPath();
-        g.arc(x, y, 6, 0, 7);
-        g.fill();
+        for (const spots of lines) {
+          const [x, y] = spots.at(-1);
+          g.fillStyle = '#c8352b';
+          g.strokeStyle = '#ffffff';
+          g.lineWidth = 2;
+          g.beginPath();
+          g.arc(x, y, 6.5, 0, 7);
+          g.fill();
+          g.stroke();
+        }
       }
-      if (label) {
-        const [x, y] = this.#along([path[Math.floor(path.length / 2)]], path)[0];
-        this.#text(label, x, y - 16, 'center', '#8c1f18', 16, 'rgba(255,255,255,0.95)');
-      }
+      if (!label) continue;
+      // The distance goes beside the middle of the line, on the copy where that is in view.
+      const middle = lines.map((spots) => spots[Math.floor(spots.length / 2)]).find(([x, y]) => x > 0 && x < width && y > 0 && y < height);
+      if (!middle) continue;
+      const [x, y] = middle;
+      const at = this.#place(label, x, [y - 18, y + 20, y - 38, y + 40], 16, true);
+      this.#text(label, ...at, 'center', '#8c1f18', 16, 'rgba(255,255,255,0.95)');
     }
   }
 
-  /** Keeps a whole path on the same copy of the world: the one nearest the middle of the view. */
-  #along(points, path) {
-    const middle = path[Math.floor(path.length / 2)][0];
-    const turn = Math.round((this.center.lon - middle) / 360) * 360;
-    return points.map(([lon, lat]) => this.toScreen(lon + turn, lat, true));
+  /** A path on every copy of the world that is in view. It may leave at one edge and come back at the other. */
+  #copiesOf(path) {
+    const lons = path.map(([lon]) => lon);
+    const [west, east] = [Math.min(...lons), Math.max(...lons)];
+    const reach = this.width / 2 / (SQUEEZE * this.scale);
+    const lines = [];
+    for (let turn = -3; turn <= 3; turn++) {
+      if (east + turn * 360 < this.center.lon - reach || west + turn * 360 > this.center.lon + reach) continue;
+      lines.push(path.map(([lon, lat]) => this.toScreen(lon + turn * 360, lat, true)));
+    }
+    return lines;
   }
 
   #drawMarks() {
     const { context: g } = this;
-    for (const { lat, lon, kind, label, isHidden } of this.marks) {
+    for (const { lat, lon, kind, isHidden } of this.marks) {
       if (isHidden) continue;
       const [x, y] = this.toScreen(lon, lat);
       const isTarget = kind === 'target';
@@ -633,10 +735,14 @@ export class WorldMap {
       else g.arc(0, -25, 5, 0, 7);
       g.fill();
       g.restore();
-      if (label) this.#text(label, x, y + 12, 'center', '#17343f', 13, 'rgba(255,255,255,0.95)');
+    }
+    for (const { label, at, isHidden } of this.marks) {
+      if (label && at && !isHidden) this.#text(label, ...at, 'center', '#17343f', 13, 'rgba(255,255,255,0.95)');
     }
   }
 }
+
+const fontOf = (size) => `650 ${size}px ui-rounded, "Segoe UI", system-ui, sans-serif`;
 
 function line(g, x0, y0, x1, y1) {
   g.beginPath();

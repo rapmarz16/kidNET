@@ -18,6 +18,7 @@ import {
 import { BIOMES, CLIMATES, CONTINENTS, LOCATIONS } from '../shared/locations.js';
 import { PanoViewer } from '../shared/pano3d.js';
 import { Panoramas } from '../shared/panoramas.js';
+import { reliefLayer } from '../shared/world-layers.js';
 import { WorldMap } from '../shared/world-map.js';
 
 const ROUNDS_PER_GAME = 5;
@@ -83,13 +84,20 @@ function praiseFor(km) {
 function modeLabel(mode, continent) {
   if (mode === 'classic') return 'Classic 5-Round World';
   if (mode === 'continent') return `${continent} Focus`;
-  if (mode === 'daily') return `Daily World (${todayKey()})`;
+  if (mode === 'daily') return 'Daily World Challenge';
   return 'Explorer Practice';
+}
+
+/** The same in one or two words, for the row of facts over the view. */
+function modeName(mode, continent) {
+  return { classic: 'Classic', continent, daily: 'Daily World' }[mode] ?? 'Practice';
 }
 
 function formatPoints(value) {
   return Math.round(value).toString().replace(/\B(?=(\d{3})+$)/g, ',');
 }
+
+const pointsText = (value) => `${formatPoints(value)} ${Math.round(value) === 1 ? 'pt' : 'pts'}`;
 
 function renderLeaderboardSection(board, localBest) {
   const box = el('section', { class: 'gs-board', 'aria-label': 'Best scores' });
@@ -119,7 +127,7 @@ function renderLeaderboardSection(board, localBest) {
       el('li', { class: 'gs-board-row' },
         el('span', { class: 'gs-rank' }, String(entry.rank)),
         el('span', {}, entry.name),
-        el('strong', {}, `${formatPoints(entry.score)} pts`)),
+        el('strong', {}, pointsText(entry.score))),
     );
   }
   box.append(list);
@@ -133,6 +141,8 @@ async function boot() {
   let revealMap = null;
   let summaryMap = null;
   let latestBoard = null;
+  /** The score on its way to KidNet, once the last round is over. */
+  let submission = null;
   let unit = 'km';
 
   const panoramas = new Panoramas();
@@ -226,7 +236,7 @@ async function boot() {
       const resumeBar = el('div', { class: 'gs-resume' },
         el('div', {},
           el('strong', {}, `Resume ${modeLabel(saved.mode, saved.continent)}`),
-          el('p', { class: 'muted' }, `Round ${saved.roundIndex + 1} of ${saved.roundIds.length} · ${formatPoints(saved.totalScore)} pts`)),
+          el('p', { class: 'muted' }, `Round ${saved.roundIndex + 1} of ${saved.roundIds.length} · ${pointsText(saved.totalScore)}`)),
         el('div', { class: 'chips' },
           button('Resume Expedition', () => {
             frame.audio.play('tap');
@@ -349,7 +359,6 @@ async function boot() {
     const isPractice = state.mode === 'practice';
     let currentGuess = null;
     let mapExpanded = false;
-    let mobileMapOpen = false;
 
     const playRoot = el('div', { class: 'gs-play' });
     const panoWrap = el('div', { class: 'gs-pano-wrap' });
@@ -368,15 +377,15 @@ async function boot() {
 
     const hud = el('div', { class: 'gs-hud' },
       el('div', { class: 'gs-pill', 'data-hud': 'round' }, `Round ${state.roundIndex + 1} / ${state.roundIds.length}`),
-      el('div', { class: 'gs-pill' }, modeLabel(state.mode, state.continent)),
+      !isPractice && el('div', { class: 'gs-pill' }, modeName(state.mode, state.continent)),
       scorePill);
 
     const viewTools = el('div', { class: 'view-tools gs-view-tools' },
-      button('', () => { frame.audio.play('tap'); viewer?.zoom(1.25); }, { class: 'chip round', icon: 'plus', 'aria-label': 'Zoom in' }),
-      button('', () => { frame.audio.play('tap'); viewer?.zoom(1 / 1.25); }, { class: 'chip round', icon: 'minus', 'aria-label': 'Zoom out' }),
+      button('', () => { frame.audio.play('tap'); void viewer?.stepZoom(1.3); }, { class: 'chip round', icon: 'plus', 'aria-label': 'Zoom in' }),
+      button('', () => { frame.audio.play('tap'); void viewer?.stepZoom(1 / 1.3); }, { class: 'chip round', icon: 'minus', 'aria-label': 'Zoom out' }),
       button('', () => { frame.audio.play('tap'); void viewer?.goHome(); }, { class: 'chip round', icon: 'reset', 'aria-label': 'Reset view' }));
 
-    const cluesList = el('div', { class: 'gs-clues-list', style: 'display:grid;gap:0.4rem;' });
+    const cluesList = el('div', { class: 'gs-clues-list', role: 'log', 'aria-label': 'Clues' });
     const hintMultiplier = el('span', { class: 'gs-pill', 'data-hud': 'multiplier' });
 
     const renderClues = () => {
@@ -387,6 +396,7 @@ async function boot() {
             el('strong', {}, `Clue ${i + 1} of 3`),
             el('span', {}, place.clues[i])));
       }
+      cluesList.scrollTop = cluesList.scrollHeight;
       const nextHint = state.hintsUsed + 1;
       const pct = Math.round(HINT_SHARES[state.hintsUsed] * 100);
       hintMultiplier.textContent = isPractice ? `${state.hintsUsed}/3 clues used` : `Score share: ${pct}%`;
@@ -420,23 +430,26 @@ async function boot() {
       mapExpanded = !mapExpanded;
       mapDock.classList.toggle('is-expanded', mapExpanded);
       expandBtn.textContent = mapExpanded ? 'Shrink' : 'Expand';
+      expandBtn.setAttribute('aria-pressed', String(mapExpanded));
       frame.audio.play('tap');
-    }, { class: 'chip gs-expand-btn', style: 'min-height:36px;padding:0.1rem 0.65rem;font-size:0.9rem;' });
+    }, { class: 'chip gs-expand-btn', 'aria-pressed': 'false' });
 
-    const closeMobileBtn = button('360° View', () => {
-      mobileMapOpen = false;
-      mapDock.classList.add('is-mobile-hidden');
+    const showMobileMap = (isOpen) => {
+      mapDock.classList.toggle('is-mobile-hidden', !isOpen);
+      playRoot.classList.toggle('is-map-open', isOpen);
+      cluesList.scrollTop = cluesList.scrollHeight;
       frame.audio.play('tap');
-    }, { class: 'chip gs-mobile-close-btn', style: 'min-height:36px;padding:0.1rem 0.65rem;font-size:0.9rem;' });
+    };
+    const closeMobileBtn = button('360° View', () => showMobileMap(false), { class: 'chip gs-mobile-close-btn', icon: 'view', 'data-action': 'close-map' });
 
     const mapHeader = el('div', { class: 'gs-map-header' },
       el('span', {}, 'Tap the map to drop your pin'),
-      el('div', { class: 'chips', style: 'gap:0.35rem;' }, expandBtn, closeMobileBtn));
+      expandBtn, closeMobileBtn);
 
     const mapWrap = el('div', { class: 'gs-map-canvas-wrap' });
     const mapZoomTools = el('div', { class: 'view-tools gs-map-tools' },
-      button('', () => { frame.audio.play('tap'); guessMap?.zoomBy(1.5); }, { class: 'chip round', icon: 'plus', 'aria-label': 'Zoom map in' }),
-      button('', () => { frame.audio.play('tap'); guessMap?.zoomBy(1 / 1.5); }, { class: 'chip round', icon: 'minus', 'aria-label': 'Zoom map out' }),
+      button('', () => { frame.audio.play('tap'); void guessMap?.stepZoom(1.6); }, { class: 'chip round', icon: 'plus', 'aria-label': 'Zoom map in' }),
+      button('', () => { frame.audio.play('tap'); void guessMap?.stepZoom(1 / 1.6); }, { class: 'chip round', icon: 'minus', 'aria-label': 'Zoom map out' }),
       button('', () => {
         frame.audio.play('tap');
         if (state.mode === 'continent' && state.continent) void guessMap?.showArea(CONTINENT_VIEWS[state.continent]);
@@ -454,11 +467,7 @@ async function boot() {
     const mapFooter = el('div', { class: 'gs-map-footer' }, mapStatus, lockBtn);
     mapDock.append(mapHeader, mapWrap, mapFooter);
 
-    const mobileMapBtn = button('Open Map', () => {
-      mobileMapOpen = !mobileMapOpen;
-      mapDock.classList.toggle('is-mobile-hidden', !mobileMapOpen);
-      frame.audio.play('tap');
-    }, { class: 'chip primary gs-mobile-map-btn', icon: 'map', 'data-action': 'open-map' });
+    const mobileMapBtn = button('Open Map', () => showMobileMap(true), { class: 'chip primary gs-mobile-map-btn', icon: 'map', 'data-action': 'open-map' });
 
     playRoot.append(hud, viewTools, cluesTray, mapDock, mobileMapBtn);
     stage.replaceChildren(playRoot);
@@ -485,17 +494,20 @@ async function boot() {
       void guessMap.showArea(CONTINENT_VIEWS[state.continent], { isInstant: true });
     }
 
-    const cached = panoramas.peek(place);
-    if (cached) {
-      viewer.setPicture(cached, { yaw: place.heading, pitch: 2, fov: 85 });
+    const arrive = (picture) => {
+      if (!picture || !viewer || !playRoot.isConnected) return;
+      viewer.setPicture(picture, { yaw: place.heading, pitch: place.tilt ?? 2, fov: 85, isArriving: true });
       cover.classList.add('is-gone');
-    } else {
+    };
+    const cached = panoramas.peek(place);
+    if (cached) arrive(cached);
+    else {
       void panoramas.paint(place, viewer.bestWidth, {
         onProgress: (share) => { coverProgress.value = share; },
-      }).then((picture) => {
-        if (!picture || !viewer) return;
-        viewer.setPicture(picture, { yaw: place.heading, pitch: 2, fov: 85 });
-        cover.classList.add('is-gone');
+      }).then(arrive).catch(() => {
+        coverProgress.remove();
+        cover.querySelector('span').textContent = 'This view could not be painted. Your clues still work!';
+        cover.classList.add('is-broken');
       });
     }
   }
@@ -525,7 +537,11 @@ async function boot() {
     state.roundIndex += 1;
     state.hintsUsed = 0;
     const isLast = state.roundIndex >= state.roundIds.length;
-    if (isLast) state.finished = true;
+    if (isLast) {
+      state.finished = true;
+      // Sent right away, so the score counts even when time runs out before the summary.
+      submission = isPractice ? null : submitScore(state);
+    }
     saveGame();
 
     const revealRoot = el('div', { class: 'gs-reveal', 'data-view': 'reveal' });
@@ -538,7 +554,7 @@ async function boot() {
     const scoreHero = el('section', { class: 'gs-score-hero' },
       el('span', {}, praiseFor(km)),
       el('div', { class: 'gs-score-number', 'data-reveal': 'points' },
-        isPractice ? 'Practice Round' : `+${formatPoints(roundScore)} pts`),
+        isPractice ? 'Practice Round' : `+${pointsText(roundScore)}`),
       el('div', { class: 'gs-score-meta' },
         distReadout,
         el('span', {}, `Target was ${bearing} of your pin`)));
@@ -547,8 +563,8 @@ async function boot() {
       ? el('dl', { class: 'gs-breakdown' },
           el('dt', {}, 'Distance score'), el('dd', {}, `${formatPoints(rawScore)} / ${formatPoints(MAX_POINTS)}`),
           el('dt', {}, `Clues used (${state.results.at(-1).hintsUsed})`), el('dd', {}, `× ${sharePct}%`),
-          el('dt', {}, 'Round points'), el('dd', {}, `${formatPoints(roundScore)} pts`),
-          el('dt', {}, 'Expedition total'), el('dd', {}, `${formatPoints(state.totalScore)} pts`))
+          el('dt', {}, 'Round points'), el('dd', {}, pointsText(roundScore)),
+          el('dt', {}, 'Expedition total'), el('dd', {}, pointsText(state.totalScore)))
       : null;
 
     const climate = CLIMATES[place.climateZone]?.[0] ?? place.climateZone;
@@ -590,16 +606,29 @@ async function boot() {
     activeRevealUpdate = () => {
       const label = distanceText(km, unit);
       distReadout.textContent = `${label} away`;
-      revealMap?.setArcLabel(label);
+      if (isDrawn) revealMap?.setArcLabel(label);
     };
+    let isDrawn = false;
     activeRevealUpdate();
 
     void revealMap.reveal(guess, place, {
       unit,
       onStart: () => frame.audio.play('travel'),
     }).then(() => {
+      if (!revealRoot.isConnected) return;
+      isDrawn = true;
+      activeRevealUpdate?.(); // The unit may have changed on the way.
       frame.audio.play(km <= 1000 ? 'round' : 'far');
     });
+  }
+
+  /** Keeps the best score on this device and sends the score to KidNet. Resolves with the board, or `null`. */
+  function submitScore({ totalScore, mode, continent, results }) {
+    if (totalScore > frame.store.get(BEST_KEY, 0)) frame.store.set(BEST_KEY, totalScore);
+    return api('/api/arcade/scores/geoscout-3d', {
+      method: 'POST',
+      body: { score: totalScore, meta: { mode, rounds: results.length, ...(continent ? { continent } : {}) } },
+    }).catch(() => null);
   }
 
   function showSummary() {
@@ -608,21 +637,17 @@ async function boot() {
     const maxPossible = state.results.length * MAX_POINTS;
     frame.audio.play('finish');
 
-    if (!isPractice) {
-      const priorBest = frame.store.get(BEST_KEY, 0);
-      if (state.totalScore > priorBest) frame.store.set(BEST_KEY, state.totalScore);
-    }
-
     const summaryRoot = el('div', { class: 'gs-summary', 'data-view': 'summary' });
     const mapBox = el('div', { class: 'gs-summary-map' });
     const panel = el('aside', { class: 'gs-summary-panel' });
 
+    const savedNote = el('span', { 'data-summary': 'saved', role: 'status' }, isPractice ? 'Great practice run!' : 'Saving your score…');
     const hero = el('section', { class: 'gs-score-hero' },
       el('span', {}, `${modeLabel(state.mode, state.continent)} Complete!`),
       el('div', { class: 'gs-score-number', 'data-summary': 'total' },
         isPractice ? `${state.results.length} Places Explored` : `${formatPoints(state.totalScore)} / ${formatPoints(maxPossible)}`),
       el('div', { class: 'gs-score-meta' },
-        el('span', {}, isPractice ? 'Great practice run!' : 'Score saved to KidNet!')));
+        savedNote));
 
     const list = el('ol', { class: 'gs-round-list' });
     const renderRoundList = () => {
@@ -631,7 +656,7 @@ async function boot() {
         list.append(
           el('li', { class: 'gs-round-item' },
             el('strong', {}, `${idx + 1}. ${item.name}`),
-            el('span', { class: 'gs-round-pts' }, isPractice ? distanceText(item.km, unit) : `${formatPoints(item.points)} pts`),
+            el('span', { class: 'gs-round-pts' }, isPractice ? distanceText(item.km, unit) : pointsText(item.points)),
             el('small', {}, `${item.country} · ${distanceText(item.km, unit)} away · ${item.hintsUsed} clue${item.hintsUsed === 1 ? '' : 's'}`)));
       }
     };
@@ -672,29 +697,19 @@ async function boot() {
     summaryMap.setArcs(arcs);
     if (points.length) void summaryMap.fit(points, { room: 1.4, isInstant: true });
 
-    if (!isPractice) {
-      void api('/api/arcade/scores/geoscout-3d', {
-        method: 'POST',
-        body: {
-          score: state.totalScore,
-          meta: {
-            mode: state.mode,
-            rounds: state.results.length,
-            ...(state.continent ? { continent: state.continent } : {}),
-          },
-        },
-      }).then((board) => {
-        latestBoard = board;
-        if (boardHost.isConnected) {
-          boardHost.replaceChildren(renderLeaderboardSection(board, frame.store.get(BEST_KEY, 0)));
-        }
-      }).catch(() => {
-        // Offline / preview fallback keeps local personal best intact.
-      });
-    }
+    void submission?.then((board) => {
+      if (board) latestBoard = board;
+      if (!summaryRoot.isConnected) return;
+      savedNote.textContent = !board
+        ? 'Saved on this device. KidNet did not answer.'
+        : board.cozyMode ? 'Saved, just for you.' : 'Score saved to KidNet!';
+      if (board) boardHost.replaceChildren(renderLeaderboardSection(board, frame.store.get(BEST_KEY, 0)));
+    });
   }
 
   showLobby();
+  // The map is painted while the child chooses a mode, so it is there when the first round starts.
+  reliefLayer();
 }
 
 void boot();
