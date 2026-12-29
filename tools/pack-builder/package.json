@@ -4,6 +4,10 @@
   "private": true,
   "type": "module",
   "description": "License-audits, hygiene-scans, checksums and bundles offline .kidpack files",
+  "license": "MIT",
+  "bin": {
+    "pack-builder": "./dist/cli.js"
+  },
   "exports": {
     ".": {
       "kidnet-source": "./src/index.ts",

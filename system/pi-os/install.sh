@@ -27,7 +27,7 @@ BASE_UNITS=(
 WIFI_UNITS=(
   hostapd.service
 )
-APP_SOURCES=(package.json package-lock.json tsconfig.base.json apps packages tools system scripts)
+APP_SOURCES=(LICENSE package.json package-lock.json tsconfig.base.json apps packages tools system scripts)
 
 HOSTAPD_CONF=/etc/hostapd/hostapd.conf
 HOSTAPD_DROPIN=/etc/systemd/system/hostapd.service.d/kidnet.conf
@@ -358,6 +358,7 @@ stage() {
     scripts/maintenance-mode.sh scripts/reload-kiwix.sh; do
     install -m 0755 "$SCRIPT_DIR/$script" "$STAGE_DIR/opt/kidnet/system/pi-os/$script"
   done
+  install -m 0644 "$REPO_DIR/LICENSE" "$STAGE_DIR/opt/kidnet/LICENSE"
   deploy_builtin_packs "$REPO_DIR" "$STAGE_DIR/srv/kidnet/packs" 0
   validate_configs "$STAGE_DIR"
   log "Staged in $STAGE_DIR. Nothing else was changed."

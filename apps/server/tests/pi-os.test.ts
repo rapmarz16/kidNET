@@ -77,6 +77,7 @@ describe('system/pi-os files', () => {
     const install = read('install.sh');
     expect(install).toMatch(/VERSION_CODENAME=.*tr -d/);
     expect(install).toMatch(/^APP_SOURCES=\(.* apps packages tools system scripts\)$/m);
+    expect(install).toMatch(/^APP_SOURCES=\(.*\bLICENSE\b.*\)$/m);
     expect(install).toContain('-name .dev-data -o -name coverage');
     expect(install).toContain('--exclude=.dev-data --exclude=coverage');
     expect(install).toContain('NODE_SHA256_ARM64=c43161714546e5d65752727747aa2cec49248b03429bc26d406a8c1b097cee85');
@@ -562,6 +563,7 @@ describe.skipIf(!existsSync(BASH))('install.sh --stage-dir', { timeout: 60_000 }
     expect(staged(dir, 'etc/systemd/system/nginx.service.d/kidnet.conf')).toEqual(
       expect.arrayContaining(['Requires=kidnet-wlan0.service', 'After=kidnet-wlan0.service']),
     );
+    expect(existsSync(join(dir, 'opt/kidnet/LICENSE'))).toBe(true);
     expect(existsSync(join(dir, 'opt/kidnet/system/pi-os/scripts/check-reset-pin.sh'))).toBe(true);
     expect(existsSync(join(dir, 'opt/kidnet/system/pi-os/scripts/set-clock.sh'))).toBe(true);
     for (const name of ['usb-watcher', 'eject-usb', 'maintenance-mode', 'reload-kiwix']) {

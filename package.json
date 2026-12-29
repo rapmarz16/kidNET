@@ -3,8 +3,17 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "description": "KidNet-Pi: a strictly offline mini-internet for families",
+  "description": "KidNET: an open-source, strictly offline mini-internet for families",
   "license": "MIT",
+  "author": "Raphael Marzel",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rapmarz16/kidNET.git"
+  },
+  "homepage": "https://github.com/rapmarz16/kidNET#readme",
+  "bugs": {
+    "url": "https://github.com/rapmarz16/kidNET/issues"
+  },
   "engines": {
     "node": ">=22.13.0"
   },
