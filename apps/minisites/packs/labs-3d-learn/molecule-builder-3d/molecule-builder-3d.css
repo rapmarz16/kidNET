@@ -1,0 +1,22 @@
+.molecule-name { display: grid; gap: 0.35rem; padding: 0.85rem; border-radius: var(--round); background: var(--raised); }
+.molecule-name h2 { font-size: 1.3rem; }
+.molecule-name dl { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem 0.8rem; margin-top: 0.3rem; }
+.molecule-name dt { color: var(--muted); font-size: 0.875rem; }
+.molecule-name dd { font-weight: 650; }
+.atom-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0.35rem; }
+.atom-chip { flex-direction: column; gap: 0.2rem; min-width: 0; padding: 0.45rem 0.1rem; }
+.atom-chip[aria-pressed='true'] { color: var(--ink); background: var(--raised); box-shadow: 0 0 0 2px var(--accent); }
+.atom-chip small { font-size: 0.8125rem; white-space: nowrap; }
+.atom-ball {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, rgb(255 255 255 / 0.85), transparent 34%), var(--atom);
+  box-shadow: inset -6px -6px 10px rgb(0 0 0 / 0.35);
+  font-weight: 750;
+}
+.atom-letter { pointer-events: none; }
+.atom-letter > span { padding: 0; color: #ffffff; background: none; font-size: 0.95rem; font-weight: 750; }
+.atom-letter.is-h > span { color: #1d2b36; }

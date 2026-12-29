@@ -1,0 +1,40 @@
+.worlds .chip-mark { font-size: 1.7rem; }
+.finds { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 0.45rem; }
+.find {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 0.15rem;
+  min-height: 86px;
+  padding: 0.5rem 0.25rem;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: var(--raised);
+  font-size: 0.875rem;
+  line-height: 1.15;
+  text-align: center;
+}
+.find:hover { border-color: var(--ink); }
+.find-mark { font-size: 1.9rem; line-height: 1.2; }
+.find.is-found { border-color: var(--accent); background: #e2f4e6; }
+.find.is-away .find-mark { filter: grayscale(1); opacity: 0.45; }
+.find-when { position: absolute; top: 4px; right: 6px; font-size: 1rem; }
+
+button.lab-label.spot { width: 64px; height: 64px; padding: 0; }
+button.lab-label.spot > span {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  padding: 0;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.82);
+  box-shadow: 0 3px 9px rgb(0 0 0 / 0.32);
+  font-size: 1.85rem;
+  line-height: 1;
+}
+button.lab-label.spot:hover > span { background: #ffffff; }
+button.lab-label.spot.is-found > span { border-color: #ffc531; }
+.worlds.chips.even { grid-template-columns: 1fr 1fr; }
