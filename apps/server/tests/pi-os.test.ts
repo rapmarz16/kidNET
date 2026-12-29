@@ -586,6 +586,7 @@ describe.skipIf(!existsSync(BASH))('install.sh --stage-dir', { timeout: 60_000 }
       'labs-3d-learn',
       'learn-academy',
       'play-deluxe',
+      'geo-explorer',
     ]) {
       expect(existsSync(join(dir, 'srv/kidnet/packs', slug, 'manifest.json')), slug).toBe(true);
     }

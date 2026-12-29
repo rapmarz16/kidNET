@@ -89,6 +89,23 @@ export function registerAppsRoutes(app: FastifyInstance, ctx: AppContext): void 
       if (/[\x00-\x1f\x7f]/.test(file.path)) throw new ApiError(400, 'unsafe_path', 'That path is not allowed');
       return reply.header('x-accel-redirect', `${INTERNAL_PREFIX}${item.packSlug}/${encodePath(file.path)}`).send('');
     }
+    reply.header('accept-ranges', 'bytes');
+    const rangeHeader = request.headers.range;
+    if (typeof rangeHeader === 'string') {
+      const parsed = parseByteRange(rangeHeader, file.size);
+      if (parsed === null) {
+        return reply
+          .code(416)
+          .header('content-range', `bytes */${file.size}`)
+          .send('');
+      }
+      const { start, end } = parsed;
+      return reply
+        .code(206)
+        .header('content-range', `bytes ${start}-${end}/${file.size}`)
+        .header('content-length', end - start + 1)
+        .send(createReadStream(file.absolute, { start, end }));
+    }
     return reply.header('content-length', file.size).send(createReadStream(file.absolute));
   };
 
@@ -115,6 +132,25 @@ export function registerAppsRoutes(app: FastifyInstance, ctx: AppContext): void 
     });
     if (!isOpen) throw new ApiError(403, 'not_in_item', 'That file belongs to something else');
   }
+}
+
+function parseByteRange(header: string, size: number): { start: number; end: number } | null {
+  if (size <= 0) return null;
+  const match = /^bytes=(\d*)-(\d*)$/i.exec(header.trim());
+  if (!match) return null;
+  const [, startStr, endStr] = match;
+  if (startStr === '' && endStr === '') return null;
+  if (startStr === '') {
+    const suffix = Number(endStr);
+    if (!Number.isSafeInteger(suffix) || suffix <= 0) return null;
+    return { start: Math.max(0, size - suffix), end: size - 1 };
+  }
+  const start = Number(startStr);
+  if (!Number.isSafeInteger(start) || start >= size) return null;
+  if (endStr === '') return { start, end: size - 1 };
+  const rawEnd = Number(endStr);
+  if (!Number.isSafeInteger(rawEnd) || start > rawEnd) return null;
+  return { start, end: Math.min(rawEnd, size - 1) };
 }
 
 function ownersOf(path: string, items: readonly PackEntry[]): PackEntry[] {

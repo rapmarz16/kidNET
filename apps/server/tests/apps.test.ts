@@ -25,6 +25,8 @@ async function arcade({ xAccel = false, ada = {} as Partial<CreateProfile> } = {
       'maze/a b#1.js': 'let a;',
       'maze/game.wasm': Buffer.from('0061736d', 'hex'),
       'maze/thumb.png': 'png',
+      'maze/empty.bin': Buffer.alloc(0),
+      'maze/atlas.pmtiles': Buffer.concat([Buffer.from('PMTiles\x03'), Buffer.from('0123456789abcdefghijklmnopqrstuvwxyz')]),
       'maze2/secret.js': 'prefix-sibling-secret',
       'teen/secret.js': 'secret',
       'lib/shared.js': 'shared',
@@ -62,6 +64,80 @@ describe('/apps/:slug/*', () => {
     expect(devCsp).toContain("connect-src 'self' ws://127.0.0.1:* ws://localhost:*;");
     expect((await child.get('/apps/maze/maze/game.wasm')).headers['content-type']).toBe('application/wasm');
     expect((await child.get('/apps/maze/maze/a%20b%231.js')).body).toBe('let a;');
+    expect(page.headers['accept-ranges']).toBe('bytes');
+  });
+
+  it('supports single HTTP Range requests (206/416) in direct-serve mode including .pmtiles', async () => {
+    const { app, child } = await arcade();
+    const getRange = (url: string, range?: string) =>
+      app.inject({
+        method: 'GET',
+        url,
+        headers: {
+          'x-kidnet-sim-mac': child.mac,
+          ...(child.cookie && { cookie: child.cookie }),
+          ...(range !== undefined && { range }),
+        },
+      });
+
+    const pmtilesUrl = '/apps/maze/maze/atlas.pmtiles';
+    const full = await getRange(pmtilesUrl);
+    expect(full.statusCode).toBe(200);
+    expect(full.headers['accept-ranges']).toBe('bytes');
+    expect(full.headers['content-type']).toBe('application/octet-stream');
+    const total = full.rawPayload.length;
+    expect(total).toBe(44);
+
+    // Explicit range (PMTiles 8-byte magic + spec version)
+    const magic = await getRange(pmtilesUrl, 'bytes=0-7');
+    expect(magic.statusCode).toBe(206);
+    expect(magic.headers['accept-ranges']).toBe('bytes');
+    expect(magic.headers['content-range']).toBe(`bytes 0-7/${total}`);
+    expect(magic.headers['content-length']).toBe('8');
+    expect(magic.rawPayload.equals(Buffer.from('PMTiles\x03'))).toBe(true);
+
+    // Explicit range with end beyond file size clamps to size - 1
+    const clamped = await getRange(pmtilesUrl, 'bytes=40-999');
+    expect(clamped.statusCode).toBe(206);
+    expect(clamped.headers['content-range']).toBe(`bytes 40-43/${total}`);
+    expect(clamped.headers['content-length']).toBe('4');
+    expect(clamped.body).toBe('wxyz');
+
+    // Open-ended range (bytes=start-)
+    const openEnded = await getRange(pmtilesUrl, 'bytes=38-');
+    expect(openEnded.statusCode).toBe(206);
+    expect(openEnded.headers['content-range']).toBe(`bytes 38-43/${total}`);
+    expect(openEnded.headers['content-length']).toBe('6');
+    expect(openEnded.body).toBe('uvwxyz');
+
+    // Suffix range (bytes=-suffix)
+    const suffix = await getRange(pmtilesUrl, 'bytes=-5');
+    expect(suffix.statusCode).toBe(206);
+    expect(suffix.headers['content-range']).toBe(`bytes 39-43/${total}`);
+    expect(suffix.headers['content-length']).toBe('5');
+    expect(suffix.body).toBe('vwxyz');
+
+    // Suffix larger than file returns entire file as 206
+    const bigSuffix = await getRange(pmtilesUrl, 'bytes=-500');
+    expect(bigSuffix.statusCode).toBe(206);
+    expect(bigSuffix.headers['content-range']).toBe(`bytes 0-43/${total}`);
+    expect(bigSuffix.rawPayload.equals(full.rawPayload)).toBe(true);
+
+    // Invalid and unsatisfiable ranges -> 416 with Content-Range: bytes */<size>
+    for (const bad of ['bytes=44-50', 'bytes=999-', 'bytes=10-5', 'bytes=-0', 'bytes=-', 'bytes=0-1, 2-3', 'items=0-5', 'bytes=abc-def']) {
+      const res = await getRange(pmtilesUrl, bad);
+      expect(res.statusCode, bad).toBe(416);
+      expect(res.headers['accept-ranges'], bad).toBe('bytes');
+      expect(res.headers['content-range'], bad).toBe(`bytes */${total}`);
+    }
+
+    // 0-byte file requested with a Range -> 416 with bytes */0 (and normal GET -> 200)
+    const emptyFull = await getRange('/apps/maze/maze/empty.bin');
+    expect(emptyFull.statusCode).toBe(200);
+    expect(emptyFull.headers['accept-ranges']).toBe('bytes');
+    const emptyRange = await getRange('/apps/maze/maze/empty.bin', 'bytes=0-0');
+    expect(emptyRange.statusCode).toBe(416);
+    expect(emptyRange.headers['content-range']).toBe('bytes */0');
   });
 
   it('hands files to nginx when X-Accel is on', async () => {

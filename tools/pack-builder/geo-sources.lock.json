@@ -1,0 +1,488 @@
+{
+  "schemaVersion": 1,
+  "sources": [
+    {
+      "slug": "commons-uluru",
+      "title": "Uluru",
+      "location": "Northern Territory",
+      "country": "Australia",
+      "continent": "Oceania",
+      "lat": -25.322076,
+      "lon": 130.985732,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "Petermann Ranges (AU), Uluru-Kata Tjuta National Park, Uluru, Kuniya Walk -- 2019 -- 3651.jpg by Dietmar Rabich, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Dietmar Rabich",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Petermann_Ranges_(AU)%2C_Uluru-Kata_Tjuta_National_Park%2C_Uluru%2C_Kuniya_Walk_--_2019_--_3651.jpg",
+      "clues": [
+        "Look for a big rock in a dry landscape.",
+        "This sandstone glows red at sunset.",
+        "Find the middle of Australia."
+      ],
+      "fact": "The red skin of Uluru comes from iron in the rock reacting with air, much like a rusty nail.",
+      "kiwixQuery": "Uluru"
+    },
+    {
+      "slug": "commons-aoraki-mount-cook",
+      "title": "Aoraki Mount Cook",
+      "location": "Southern Alps",
+      "country": "New Zealand",
+      "continent": "Oceania",
+      "lat": -43.715594,
+      "lon": 170.065961,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "Aoraki - Mt Cook, Aoraki - Mount Cook National Park, New Zealand.jpg by Michal Klajban, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Michal Klajban",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aoraki_-_Mt_Cook%2C_Aoraki_-_Mount_Cook_National_Park%2C_New_Zealand.jpg",
+      "clues": [
+        "Ice lasts all year on these peaks.",
+        "These mountains form a spine down an island in the South Pacific.",
+        "Find the South Island of New Zealand."
+      ],
+      "fact": "Aoraki is the highest peak in New Zealand. Long rivers of ice called glaciers flow from its slopes.",
+      "kiwixQuery": "Aoraki Mount Cook"
+    },
+    {
+      "slug": "commons-milford-sound",
+      "title": "Milford Sound",
+      "location": "Fiordland",
+      "country": "New Zealand",
+      "continent": "Oceania",
+      "lat": -44.622242,
+      "lon": 167.86663,
+      "projection": "flat",
+      "licenseSpdx": "CC0-1.0",
+      "attribution": "Fiordland National Park NZ FZ200 (14303138684).jpg by Bernard Spragg. NZ from Christchurch, New Zealand, Wikimedia Commons, CC0-1.0",
+      "author": "Bernard Spragg. NZ from Christchurch, New Zealand",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Fiordland_National_Park_NZ_FZ200_(14303138684).jpg",
+      "clues": [
+        "Here steep mountains meet the sea.",
+        "Ice carved this deep inlet south of the equator.",
+        "Look along the southwest coast of New Zealand."
+      ],
+      "fact": "Despite its English name, Milford Sound is a fjord. A glacier carved its valley before the sea filled it.",
+      "kiwixQuery": "Milford Sound"
+    },
+    {
+      "slug": "commons-victoria-falls",
+      "title": "Victoria Falls",
+      "location": "Zambezi River",
+      "country": "Zimbabwe",
+      "continent": "Africa",
+      "lat": -17.930142,
+      "lon": 25.851381,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "Cataratas Victoria, Zambia-Zimbabue, 2018-07-27, DD 16-20 PAN.jpg by Diego Delso, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Diego Delso",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Cataratas_Victoria%2C_Zambia-Zimbabue%2C_2018-07-27%2C_DD_16-20_PAN.jpg",
+      "clues": [
+        "A cloud of mist rises from a deep crack.",
+        "Here the Zambezi River crosses a border in southern Africa.",
+        "Look between Zambia and Zimbabwe."
+      ],
+      "fact": "The name Mosi-oa-Tunya means the smoke that thunders. Spray from the falls can be seen from miles away.",
+      "kiwixQuery": "Victoria Falls"
+    },
+    {
+      "slug": "commons-kilimanjaro-from-amboseli",
+      "title": "Kilimanjaro from Amboseli",
+      "location": "Amboseli National Park",
+      "country": "Kenya",
+      "continent": "Africa",
+      "lat": -2.900942,
+      "lon": 37.519953,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "Kilimanjaro from Amboseli.jpg by Sergey Pesterev, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Sergey Pesterev",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Kilimanjaro_from_Amboseli.jpg",
+      "clues": [
+        "Snow can settle on this mountain even near the equator.",
+        "This view looks south toward the highest mountain in Africa.",
+        "Drop your pin on the Kenyan side of the border with Tanzania."
+      ],
+      "fact": "The mountain is in Tanzania. This photo was taken across the border in Kenya, where elephants roam the plains of Amboseli.",
+      "kiwixQuery": "Kilimanjaro from Amboseli"
+    },
+    {
+      "slug": "commons-table-mountain",
+      "title": "Table Mountain",
+      "location": "Cape Town",
+      "country": "South Africa",
+      "continent": "Africa",
+      "lat": -34.013326,
+      "lon": 18.48395,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "East view of Table Mountain labelled.jpg by Oggmus, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Oggmus",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:East_view_of_Table_Mountain_labelled.jpg",
+      "clues": [
+        "This peak has a long, level top.",
+        "It overlooks a port near the southern end of Africa.",
+        "Find Cape Town on the Atlantic side of South Africa."
+      ],
+      "fact": "Clouds that spill over the flat summit are sometimes called the tablecloth.",
+      "kiwixQuery": "Table Mountain"
+    },
+    {
+      "slug": "commons-great-wall-of-china",
+      "title": "Great Wall of China",
+      "location": "Jinshanling",
+      "country": "China",
+      "continent": "Asia",
+      "lat": 40.67613,
+      "lon": 117.23931,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-3.0",
+      "attribution": "20090529 Great Wall 8185.jpg by Jakub Hałun, Wikimedia Commons, CC-BY-SA-3.0",
+      "author": "Jakub Hałun",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:20090529_Great_Wall_8185.jpg",
+      "clues": [
+        "People built a long path along high ridges.",
+        "Watchtowers dot the route across northern China.",
+        "Look northeast of Beijing."
+      ],
+      "fact": "The Great Wall is a network of walls and other structures built in different periods.",
+      "kiwixQuery": "Great Wall of China"
+    },
+    {
+      "slug": "commons-mount-fuji",
+      "title": "Mount Fuji",
+      "location": "Lake Saiko",
+      "country": "Japan",
+      "continent": "Asia",
+      "lat": 35.499722,
+      "lon": 138.665278,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-4.0",
+      "attribution": "Aerial panorama of Mount Fuji from Lake Saiko. June 2023.jpg by Bob Tan, Wikimedia Commons, CC-BY-4.0",
+      "author": "Bob Tan",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Aerial_panorama_of_Mount_Fuji_from_Lake_Saiko._June_2023.jpg",
+      "clues": [
+        "Look for a mountain shaped like a cone.",
+        "This volcano stands on an island in the Pacific.",
+        "Find the area west of Tokyo in Japan."
+      ],
+      "fact": "Lake Saiko is one of the five lakes at the northern foot of Mount Fuji.",
+      "kiwixQuery": "Mount Fuji"
+    },
+    {
+      "slug": "commons-angkor-wat",
+      "title": "Angkor Wat",
+      "location": "Siem Reap",
+      "country": "Cambodia",
+      "continent": "Asia",
+      "lat": 13.412438,
+      "lon": 103.866587,
+      "projection": "flat",
+      "licenseSpdx": "CC0-1.0",
+      "attribution": "Angkor Wat from Phnom Bakheng.jpg by lumoplank, Wikimedia Commons, CC0-1.0",
+      "author": "lumoplank",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Angkor_Wat_from_Phnom_Bakheng.jpg",
+      "clues": [
+        "Look for towers rising above trees.",
+        "A broad moat surrounds a temple in Southeast Asia.",
+        "Find the area north of Tonle Sap lake in Cambodia."
+      ],
+      "fact": "The national flag of Cambodia shows the towers of Angkor Wat.",
+      "kiwixQuery": "Angkor Wat"
+    },
+    {
+      "slug": "commons-taj-mahal",
+      "title": "Taj Mahal",
+      "location": "Agra",
+      "country": "India",
+      "continent": "Asia",
+      "lat": 27.173244,
+      "lon": 78.042103,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-3.0",
+      "attribution": "Taj Mahal N-UP-A28-a (cropped).jpg by Asitjain, Wikimedia Commons, CC-BY-SA-3.0",
+      "author": "Asitjain",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Taj_Mahal_N-UP-A28-a_(cropped).jpg",
+      "clues": [
+        "Look for a dome and four slender towers.",
+        "This marble landmark stands beside the Yamuna River.",
+        "Find Agra in northern India."
+      ],
+      "fact": "The builders fitted pieces of colourful stone into white marble to make patterns of flowers.",
+      "kiwixQuery": "Taj Mahal"
+    },
+    {
+      "slug": "commons-petra",
+      "title": "Petra",
+      "location": "Wadi Musa",
+      "country": "Jordan",
+      "continent": "Asia",
+      "lat": 30.329619,
+      "lon": 35.445242,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-3.0",
+      "attribution": "View of Petra.jpg by Bernard Gagnon, Wikimedia Commons, CC-BY-SA-3.0",
+      "author": "Bernard Gagnon",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:View_of_Petra.jpg",
+      "clues": [
+        "Look for warm colours in the rock.",
+        "People carved buildings into cliffs in a desert in western Asia.",
+        "Find southern Jordan between the Dead Sea and the Red Sea."
+      ],
+      "fact": "The Nabataeans built channels and cisterns to collect water for this desert city.",
+      "kiwixQuery": "Petra"
+    },
+    {
+      "slug": "commons-brompton-oratory",
+      "title": "Brompton Oratory",
+      "location": "London",
+      "country": "United Kingdom",
+      "continent": "Europe",
+      "lat": 51.497123,
+      "lon": -0.169618,
+      "projection": "equirectangular",
+      "licenseSpdx": "CC-BY-SA-3.0",
+      "attribution": "Brompton Oratory 360x180, London, UK - Diliff.jpg by Diliff, Wikimedia Commons, CC-BY-SA-3.0",
+      "author": "Diliff",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Brompton_Oratory_360x180%2C_London%2C_UK_-_Diliff.jpg",
+      "clues": [
+        "Look up and around inside a domed building.",
+        "This church stands near a museum named for Victoria and Albert.",
+        "Find London in southeast England."
+      ],
+      "fact": "The London Oratory takes its name from a community of priests. Its dome rises above South Kensington.",
+      "kiwixQuery": "London Oratory"
+    },
+    {
+      "slug": "commons-st-mary-abchurch",
+      "title": "St Mary Abchurch",
+      "location": "London",
+      "country": "United Kingdom",
+      "continent": "Europe",
+      "lat": 51.511641,
+      "lon": -0.08831,
+      "projection": "equirectangular",
+      "licenseSpdx": "CC-BY-SA-3.0",
+      "attribution": "St Mary Abchurch Interior 360x180, London, UK - Diliff.jpg by Diliff, Wikimedia Commons, CC-BY-SA-3.0",
+      "author": "Diliff",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:St_Mary_Abchurch_Interior_360x180%2C_London%2C_UK_-_Diliff.jpg",
+      "clues": [
+        "Look up to spot paintings high overhead.",
+        "This church was rebuilt after a city fire in 1666.",
+        "Find the north bank of the Thames in central London."
+      ],
+      "fact": "The painted dome covers almost the whole church, with no rows of pillars beneath it.",
+      "kiwixQuery": "St Mary Abchurch"
+    },
+    {
+      "slug": "commons-elizabeth-tower",
+      "title": "Elizabeth Tower",
+      "location": "Westminster",
+      "country": "United Kingdom",
+      "continent": "Europe",
+      "lat": 51.500506,
+      "lon": -0.126293,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "Elizabeth Tower and the north front of the Palace of Westminster, London.jpg by Christian David, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Christian David",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Elizabeth_Tower_and_the_north_front_of_the_Palace_of_Westminster%2C_London.jpg",
+      "clues": [
+        "A giant clock keeps time here.",
+        "The tower belongs to a parliament beside the River Thames.",
+        "Find London in the United Kingdom."
+      ],
+      "fact": "Big Ben is the nickname of the Great Bell inside the tower.",
+      "kiwixQuery": "Elizabeth Tower"
+    },
+    {
+      "slug": "commons-acropolis-of-athens",
+      "title": "Acropolis of Athens",
+      "location": "Athens",
+      "country": "Greece",
+      "continent": "Europe",
+      "lat": 37.971851,
+      "lon": 23.726738,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "1029 Acropolis of Athens in Greece at night Photo by Giles Laurent.jpg by Giles Laurent, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Giles Laurent",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:1029_Acropolis_of_Athens_in_Greece_at_night_Photo_by_Giles_Laurent.jpg",
+      "clues": [
+        "Ancient buildings stand on a rocky hill.",
+        "This city faces the Aegean Sea.",
+        "Find the capital of Greece."
+      ],
+      "fact": "The word acropolis comes from Greek words for high and city.",
+      "kiwixQuery": "Acropolis of Athens"
+    },
+    {
+      "slug": "commons-leaning-tower-of-pisa",
+      "title": "Leaning Tower of Pisa",
+      "location": "Tuscany",
+      "country": "Italy",
+      "continent": "Europe",
+      "lat": 43.72301,
+      "lon": 10.396639,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "Pisa, torre pendente (18).jpg by Gianni Careddu, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Gianni Careddu",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pisa%2C_torre_pendente_(18).jpg",
+      "clues": [
+        "Does this building look a little off balance?",
+        "Its bells ring in a region called Tuscany.",
+        "Look near the west coast of Italy, west of Florence."
+      ],
+      "fact": "Soft ground under the foundation settled unevenly while the tower was being built.",
+      "kiwixQuery": "Leaning Tower of Pisa"
+    },
+    {
+      "slug": "commons-golden-gate-bridge",
+      "title": "Golden Gate Bridge",
+      "location": "San Francisco",
+      "country": "United States",
+      "continent": "North America",
+      "lat": 37.804885,
+      "lon": -122.479017,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "Golden Gate Bridge as seen from Marshall’s Beach, March 2018.jpg by Frank Schulenburg, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Frank Schulenburg",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Golden_Gate_Bridge_as_seen_from_Marshall%E2%80%99s_Beach%2C_March_2018.jpg",
+      "clues": [
+        "Long cables hold up a roadway.",
+        "This bridge crosses the opening of a bay on the Pacific coast.",
+        "Find San Francisco in California."
+      ],
+      "fact": "The paint colour of the bridge has a special name, International Orange.",
+      "kiwixQuery": "Golden Gate Bridge"
+    },
+    {
+      "slug": "commons-cn-tower",
+      "title": "CN Tower",
+      "location": "Toronto",
+      "country": "Canada",
+      "continent": "North America",
+      "lat": 43.64157,
+      "lon": -79.398055,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "CN Tower from Puente de Luz, Toronto, Ontario, 2025-08-25 01.jpg by Chris Woodrich, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Chris Woodrich",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:CN_Tower_from_Puente_de_Luz%2C_Toronto%2C_Ontario%2C_2025-08-25_01.jpg",
+      "clues": [
+        "A tall needle rises above a city.",
+        "A Great Lake sits just south of the tower.",
+        "Find Toronto on the shore of Lake Ontario in Canada."
+      ],
+      "fact": "A helicopter helped lift pieces of the antenna to the top of the tower in 1975.",
+      "kiwixQuery": "CN Tower"
+    },
+    {
+      "slug": "commons-chichen-itza",
+      "title": "Chichen Itza",
+      "location": "Yucatan",
+      "country": "Mexico",
+      "continent": "North America",
+      "lat": 20.683694,
+      "lon": -88.569167,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "Chichen Itza 3.jpg by Daniel Schwen, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Daniel Schwen",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Chichen_Itza_3.jpg",
+      "clues": [
+        "Look for the stonework of an ancient city.",
+        "The Maya built this city on a peninsula.",
+        "Find the Yucatan Peninsula in southeast Mexico."
+      ],
+      "fact": "A sacred natural well called a cenote gave this city part of its name.",
+      "kiwixQuery": "Chichen Itza"
+    },
+    {
+      "slug": "commons-torres-del-paine",
+      "title": "Torres del Paine",
+      "location": "Patagonia",
+      "country": "Chile",
+      "continent": "South America",
+      "lat": -50.942222,
+      "lon": -72.948889,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "Mirador Base de Las Torres.jpg by RobertTarantino, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "RobertTarantino",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Mirador_Base_de_Las_Torres.jpg",
+      "clues": [
+        "Look for tall stone towers made by nature.",
+        "These peaks stand near the southern tip of the Andes.",
+        "Find southern Chile near the border with Argentina."
+      ],
+      "fact": "Glaciers wore away softer rock and left tall granite towers standing.",
+      "kiwixQuery": "Torres del Paine"
+    },
+    {
+      "slug": "commons-sugarloaf-mountain",
+      "title": "Sugarloaf Mountain",
+      "location": "Rio de Janeiro",
+      "country": "Brazil",
+      "continent": "South America",
+      "lat": -22.948889,
+      "lon": -43.156667,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-3.0",
+      "attribution": "Rio de Janeiro Panoramic from Pão de Açúcar crop.jpg by photos by Wolfhardt - stitch by Klaus with K, Wikimedia Commons, CC-BY-SA-3.0",
+      "author": "photos by Wolfhardt - stitch by Klaus with K",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Rio_de_Janeiro_Panoramic_from_P%C3%A3o_de_A%C3%A7%C3%BAcar_crop.jpg",
+      "clues": [
+        "Look down over a city beside a bay.",
+        "A cable car climbs to this viewpoint on the Atlantic coast.",
+        "Find Rio de Janeiro in southeast Brazil."
+      ],
+      "fact": "The rounded mountain gets its English name from the shape of a mould once used to form blocks of sugar.",
+      "kiwixQuery": "Sugarloaf Mountain"
+    },
+    {
+      "slug": "commons-perito-moreno-glacier",
+      "title": "Perito Moreno Glacier",
+      "location": "Los Glaciares National Park",
+      "country": "Argentina",
+      "continent": "South America",
+      "lat": -50.4725,
+      "lon": -73.035028,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-4.0",
+      "attribution": "Perito Moreno Glacier panorama.jpg by Makelelecba, Wikimedia Commons, CC-BY-SA-4.0",
+      "author": "Makelelecba",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Perito_Moreno_Glacier_panorama.jpg",
+      "clues": [
+        "A wall of ice meets a lake.",
+        "This slow river of ice flows through Patagonia.",
+        "Look in southwest Argentina near the Andes."
+      ],
+      "fact": "When chunks of ice break off the front of a glacier, scientists call it calving.",
+      "kiwixQuery": "Perito Moreno Glacier"
+    },
+    {
+      "slug": "commons-salar-de-uyuni",
+      "title": "Salar de Uyuni",
+      "location": "Potosi",
+      "country": "Bolivia",
+      "continent": "South America",
+      "lat": -20.436021,
+      "lon": -67.215729,
+      "projection": "flat",
+      "licenseSpdx": "CC-BY-SA-3.0",
+      "attribution": "Parvas de sal, Salar de Uyuni, Bolivia - panoramio.jpg by rodoluca, Wikimedia Commons, CC-BY-SA-3.0",
+      "author": "rodoluca",
+      "sourceUrl": "https://commons.wikimedia.org/wiki/File:Parvas_de_sal%2C_Salar_de_Uyuni%2C_Bolivia_-_panoramio.jpg",
+      "clues": [
+        "The bright ground here is made of tiny crystals.",
+        "This high plain in the Andes was once part of a lake.",
+        "Find southwest Bolivia."
+      ],
+      "fact": "After light rain, a thin sheet of water can turn the salt flat into a giant mirror.",
+      "kiwixQuery": "Salar de Uyuni"
+    }
+  ]
+}
