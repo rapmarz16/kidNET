@@ -1,0 +1,8 @@
+.compass > span { background: none; color: #9db4e6; font-size: 0.95rem; text-shadow: 0 0 6px #04071a, 0 0 3px #04071a; }
+.compass.is-main > span { color: #ffd98a; font-size: 1.35rem; }
+button.lab-label.sky-name > span { padding: 0.05rem 0.45rem; color: #cfe2ff; background: rgb(6 12 34 / 0.5); font-weight: 600; letter-spacing: 0.02em; }
+.star-name { pointer-events: none; font-size: 0.875rem; }
+.star-name > span { padding: 0 0.35rem; color: #ffe7b0; background: rgb(6 12 34 / 0.55); }
+.sky-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0.4rem; }
+.sky-list .chip { padding: 0.2rem 0.4rem; font-size: 0.95rem; }
+.lab-help { top: 0.9rem; bottom: auto; }
